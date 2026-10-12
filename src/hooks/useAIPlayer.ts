@@ -27,22 +27,28 @@ export function useAIPlayer(difficulty: Difficulty = 'medium') {
   useEffect(() => {
     const loadModel = async () => {
       try {
-        // Intentar cargar el modelo específico para esta dificultad
+        // Intentar cargar el modelo específico para esta dificultad desde localStorage
         const weights = localStorage.getItem(`enroque-nn-${difficulty}.json`);
 
         if (weights) {
           await aiPlayerRef.current.loadWeights(weights);
-          console.log(`[useAIPlayer] ✅ Modelo ${difficulty.toUpperCase()} cargado`);
+          console.log(`[useAIPlayer] ✅ Modelo ${difficulty.toUpperCase()} cargado desde localStorage`);
           setIsNeuralLoaded(true);
         } else {
-          // Si no hay modelo específico, intentar cargar el modelo tournament
-          const tournamentWeights = localStorage.getItem('enroque-nn-tournament.json');
-          if (tournamentWeights) {
-            await aiPlayerRef.current.loadWeights(tournamentWeights);
-            console.log('[useAIPlayer] ✅ Modelo tournament cargado (fallback)');
-            setIsNeuralLoaded(true);
-          } else {
-            console.log(`[useAIPlayer] ℹ️ No hay modelos entrenados. Usando red sin entrenar.`);
+          // Si no hay modelo en localStorage, cargar el modelo pre-entrenado desde public/
+          console.log(`[useAIPlayer] ℹ️ No hay modelo en localStorage. Cargando modelo pre-entrenado...`);
+          try {
+            const response = await fetch(`/models/difficulties/nn-${difficulty}.json`);
+            if (response.ok) {
+              const preTrainedWeights = await response.text();
+              await aiPlayerRef.current.loadWeights(preTrainedWeights);
+              console.log(`[useAIPlayer] ✅ Modelo pre-entrenado ${difficulty.toUpperCase()} cargado`);
+              setIsNeuralLoaded(true);
+            } else {
+              console.log(`[useAIPlayer] ℹ️ No hay modelo pre-entrenado. Usando red sin entrenar.`);
+            }
+          } catch (fetchError) {
+            console.log(`[useAIPlayer] ℹ️ No se pudo cargar modelo pre-entrenado. Usando red sin entrenar.`);
           }
         }
       } catch (error) {

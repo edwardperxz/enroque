@@ -95,20 +95,3 @@ export function loadTrainedNeuralAI(): SimpleNeuralNetwork | null {
     return null;
   }
 }
-
-// Ejecutar automáticamente si se importa como script principal
-if (typeof window !== 'undefined') {
-  // Esperar a que la página cargue
-  window.addEventListener('load', () => {
-    // Verificar si ya está entrenado
-    if (!isNeuralAITrained()) {
-      console.log('🧠 Modelo no entrenado. Iniciando entrenamiento inicial...');
-      // Ejecutar en background para no bloquear la UI
-      setTimeout(() => {
-        initializeNeuralAI().catch(console.error);
-      }, 1000);
-    } else {
-      console.log('✅ Modelo neuronal ya entrenado y listo');
-    }
-  });
-}

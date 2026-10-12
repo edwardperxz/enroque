@@ -406,19 +406,11 @@ export const GamePage: React.FC = () => {
 
   /** Ejecuta un turno completo de la IA y pasa al humano. */
   const executeFullAITurn = useCallback(async (state: GameState) => {
-    console.log('════════════════════════════════════════');
-    console.log('[AI EXEC] >>> START');
-    console.log('[AI EXEC] aiExecutingRef was:', aiExecutingRef.current);
-    if (aiExecutingRef.current) { console.log('[AI EXEC] <<< EARLY RETURN - already executing'); return; }
     aiExecutingRef.current = true;
     setAiExecutingMove(true);
 
     const turnMgr = turnManagerRef.current;
     let gs = state;
-    console.log('[AI EXEC] currentPlayer:', gs.currentPlayer, '| phase:', gs.phase, '| movesRemaining:', gs.movesRemaining);
-    console.log('[AI EXEC] seatColor:', seatColor, '| aiColor:', oppositeColor(colorFor(gs)), '| colorFor:', colorFor(gs));
-    console.log('[AI EXEC] currentCard:', gs.currentCard ? `${gs.currentCard.type}(${gs.currentCard.color})` : 'null');
-    console.log('════════════════════════════════════════');
 
     try {
       // Delay antes de que la IA saque carta (pausa entre turnos)
@@ -426,24 +418,12 @@ export const GamePage: React.FC = () => {
 
       // --- PASO 1: Sacar carta para la IA ---
       if (gs.movesRemaining === 0 || !gs.currentCard) {
-        console.log('[AI EXEC] PASO 1: Sacar carta (movesRemaining=0 o no currentCard)');
         const drawResult = turnMgr.startTurn(gs);
-        console.log('[AI EXEC] startTurn result:', JSON.stringify({
-          skipped: drawResult.skipped,
-          cardType: drawResult.card?.type,
-          cardColor: drawResult.card?.color,
-          moves: drawResult.effect?.moves,
-          description: drawResult.effect?.description
-        }));
-        console.log('[AI EXEC] AFTER startTurn - currentPlayer:', gs.currentPlayer, '| movesRemaining:', gs.movesRemaining, '| phase:', gs.phase);
 
         if (drawResult.skipped) {
-          console.log('[AI EXEC] >>> SKIPPED (startTurn returned skipped=true)');
           setMessage(drawResult.reason || 'IA pierde el turno');
           setGameState({ ...gs });
           saveAIGame(gs);
-          const myTurn = gs.currentPlayer === colorFor(gs) && gs.phase === 'playing';
-          console.log('[AI EXEC] setIsMyTurn:', myTurn, '(currentPlayer:', gs.currentPlayer, 'vs colorFor:', colorFor(gs), ')');
           return;
         }
         setMessage(drawResult.effect?.description || drawResult.reason || '');
@@ -459,33 +439,22 @@ export const GamePage: React.FC = () => {
 
         // Si la carta es Skip o +2, endTurn ya se llam internamente.
         if (drawResult.card && (drawResult.card.type === 'skip' || drawResult.card.type === 'draw-two')) {
-          console.log('[AI EXEC] >>> SPECIAL CARD:', drawResult.card.type, '- early return');
-          console.log('[AI EXEC] currentPlayer after endTurn:', gs.currentPlayer);
           setMessage(drawResult.effect?.description || '');
           setGameState({ ...gs });
           saveAIGame(gs);
-          const myTurn = gs.currentPlayer === colorFor(gs) && gs.phase === 'playing';
-          console.log('[AI EXEC] setIsMyTurn:', myTurn);
-          console.log('[AI EXEC] <<< EARLY RETURN - special card handled');
-          console.log('════════════════════════════════════════');
           return;
         }
 
-        console.log('[AI EXEC] Waiting 800ms before AI decision...');
         await new Promise(r => setTimeout(r, 800));
       } else if (gs.currentCard?.type === 'reverse' && gs.movesRemaining > 0) {
         // IA ya tiene movimientos de Reverse — jugar directamente
-        console.log('[AI EXEC] IA has Reverse moves (', gs.movesRemaining, ') — playing directly');
       }
 
       // --- PASO 2: Obtener decisin de la IA ---
-      console.log('[AI EXEC] PASO 2: Getting AI decision...');
       const decision = await runAIMove(gs);
-      console.log('[AI EXEC] AI decision:', decision.moves.length, 'moves, shouldRescueKing:', decision.shouldRescueKing);
 
       // Rescate de rey?
       if (decision.shouldRescueKing) {
-        console.log('[AI EXEC] >>> King rescue triggered');
         const rescueResult = turnMgr.attemptKingRescue(gs);
         if (rescueResult.success) {
           setMessage(rescueResult.reason);
@@ -495,8 +464,6 @@ export const GamePage: React.FC = () => {
           // Pero ya acabamos de terminar el turno del humano, as que la IA
           // necesita su propio startTurn.
           const aiResult = turnMgr.startTurn(gs);
-          console.log('[AI EXEC] After king rescue startTurn:', aiResult.effect?.description);
-          console.log('[AI EXEC] currentPlayer:', gs.currentPlayer, '| movesRemaining:', gs.movesRemaining);
           if (!aiResult.skipped) {
             setMessage(`${rescueResult.reason} → ${aiResult.effect?.description || aiResult.reason}`);
           }
@@ -508,19 +475,11 @@ export const GamePage: React.FC = () => {
 
       // Sin movimientos legales?
       if (decision.moves.length === 0) {
-        console.log('[AI EXEC] >>> No legal moves from AI - ending turn');
         turnMgr.endTurn(gs);
-        console.log('[AI EXEC] After endTurn - currentPlayer:', gs.currentPlayer);
         setGameState({ ...gs });
         saveAIGame(gs);
         // Pasar al humano
         const humanResult = turnMgr.startTurn(gs);
-        console.log('[AI EXEC] Human startTurn after no moves:', JSON.stringify({
-          skipped: humanResult.skipped,
-          cardType: humanResult.card?.type,
-          description: humanResult.effect?.description
-        }));
-        console.log('[AI EXEC] After human startTurn - currentPlayer:', gs.currentPlayer, '| movesRemaining:', gs.movesRemaining);
         if (!humanResult.skipped) {
           setMessage(humanResult.effect?.description || humanResult.reason || '');
           if (!humanResult.card || humanResult.card.type === 'number') {
@@ -539,17 +498,13 @@ export const GamePage: React.FC = () => {
       }
 
       // --- PASO 3: Ejecutar movimientos con delays ---
-      console.log('[AI EXEC] PASO 3: Executing', decision.moves.length, 'moves');
       for (let i = 0; i < decision.moves.length; i++) {
         const aiMove = decision.moves[i];
         const from = parseSquare(aiMove.from);
         const to = parseSquare(aiMove.to);
         if (!from || !to) continue;
 
-        console.log('[AI EXEC] Move', i + 1, ':', aiMove.from, '->', aiMove.to, '| movesRemaining before:', gs.movesRemaining);
         const moveResult = turnMgr.makeMove(gs, from, to, 'queen');
-        console.log('[AI EXEC] Move result: success=', moveResult.success, '| captured:', moveResult.captured?.type || 'none', '| movesRemaining after:', gs.movesRemaining);
-        if (!moveResult.success) { console.log('[AI EXEC] Move FAILED, continuing'); continue; }
 
         setLastMove({ from, to });
 
@@ -591,58 +546,52 @@ export const GamePage: React.FC = () => {
       }
 
       // --- PASO 4: Terminar turno de la IA ---
-      console.log('[AI EXEC] PASO 4: endTurn check - movesRemaining:', gs.movesRemaining, '| phase:', gs.phase);
       if (gs.movesRemaining > 0 && gs.phase === 'playing') {
         turnMgr.endTurn(gs);
-        console.log('[AI EXEC] endTurn called - currentPlayer now:', gs.currentPlayer);
       } else {
-        console.log('[AI EXEC] Skipping endTurn (movesRemaining=0 or phase!=playing)');
       }
 
       // --- PASO 5: Pasar al humano ---
-      console.log('[AI EXEC] PASO 5: Passing to human');
-      console.log('[AI EXEC] Final state - currentPlayer:', gs.currentPlayer, '| colorFor:', colorFor(gs), '| phase:', gs.phase);
       setGameState({ ...gs });
       saveAIGame(gs);
       const humanTurn = gs.currentPlayer === colorFor(gs) && gs.phase === 'playing';
       setIsMyTurn(humanTurn);
-      console.log('[AI EXEC] setIsMyTurn:', humanTurn);
-      console.log('[AI EXEC] <<< AI TURN COMPLETE');
-      console.log('════════════════════════════════════════');
     } catch (error) {
       console.error('[AI EXEC] *** ERROR:', error);
     } finally {
       aiExecutingRef.current = false;
       setAiExecutingMove(false);
-      console.log('[AI EXEC] finally: aiExecutingRef = false');
     }
   }, [runAIMove, soundManager, saveAIGame]);
 
   // Trigger: cuando es turno de la IA y no hay un turno en progreso
   useEffect(() => {
-    console.log('[AI TRIGGER] Checking - aiRef:', aiRef.current, '| gameState:', !!gameState, '| phase:', gameState?.phase, '| aiExecuting:', aiExecutingRef.current);
-    if (!aiRef.current) { console.log('[AI TRIGGER] <<< SKIP - not AI mode'); return; }
-    if (!gameState) { console.log('[AI TRIGGER] <<< SKIP - no gameState'); return; }
-    if (gameState.phase !== 'playing') { console.log('[AI TRIGGER] <<< SKIP - phase not playing:', gameState.phase); return; }
-    if (aiExecutingRef.current) { console.log('[AI TRIGGER] <<< SKIP - AI already executing'); return; }
-
     // Leer el estado ms reciente del GameManager para evitar closure stale
     const latestState = gameManagerRef.current?.getState();
-    if (!latestState) { console.log('[AI TRIGGER] <<< SKIP - no latestState from GameManager'); return; }
+    if (!latestState) return;
 
-    const aiColor = oppositeColor(colorFor(latestState));
-    console.log('[AI TRIGGER] latestState.currentPlayer:', latestState.currentPlayer, '| aiColor:', aiColor, '| colorFor:', colorFor(latestState), '| match:', latestState.currentPlayer === aiColor);
-    if (latestState.currentPlayer !== aiColor) { console.log('[AI TRIGGER] <<< SKIP - not AI player turn'); return; }
+    const humanColor = colorFor(latestState);
+    const aiColor = oppositeColor(humanColor);
 
-    // BUG FIX: Despus de Reverse, currentPlayer se invierte pero los movimientos
-    // pertenecen al jugador que sac la carta. Si currentCard es 'reverse' y
-    // movesRemaining > 0, los movimientos son del otro jugador — la IA debe esperar.
-    if (latestState.currentCard?.type === 'reverse' && latestState.movesRemaining > 0) {
-      console.log('[AI TRIGGER] <<< SKIP - Reverse card: moves belong to human player');
+    // La IA SOLO debe jugar si:
+    // 1. Es turno de la IA (currentPlayer === aiColor)
+    // 2. La fase es 'playing'
+    // 3. No hay movimientos pendientes del humano
+    if (latestState.currentPlayer !== aiColor) return;
+    if (latestState.phase !== 'playing') return;
+
+    // Si hay movimientos pendientes y currentPlayer es la IA, pero la carta actual
+    // es reverse, entonces los movimientos son del humano (el que sacó la carta)
+    if (latestState.movesRemaining > 0 && latestState.currentCard?.type === 'reverse') {
       return;
     }
 
-    console.log('[AI TRIGGER] >>> TRIGGERING executeFullAITurn');
+    // CRITICAL: Si el humano tiene movimientos pendientes, la IA NO debe jugar
+    // Esto puede suceder después de sacar una carta
+    if (latestState.currentPlayer === humanColor && latestState.movesRemaining > 0) {
+      return;
+    }
+
     executeFullAITurn(latestState);
   }, [gameState?.currentPlayer, gameState?.phase, executeFullAITurn, seatColor]);
 
@@ -663,7 +612,6 @@ export const GamePage: React.FC = () => {
     // Es el rey de la IA el capturado?
     if (capturedKingColor !== aiColor) return;
 
-    console.log('[AI RESCUE] >>> King captured! AI color:', aiColor, '| captured king color:', capturedKingColor);
 
     aiExecutingRef.current = true;
     setAiExecutingMove(true);
@@ -678,7 +626,6 @@ export const GamePage: React.FC = () => {
         // Verificar si la IA tiene wild guardado
         const player = gs.players.get(capturedKingColor);
         if (!player?.savedWild) {
-          console.log('[AI RESCUE] No wild saved - game over');
           aiExecutingRef.current = false;
           setAiExecutingMove(false);
           // Game over - la IA perdi porque no tiene wild
@@ -688,7 +635,6 @@ export const GamePage: React.FC = () => {
           return;
         }
 
-        console.log('[AI RESCUE] >>> Attempting king rescue with wild');
         const rescueResult = turnMgr.attemptKingRescue(gs);
 
         if (rescueResult.success) {
@@ -712,9 +658,7 @@ export const GamePage: React.FC = () => {
           }
           setGameState({ ...gs });
           saveAIGame(gs);
-          console.log('[AI RESCUE] <<< Rescue complete - human turn now');
         } else {
-          console.log('[AI RESCUE] <<< Rescue failed:', rescueResult.reason);
           setGameState({ ...gs });
         }
       } catch (error) {
@@ -1054,30 +998,24 @@ export const GamePage: React.FC = () => {
     to: Position,
     promotionType?: PieceType
   ) => {
-    console.log('[MOVE] >>> executeMove:', from.file + from.rank, '->', to.file + to.rank);
     const gm = gameManagerRef.current;
-    if (!gm) { console.log('[MOVE] <<< SKIP - no GameManager'); return; }
-    if (isMakingMoveRef.current) { console.log('[MOVE] <<< SKIP - already making move'); return; }
+    if (!gm) return;
     isMakingMoveRef.current = true;
 
     const currentState = gm.getState();
     const pieceType = currentState.board.getPieceAt(from)?.type || 'pawn';
     const actingColor = colorFor(currentState);
-    console.log('[MOVE] currentPlayer:', currentState.currentPlayer, '| actingColor:', actingColor, '| movesRemaining:', currentState.movesRemaining);
 
     try {
       const result = turnManager.makeMove(currentState, from, to, promotionType);
-      console.log('[MOVE] makeMove result: success=', result.success, '| captured:', result.captured?.type || 'none', '| movesRemaining:', currentState.movesRemaining, '| phase:', currentState.phase);
 
       if (!result.success) {
-        console.log('[MOVE] <<< FAILED:', result.reason);
         setMessage(result.reason || 'Movimiento invlido');
         soundManager.play('block');
         return;
       }
 
       const newState = gm.getState();
-      console.log('[MOVE] After move - currentPlayer:', newState.currentPlayer, '| movesRemaining:', newState.movesRemaining, '| phase:', newState.phase);
 
       if (result.captured) {
         soundManager.play('capture');
@@ -1126,7 +1064,6 @@ export const GamePage: React.FC = () => {
         await socketService.sendMove(id, moveData, actingColor.toUpperCase());
         setTimeout(() => syncWithServer(), 100);
       }
-      console.log('[MOVE] setIsMyTurn:', newState.currentPlayer === colorFor(newState));
     } catch (error: any) {
       if (id) {
         console.error('[MOVE] Error:', error);
@@ -1136,7 +1073,6 @@ export const GamePage: React.FC = () => {
       isMakingMoveRef.current = false;
       setSelectedPiece(null);
       setValidMoves([]);
-      console.log('[MOVE] <<< COMPLETE');
     }
   }, [id, colorFor, syncWithServer, turnManager, isVsAI, saveAIGame]);
 
@@ -1265,35 +1201,17 @@ export const GamePage: React.FC = () => {
   }, [id, colorFor, turnManager, isVsAI, saveAIGame]);
 
   const handleDrawCard = useCallback(async () => {
-    console.log('════════════════════════════════════════');
-    console.log('[HUMAN DRAW] >>> START');
     const gm = gameManagerRef.current;
-    if (!gm) { console.log('[HUMAN DRAW] <<< SKIP - no GameManager'); return; }
+    if (!gm) return;
 
     const currentState = gm.getState();
     const actingColor = colorFor(currentState);
-    console.log('[HUMAN DRAW] currentPlayer:', currentState.currentPlayer, '| actingColor:', actingColor, '| movesRemaining:', currentState.movesRemaining);
-    console.log('[HUMAN DRAW] phase:', currentState.phase, '| isVsAI:', isVsAI);
 
-    if (currentState.currentPlayer !== actingColor) { console.log('[HUMAN DRAW] <<< SKIP - not my turn (currentPlayer != actingColor)'); return; }
-    if (currentState.movesRemaining > 0) { console.log('[HUMAN DRAW] <<< SKIP - still has moves remaining'); return; }
 
-    console.log('[HUMAN DRAW] Calling startTurn...');
     const result = turnManager.startTurn(currentState);
-    console.log('[HUMAN DRAW] startTurn result:', JSON.stringify({
-      skipped: result.skipped,
-      cardType: result.card?.type,
-      cardColor: result.card?.color,
-      moves: result.effect?.moves,
-      description: result.effect?.description
-    }));
-    console.log('[HUMAN DRAW] AFTER startTurn - currentPlayer:', currentState.currentPlayer, '| movesRemaining:', currentState.movesRemaining, '| phase:', currentState.phase);
 
     if (result.skipped) {
-      console.log('[HUMAN DRAW] >>> SKIPPED (startTurn returned skipped=true)');
       setMessage(result.reason || '');
-      console.log('[HUMAN DRAW] <<< RETURN - skipped');
-      console.log('════════════════════════════════════════');
       return;
     }
 
@@ -1302,8 +1220,6 @@ export const GamePage: React.FC = () => {
 
     // Si la carta es Skip o +2, endTurn ya se llam internamente.
     if (card && (card.type === 'skip' || card.type === 'draw-two')) {
-      console.log('[HUMAN DRAW] >>> SPECIAL CARD:', card.type, '- early return path');
-      console.log('[HUMAN DRAW] currentPlayer after endTurn:', newState.currentPlayer);
       setGameState({ ...newState });
       saveAIGame(newState);
       setSelectedPiece(null);
@@ -1311,18 +1227,13 @@ export const GamePage: React.FC = () => {
       setMessage(result.effect?.description || '');
       const myTurnNow = newState.currentPlayer === colorFor(newState) && newState.phase === 'playing';
       setIsMyTurn(myTurnNow);
-      console.log('[HUMAN DRAW] setIsMyTurn:', myTurnNow, '(currentPlayer:', newState.currentPlayer, 'vs colorFor:', colorFor(newState), ')');
-      console.log('[HUMAN DRAW] <<< RETURN - special card handled');
-      console.log('════════════════════════════════════════');
       return;
     }
 
-    console.log('[HUMAN DRAW] Normal card:', card?.type, 'value:', card?.value, '| movesRemaining:', newState.movesRemaining);
     setGameState({ ...newState });
     saveAIGame(newState);
     const myTurnNow = newState.currentPlayer === colorFor(newState);
     setIsMyTurn(myTurnNow);
-    console.log('[HUMAN DRAW] setIsMyTurn:', myTurnNow);
     setSelectedPiece(null);
     setValidMoves([]);
     setMessage(result.effect?.description || result.reason || '');
@@ -1355,8 +1266,6 @@ export const GamePage: React.FC = () => {
         setTimeout(() => syncWithServer(), 500);
       }
     }
-    console.log('[HUMAN DRAW] <<< COMPLETE');
-    console.log('════════════════════════════════════════');
   }, [colorFor, id, syncWithServer, turnManager, isVsAI, saveAIGame]);
 
   const myColor = colorFor(gameState);

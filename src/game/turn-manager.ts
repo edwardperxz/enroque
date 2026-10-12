@@ -20,15 +20,12 @@ export class TurnManager {
   private moveValidator: MoveValidator = new MoveValidator();
 
   startTurn(gameState: GameState): StartTurnResult {
-    console.log('[TM] startTurn() - currentPlayer:', gameState.currentPlayer, '| phase:', gameState.phase, '| movesRemaining:', gameState.movesRemaining);
     // No sacar carta si el juego terminó o está en fase de captura de rey
     if (gameState.phase === 'finished') {
-      console.log('[TM] startTurn SKIPPED - game finished');
       return { skipped: true, card: null, reason: 'El juego ha terminado' };
     }
 
     if (gameState.phase === 'king-captured') {
-      console.log('[TM] startTurn SKIPPED - king-captured');
       return { skipped: true, card: null, reason: 'Resuelve la captura del rey primero' };
     }
 
@@ -36,13 +33,11 @@ export class TurnManager {
 
     // Sacar UNA carta del stack
     const card = gameState.deck.draw();
-    console.log('[TM] Drew card:', card ? `${card.type}(${card.color})` : 'null (deck empty)');
     if (!card) {
       // El mazo y el descarte están vacíos: en vez de bloquear la partida, el
       // jugador recibe un movimiento por defecto.
       gameState.currentCard = null;
       gameState.movesRemaining = FALLBACK_MOVES;
-      console.log('[TM] Deck empty - fallback moves:', FALLBACK_MOVES);
       return {
         skipped: false,
         card: null,
@@ -124,11 +119,8 @@ export class TurnManager {
 
       // Skip castiga a quien la saca: pierde su turno sin mover.
       case 'skip':
-        console.log('[TM] >>> SKIP card - setting movesRemaining=0 and calling endTurn');
-        console.log('[TM] currentPlayer before endTurn:', gameState.currentPlayer);
         gameState.movesRemaining = 0;
         this.endTurn(gameState);
-        console.log('[TM] currentPlayer after endTurn:', gameState.currentPlayer);
         return {
           type: 'skip',
           moves: 0,
@@ -137,17 +129,13 @@ export class TurnManager {
 
       // +2 revive las dos últimas piezas que te comieron, y el turno termina.
       case 'draw-two': {
-        console.log('[TM] >>> DRAW-TWO card - restoring pieces and calling endTurn');
-        console.log('[TM] currentPlayer before endTurn:', gameState.currentPlayer);
         const restored = gameState.captureTracker.restorePieces(
           gameState.currentPlayer,
           DRAW_TWO_RESTORE,
           gameState.board
         );
-        console.log('[TM] Restored', restored.length, 'pieces');
         gameState.movesRemaining = 0;
         this.endTurn(gameState);
-        console.log('[TM] currentPlayer after endTurn:', gameState.currentPlayer);
         return {
           type: 'restore',
           moves: 0,
@@ -475,10 +463,8 @@ export class TurnManager {
   }
 
   endTurn(gameState: GameState): void {
-    console.log('[TM] endTurn() - currentPlayer:', gameState.currentPlayer, '| movesRemaining:', gameState.movesRemaining, '| phase:', gameState.phase);
     // Descartar la carta actual antes de cambiar de turno
     if (gameState.currentCard) {
-      console.log('[TM] Discarding card:', gameState.currentCard.type, '(', gameState.currentCard.color, ')');
       gameState.deck.discard(gameState.currentCard);
     }
     gameState.movesRemaining = 0;
@@ -487,21 +473,17 @@ export class TurnManager {
     // Verificar stalemate (tablas por ahogado) solo cuando el turno realmente termina
     // y se va a dar el turno al oponente
     const nextPlayer = gameState.currentPlayer === 'white' ? 'black' : 'white';
-    console.log('[TM] nextPlayer:', nextPlayer);
     const inCheck = MoveValidator.isKingInCheck(gameState.board, nextPlayer);
     const hasLegal = MoveValidator.hasLegalMoves(gameState.board, nextPlayer, gameState.enPassant);
-    console.log('[TM] nextPlayer inCheck:', inCheck, '| hasLegalMoves:', hasLegal);
 
     if (!inCheck && !hasLegal) {
       // Tablas por ahogado: el siguiente jugador no tiene movimientos legales y no está en jaque
-      console.log('[TM] >>> STALEMATE - setting phase=draw');
       gameState.phase = 'draw';
       gameState.currentPlayer = nextPlayer;
       gameState.turnNumber++;
       return;
     }
 
-    console.log('[TM] Switching currentPlayer from', gameState.currentPlayer, 'to', nextPlayer);
     gameState.currentPlayer = nextPlayer;
     gameState.turnNumber++;
   }
