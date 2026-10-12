@@ -546,9 +546,9 @@ export const GamePage: React.FC = () => {
       }
 
       // --- PASO 4: Terminar turno de la IA ---
-      if (gs.movesRemaining > 0 && gs.phase === 'playing') {
+      // Solo terminar el turno si la IA ya usó todos sus movimientos
+      if (gs.movesRemaining === 0 && gs.phase === 'playing') {
         turnMgr.endTurn(gs);
-      } else {
       }
 
       // --- PASO 5: Pasar al humano ---
@@ -566,7 +566,10 @@ export const GamePage: React.FC = () => {
 
   // Trigger: cuando es turno de la IA y no hay un turno en progreso
   useEffect(() => {
-    // Leer el estado ms reciente del GameManager para evitar closure stale
+    // No ejecutar si la IA ya está en medio de un turno
+    if (aiExecutingRef.current) return;
+
+    // Leer el estado más reciente del GameManager para evitar closure stale
     const latestState = gameManagerRef.current?.getState();
     if (!latestState) return;
 
@@ -576,21 +579,10 @@ export const GamePage: React.FC = () => {
     // La IA SOLO debe jugar si:
     // 1. Es turno de la IA (currentPlayer === aiColor)
     // 2. La fase es 'playing'
-    // 3. No hay movimientos pendientes del humano
+    // 3. No hay movimientos pendientes
     if (latestState.currentPlayer !== aiColor) return;
     if (latestState.phase !== 'playing') return;
-
-    // Si hay movimientos pendientes y currentPlayer es la IA, pero la carta actual
-    // es reverse, entonces los movimientos son del humano (el que sacó la carta)
-    if (latestState.movesRemaining > 0 && latestState.currentCard?.type === 'reverse') {
-      return;
-    }
-
-    // CRITICAL: Si el humano tiene movimientos pendientes, la IA NO debe jugar
-    // Esto puede suceder después de sacar una carta
-    if (latestState.currentPlayer === humanColor && latestState.movesRemaining > 0) {
-      return;
-    }
+    if (latestState.movesRemaining > 0) return;
 
     executeFullAITurn(latestState);
   }, [gameState?.currentPlayer, gameState?.phase, executeFullAITurn, seatColor]);
