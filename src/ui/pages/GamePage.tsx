@@ -415,17 +415,49 @@ export const GamePage: React.FC = () => {
     console.log('[AI EXEC] turnNumber:', state.turnNumber);
     console.log('>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>');
 
+    // Verificar que SIGA siendo turno de la IA ANTES de continuar
+    // Leer el estado ACTUAL del GameManager, no el estado pasado como parámetro
+    const currentState = gameManagerRef.current?.getState();
+    if (!currentState) {
+      console.log('[AI EXEC] ❌ ABORT: No se pudo obtener el estado actual');
+      aiExecutingRef.current = false;
+      setAiExecutingMove(false);
+      return;
+    }
+
+    const currentHumanColor = colorFor(currentState);
+    const currentAiColor = oppositeColor(currentHumanColor);
+    if (currentState.currentPlayer !== currentAiColor) {
+      console.log('[AI EXEC] ❌ ABORT: Ya no es turno de la IA');
+      console.log('[AI EXEC]   currentPlayer:', currentState.currentPlayer);
+      console.log('[AI EXEC]   aiColor:', currentAiColor);
+      aiExecutingRef.current = false;
+      setAiExecutingMove(false);
+      return;
+    }
+
+    // Bloquear turnos del humano mientras la IA ejecuta
+    setIsMyTurn(false);
+
     aiExecutingRef.current = true;
     setAiExecutingMove(true);
 
     const turnMgr = turnManagerRef.current;
-    let gs = state;
+    // SIEMPRE usar el estado más reciente del GameManager
+    const getLatestState = () => gameManagerRef.current?.getState();
+    let gs = getLatestState() || state;
 
     try {
       // Delay antes de que la IA saque carta (pausa entre turnos)
       await new Promise(r => setTimeout(r, 1500));
 
       // --- PASO 1: Sacar carta para la IA ---
+      // Actualizar gs con el estado más reciente antes de operar
+      gs = getLatestState() || gs;
+      console.log('[AI EXEC] PASO 1: Estado actualizado');
+      console.log('[AI EXEC]   currentPlayer:', gs.currentPlayer);
+      console.log('[AI EXEC]   movesRemaining:', gs.movesRemaining);
+
       if (gs.movesRemaining === 0 || !gs.currentCard) {
         const drawResult = turnMgr.startTurn(gs);
 
@@ -460,6 +492,12 @@ export const GamePage: React.FC = () => {
       }
 
       // --- PASO 2: Obtener decisin de la IA ---
+      // Actualizar gs con el estado más reciente antes de operar
+      gs = getLatestState() || gs;
+      console.log('[AI EXEC] PASO 2: Estado actualizado');
+      console.log('[AI EXEC]   currentPlayer:', gs.currentPlayer);
+      console.log('[AI EXEC]   movesRemaining:', gs.movesRemaining);
+
       const decision = await runAIMove(gs);
 
       // Rescate de rey?
@@ -483,6 +521,12 @@ export const GamePage: React.FC = () => {
       }
 
       // Sin movimientos legales?
+      // Actualizar gs con el estado más reciente antes de operar
+      gs = getLatestState() || gs;
+      console.log('[AI EXEC] Verificando movimientos legales');
+      console.log('[AI EXEC]   currentPlayer:', gs.currentPlayer);
+      console.log('[AI EXEC]   movesRemaining:', gs.movesRemaining);
+
       if (decision.moves.length === 0) {
         turnMgr.endTurn(gs);
         setGameState({ ...gs });
@@ -507,6 +551,13 @@ export const GamePage: React.FC = () => {
       }
 
       // --- PASO 3: Ejecutar movimientos con delays ---
+      // Actualizar gs con el estado más reciente antes de operar
+      gs = getLatestState() || gs;
+      console.log('[AI EXEC] PASO 3: Estado actualizado');
+      console.log('[AI EXEC]   currentPlayer:', gs.currentPlayer);
+      console.log('[AI EXEC]   movesRemaining:', gs.movesRemaining);
+      console.log('[AI EXEC]   Ejecutando', decision.moves.length, 'movimientos');
+
       for (let i = 0; i < decision.moves.length; i++) {
         const aiMove = decision.moves[i];
         const from = parseSquare(aiMove.from);
@@ -555,18 +606,28 @@ export const GamePage: React.FC = () => {
       }
 
       // --- PASO 4: Terminar turno de la IA ---
-      // SIEMPRE terminar el turno al final, sin importar movesRemaining
-      // Esto asegura que currentPlayer cambie al humano
-      console.log('[AI EXEC] PASO 4: Antes de endTurn');
-      console.log('[AI EXEC]   currentPlayer:', gs.currentPlayer);
-      console.log('[AI EXEC]   movesRemaining:', gs.movesRemaining);
-      console.log('[AI EXEC]   phase:', gs.phase);
+      // Verificar el estado ACTUAL del GameManager antes de endTurn
+      const stateBeforeEndTurn = gameManagerRef.current?.getState();
+      if (!stateBeforeEndTurn) {
+        console.log('[AI EXEC] ❌ ERROR: No se pudo obtener el estado antes de endTurn');
+      } else {
+        const aiColorFinal = oppositeColor(colorFor(stateBeforeEndTurn));
+        console.log('[AI EXEC] PASO 4: Verificando antes de endTurn');
+        console.log('[AI EXEC]   currentPlayer:', stateBeforeEndTurn.currentPlayer);
+        console.log('[AI EXEC]   aiColor:', aiColorFinal);
+        console.log('[AI EXEC]   movesRemaining:', stateBeforeEndTurn.movesRemaining);
+        console.log('[AI EXEC]   phase:', stateBeforeEndTurn.phase);
 
-      if (gs.phase === 'playing') {
-        turnMgr.endTurn(gs);
-        console.log('[AI EXEC] PASO 4: Después de endTurn');
-        console.log('[AI EXEC]   currentPlayer:', gs.currentPlayer);
-        console.log('[AI EXEC]   movesRemaining:', gs.movesRemaining);
+        // SOLO llamar a endTurn si es turno de la IA
+        if (stateBeforeEndTurn.currentPlayer === aiColorFinal && stateBeforeEndTurn.phase === 'playing') {
+          console.log('[AI EXEC]   ✅ Llamando endTurn (es turno de la IA)');
+          turnMgr.endTurn(stateBeforeEndTurn);
+          console.log('[AI EXEC]   Después de endTurn:');
+          console.log('[AI EXEC]     currentPlayer:', stateBeforeEndTurn.currentPlayer);
+          console.log('[AI EXEC]     movesRemaining:', stateBeforeEndTurn.movesRemaining);
+        } else {
+          console.log('[AI EXEC]   ❌ SKIP endTurn (no es turno de la IA o fase incorrecta)');
+        }
       }
 
       // --- PASO 5: Pasar al humano ---
@@ -613,6 +674,15 @@ export const GamePage: React.FC = () => {
     console.log('[AI TRIGGER] lastAITurnNumber:', lastAITurnNumberRef.current);
     console.log('[AI TRIGGER] aiExecuting:', aiExecutingRef.current);
 
+    // Verificar que el estado de React esté sincronizado con el GameManager
+    if (gameState?.currentPlayer !== latestState.currentPlayer) {
+      console.log('[AI TRIGGER] ❌ SKIP - Estado desincronizado');
+      console.log('[AI TRIGGER]   React currentPlayer:', gameState?.currentPlayer);
+      console.log('[AI TRIGGER]   GameManager currentPlayer:', latestState.currentPlayer);
+      console.log('════════════════════════════════════════');
+      return;
+    }
+
     // No ejecutar si la IA ya está en medio de un turno
     if (aiExecutingRef.current) {
       console.log('[AI TRIGGER] ❌ SKIP - IA ya está ejecutando');
@@ -657,7 +727,7 @@ export const GamePage: React.FC = () => {
     if (executeAITurnRef.current) {
       executeAITurnRef.current(latestState);
     }
-  }, [gameState?.currentPlayer, gameState?.phase, seatColor, colorFor]);
+  }, [gameState?.currentPlayer, gameState?.phase, seatColor, colorFor, gameState]);
 
   // Trigger: cuando el rey de la IA fue capturado (fase king-captured)
   useEffect(() => {
@@ -1267,6 +1337,12 @@ export const GamePage: React.FC = () => {
   const handleDrawCard = useCallback(async () => {
     const gm = gameManagerRef.current;
     if (!gm) return;
+
+    // No permitir sacar carta si la IA está ejecutando su turno
+    if (aiExecutingRef.current) {
+      console.log('[HUMAN DRAW] ❌ SKIP: IA está ejecutando su turno');
+      return;
+    }
 
     const currentState = gm.getState();
     const actingColor = colorFor(currentState);
