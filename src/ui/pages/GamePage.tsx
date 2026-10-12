@@ -594,8 +594,9 @@ export const GamePage: React.FC = () => {
     if (latestState.movesRemaining > 0) return;
     if (lastAITurnNumberRef.current === latestState.turnNumber) return;
 
-    // Marcar que la IA va a jugar en este turno
+    // Marcar que la IA va a jugar en este turno (ANTES de ejecutar para evitar race conditions)
     lastAITurnNumberRef.current = latestState.turnNumber;
+    aiExecutingRef.current = true; // Establecer aquí para evitar ejecuciones múltiples
 
     // Ejecutar el turno de la IA usando el ref para evitar re-ejecuciones
     if (executeAITurnRef.current) {
