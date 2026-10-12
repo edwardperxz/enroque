@@ -6372,6 +6372,13 @@ button.accent:hover:not(:disabled) {
   animation: floaty 4s var(--ease-smooth) infinite;
 }
 
+/* Ocultar logo en pantallas Laptop (1024px) y mayores */
+@media (min-width: 1024px) {
+  .hero-logo-img {
+    display: none;
+  }
+}
+
 @keyframes floaty {
   0%, 100% { transform: translateY(0) rotate(-2deg); }
   50% { transform: translateY(-12px) rotate(2deg); }
