@@ -174,6 +174,8 @@ export const GamePage: React.FC = () => {
   const turnManagerRef = useRef(new TurnManager());
   const gameManagerRef = useRef<GameManager | null>(null);
   const isMakingMoveRef = useRef(false);
+  const executeAITurnRef = useRef<((state: GameState) => void) | null>(null);
+  const lastAITurnNumberRef = useRef<number>(-1);
 
   const turnManager = turnManagerRef.current;
 
@@ -546,8 +548,9 @@ export const GamePage: React.FC = () => {
       }
 
       // --- PASO 4: Terminar turno de la IA ---
-      // Solo terminar el turno si la IA ya usó todos sus movimientos
-      if (gs.movesRemaining === 0 && gs.phase === 'playing') {
+      // SIEMPRE terminar el turno al final, sin importar movesRemaining
+      // Esto asegura que currentPlayer cambie al humano
+      if (gs.phase === 'playing') {
         turnMgr.endTurn(gs);
       }
 
@@ -563,6 +566,11 @@ export const GamePage: React.FC = () => {
       setAiExecutingMove(false);
     }
   }, [runAIMove, soundManager, saveAIGame]);
+
+  // Mantener el ref actualizado con la función más reciente
+  useEffect(() => {
+    executeAITurnRef.current = executeFullAITurn;
+  }, [executeFullAITurn]);
 
   // Trigger: cuando es turno de la IA y no hay un turno en progreso
   useEffect(() => {
@@ -580,12 +588,20 @@ export const GamePage: React.FC = () => {
     // 1. Es turno de la IA (currentPlayer === aiColor)
     // 2. La fase es 'playing'
     // 3. No hay movimientos pendientes
+    // 4. No ha jugado ya en este turno
     if (latestState.currentPlayer !== aiColor) return;
     if (latestState.phase !== 'playing') return;
     if (latestState.movesRemaining > 0) return;
+    if (lastAITurnNumberRef.current === latestState.turnNumber) return;
 
-    executeFullAITurn(latestState);
-  }, [gameState?.currentPlayer, gameState?.phase, executeFullAITurn, seatColor]);
+    // Marcar que la IA va a jugar en este turno
+    lastAITurnNumberRef.current = latestState.turnNumber;
+
+    // Ejecutar el turno de la IA usando el ref para evitar re-ejecuciones
+    if (executeAITurnRef.current) {
+      executeAITurnRef.current(latestState);
+    }
+  }, [gameState?.currentPlayer, gameState?.phase, seatColor, colorFor]);
 
   // Trigger: cuando el rey de la IA fue capturado (fase king-captured)
   useEffect(() => {
