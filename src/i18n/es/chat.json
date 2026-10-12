@@ -1,0 +1,8 @@
+{
+  "title": "Chat en partida",
+  "open": "Abrir chat",
+  "close": "Cerrar chat",
+  "label": "Chat",
+  "emptyMessage": "No hay mensajes aún. ¡Saludá a tu rival!",
+  "placeholder": "Escribí un mensaje..."
+}

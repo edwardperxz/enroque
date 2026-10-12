@@ -1,0 +1,16 @@
+{
+  "loading": "Loading profile...",
+  "backToDashboard": "Back to Dashboard",
+  "rating": "Rating: {{rating}} (peak: {{peak}})",
+  "gamesPlayed": "Games played",
+  "wins": "Wins",
+  "losses": "Losses",
+  "draws": "Draws",
+  "winRate": "Win %",
+  "currentStreak": "Current streak",
+  "bestStreak": "Best streak",
+  "details": "Details",
+  "memberSince": "Member since",
+  "mostUsedPiece": "Most used piece",
+  "playGame": "Play a game!"
+}

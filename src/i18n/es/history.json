@@ -1,0 +1,21 @@
+{
+  "title": "Historial de partidas",
+  "subtitle": "Registro de tus partidas recientes",
+  "loading": "Cargando historial...",
+  "empty": "No hay partidas registradas aún.",
+  "emptyAction": "Juega tu primera partida",
+  "playAgain": "Jugar otra partida",
+  "viewAnalysis": "Ver análisis →",
+  "vs": "vs",
+  "rival": "Rival",
+  "color": "Color",
+  "moves": "Movimientos",
+  "method": "Método",
+  "white": "Blancas",
+  "black": "Negras",
+  "win": "Victoria",
+  "loss": "Derrota",
+  "draw": "Empate",
+  "iaAnonymous": "IA / Anónimo",
+  "casualGame": "Partida casual"
+}

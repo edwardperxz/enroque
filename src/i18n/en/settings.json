@@ -1,0 +1,37 @@
+{
+  "title": "Settings",
+  "subtitle": "Customize your ENROQUE experience",
+  "backToHome": "Back to home",
+  "sections": {
+    "sound": "Sound",
+    "board": "Board",
+    "language": "Language",
+    "theme": "Theme",
+    "privacy": "Privacy"
+  },
+  "toggles": {
+    "soundEffects": "Sound effects",
+    "flipBoard": "Flip board",
+    "showCoordinates": "Show coordinates",
+    "highlightLastMove": "Highlight last move",
+    "lightTheme": "Light theme",
+    "allowFriendRequests": "Allow friend requests"
+  },
+  "desc": {
+    "soundEffects": "Play sounds on move, capture, and card use",
+    "flipBoard": "Board orients based on your color",
+    "showCoordinates": "Show letters and numbers on the board",
+    "highlightLastMove": "Highlight origin and destination of last move",
+    "lightTheme": "Light background with soft colors",
+    "allowFriendRequests": "Other players can send you friend requests"
+  },
+  "language": {
+    "label": "Interface language",
+    "spanish": "Español",
+    "english": "English"
+  },
+  "reset": {
+    "button": "Reset all",
+    "saved": "Saved"
+  }
+}

@@ -1,0 +1,41 @@
+{
+  "title": "Amigos",
+  "tabs": {
+    "friends": "Amigos",
+    "requests": "Solicitudes",
+    "search": "Buscar"
+  },
+  "empty": {
+    "noFriends": "Sin amigos aún",
+    "addFriends": "Agrega amigos para invitarlos a partidas...",
+    "noRequests": "Sin solicitudes",
+    "searchPlayers": "Buscar jugadores"
+  },
+  "actions": {
+    "inviteToGame": "Invitar a Partida",
+    "remove": "Eliminar",
+    "accept": "Aceptar",
+    "reject": "Rechazar",
+    "addFriend": "Agregar Amigo"
+  },
+  "messages": {
+    "requestSent": "Solicitud enviada",
+    "requestAccepted": "Solicitud aceptada",
+    "requestRejected": "Solicitud rechazada",
+    "removeConfirm": "¿Estás seguro de eliminar a {{name}}?"
+  },
+  "inviteModal": {
+    "title": "Invitar a Partida",
+    "matchType": "Tipo de Partida",
+    "privateGame": "Partida Privada",
+    "rankedGame": "Partida Ranked",
+    "sendInvite": "Enviar Invitación",
+    "sending": "Enviando invitación...",
+    "sent": "Invitación enviada",
+    "waitingResponse": "Esperando respuesta...",
+    "accepted": "¡aceptó la invitación!",
+    "rejected": "rechazó la invitación",
+    "goToGame": "Ir a la Partida",
+    "close": "Cerrar"
+  }
+}

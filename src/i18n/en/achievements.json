@@ -1,0 +1,19 @@
+{
+  "title": "Achievements",
+  "unlocked": "unlocked",
+  "filters": {
+    "all": "All",
+    "unlocked": "Unlocked",
+    "pending": "Pending"
+  },
+  "loading": "Loading achievements...",
+  "empty": "Play to unlock more",
+  "categories": {
+    "combat": "Combat",
+    "rating": "Rating",
+    "streaks": "Streaks",
+    "special": "Special"
+  },
+  "unlockedOn": "Unlocked on {{date}}",
+  "error": "Failed to load achievements"
+}

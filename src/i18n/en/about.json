@@ -1,0 +1,40 @@
+{
+  "title": "About ENROQUE",
+  "whatIs": "What is ENROQUE?",
+  "whatIsText": "ENROQUE is chess with a twist: every turn starts by drawing a card. That card tells you how many moves you get or triggers a power that can flip the game. Same board, different rules.",
+  "concept": "The Idea",
+  "conceptText": "Simple question: what if chess stopped being perfect? What if instead of calculating ten moves ahead, you had to adapt to whatever the deck dealt you. The result is a game where a lead can evaporate in one turn and a good player knows how to improvise as well as plan.",
+  "philosophy": "Philosophy",
+  "philosophyItems": [
+    "The <strong>king gets captured</strong>. Checkmate exists here too, but you can escape it if you have a Wild saved.",
+    "<strong>Reverse</strong> swaps your side. One moment you're commanding white, the next you control the opposing army with their shield and captured pieces.",
+    "Every card has a <strong>cost</strong>. Skip punishes you. +2 revives pieces but costs your turn. Nothing's free.",
+    "The <strong>Wild</strong> is your life insurance. Save it. If someone eats your king, it's the only way to bring it back."
+  ],
+  "cards": "Cards in Play",
+  "cardsDescription": "A custom deck with powers that change the game.",
+  "cardNumber": {
+    "name": "Number",
+    "desc": "Moves matching the number."
+  },
+  "cardReverse": {
+    "name": "Reverse",
+    "desc": "Switch sides. 1 move with the enemy army."
+  },
+  "cardSkip": {
+    "name": "Skip",
+    "desc": "Lose your turn. No moves at all."
+  },
+  "cardDrawTwo": {
+    "name": "Draw Two",
+    "desc": "Revive 2 pieces. Lose your turn."
+  },
+  "cardWild": {
+    "name": "Wild",
+    "desc": "King's shield. 2 moves when you draw one."
+  },
+  "rules": "Don't know how to play?",
+  "rulesDescription": "Check the full rules before jumping into a match.",
+  "viewRules": "View game rules",
+  "cta": "The board awaits"
+}

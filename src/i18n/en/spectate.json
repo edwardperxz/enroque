@@ -1,0 +1,17 @@
+{
+  "connecting": "Connecting as spectator...",
+  "spectating": "Spectating",
+  "connected": "Connected",
+  "disconnected": "Disconnected",
+  "connectingStatus": "Connecting...",
+  "leave": "Leave",
+  "backToDashboard": "Back to Dashboard",
+  "gameOver": "Game over",
+  "whiteWins": "White wins",
+  "blackWins": "Black wins",
+  "turn": "Turn",
+  "moves": "Moves",
+  "white": "White",
+  "black": "Black",
+  "check": "Check!"
+}

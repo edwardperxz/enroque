@@ -1,0 +1,87 @@
+{
+  "appName": "ENROQUE",
+  "tagline": "Donde el Ajedrez se encuentra con el Clásico Juego de Cartas",
+  "loading": "Cargando...",
+  "error": "Error",
+  "unknown": "Anónimo",
+  "back": "Volver",
+  "cancel": "Cancelar",
+  "confirm": "Confirmar",
+  "save": "Guardar",
+  "saved": "Guardado",
+  "delete": "Eliminar",
+  "edit": "Editar",
+  "copy": "Copiar",
+  "copied": "¡Copiado!",
+  "create": "Crear",
+  "search": "Buscar",
+  "viewAll": "Ver todo",
+  "play": "Jugar",
+  "enter": "Entrar",
+  "join": "Unirse",
+  "start": "Iniciar",
+  "close": "Cerrar",
+  "accessibility": {
+    "skipToContent": "Saltar al contenido principal"
+  },
+  "pieces": {
+    "king": "Rey",
+    "queen": "Dama",
+    "rook": "Torre",
+    "bishop": "Alfil",
+    "knight": "Caballo",
+    "pawn": "Peón"
+  },
+  "colors": {
+    "white": "Blancas",
+    "black": "Negras"
+  },
+  "gameStatus": {
+    "playing": "Jugando",
+    "finished": "Finalizada",
+    "draw": "Empate",
+    "kingCaptured": "Rey Capturado"
+  },
+  "results": {
+    "win": "Victoria",
+    "loss": "Derrota",
+    "draw": "Empate"
+  },
+  "navigation": {
+    "home": "Inicio",
+    "dashboard": "Panel",
+    "play": "Jugar",
+    "profile": "Perfil",
+    "settings": "Configuración",
+    "friends": "Amigos",
+    "rankings": "Rankings",
+    "tournaments": "Torneos",
+    "achievements": "Logros",
+    "history": "Historial",
+    "rules": "Reglas",
+    "about": "Acerca de"
+  },
+  "auth": {
+    "login": "Iniciar Sesión",
+    "register": "Registrarse",
+    "logout": "Cerrar Sesión"
+  },
+  "greeting": {
+    "hello": "¡Hola, {{username}}!"
+  },
+  "empty": {
+    "noData": "Aún no hay datos disponibles.",
+    "beTheFirst": "¡Sé el primero!"
+  },
+  "time": {
+    "now": "Ahora",
+    "minutesAgo": "Hace {{n}}m",
+    "hoursAgo": "Hace {{n}}h"
+  },
+  "cardLabels": {
+    "reverse": "↻ Reverse",
+    "skip": "⊘ Skip",
+    "plus2Revive": "+2 Revivir",
+    "wild": "★ Wild"
+  }
+}

@@ -1,0 +1,38 @@
+{
+  "create": {
+    "title": "Crear Partida Privada",
+    "roomCreated": "¡Sala Creada!",
+    "shareCodePrompt": "Comparte este código con tu amigo...",
+    "chooseColor": "Elige tu color",
+    "whiteFirst": "Blancas (Primero)",
+    "blackSecond": "Negras (Segundo)",
+    "random": "Aleatorio",
+    "copyCode": "Copiar Código",
+    "copied": "¡Copiado!",
+    "enterRoom": "Entrar a la Sala",
+    "createRoom": "Crear Sala",
+    "creating": "Creando...",
+    "backToDashboard": "Volver al Dashboard"
+  },
+  "waiting": {
+    "title": "Sala de Espera",
+    "opponentJoined": "¡Tu oponente se ha unido!",
+    "shareCodePrompt": "Comparte el código...",
+    "loading": "Cargando sala...",
+    "readyToStart": "Listo para iniciar",
+    "waitingForOpponent": "Esperando oponente...",
+    "startGame": "Iniciar Partida",
+    "copyCode": "Copiar Código",
+    "copied": "¡Copiado!",
+    "white": "Blancas",
+    "black": "Negras",
+    "joining": "Uniéndote a la sala...",
+    "waitForCreator": "Espera a que el creador inicie la partida."
+  },
+  "errors": {
+    "enterName": "Ingresa tu nombre",
+    "threeDigits": "Código de 3 dígitos",
+    "createRoom": "Error al crear la sala",
+    "joinRoom": "Error al unirse a la sala"
+  }
+}

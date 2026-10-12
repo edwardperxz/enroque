@@ -1,0 +1,176 @@
+/* ============================================================
+   ENROQUE — DESIGN TOKENS
+   Identidad visual "Cartoon Bold" · v1.0 · 2026
+   ------------------------------------------------------------
+   Guía de migración para el refactor de src/index.css:
+   - Mantener la nomenclatura --color-* existente para mapeo directo.
+   - Los colores del juego quedan UNIFICADOS en un solo sistema
+     (elimina la triplicación actual: variables pasteles vs
+     .card-display Hasbro vs .card-display-mini gradientes).
+   ============================================================ */
+
+:root {
+  /* ---------- Colores del juego (muestreados del logo oficial) ---------- */
+  --color-card-red:    #E6262C;  /* Primario de marca · CTA principal · cartas rojas */
+  --color-card-blue:   #0376B7;  /* Secundario · info · jugador azul · cartas azules */
+  --color-card-yellow: #FED906;  /* Acento · turno activo · highlights · cartas amarillas */
+  --color-card-green:  #04946A;  /* Éxito · movimientos válidos · cartas verdes */
+  --color-card-wild:   #845EF7;  /* Comodines · magia · momentos especiales (wild cards) */
+
+  /* Variantes oscuras (hover / prensa / profundidad) */
+  --color-card-red-dark:    #C21F25;
+  --color-card-blue-dark:   #02629A;
+  --color-card-yellow-dark: #D9B905;
+  --color-card-green-dark:  #037D5A;
+  --color-card-wild-dark:   #6C45E0;
+
+  /* Variantes suaves (fondos tintados, badges) */
+  --color-card-red-soft:    rgba(230, 38, 44, 0.15);
+  --color-card-blue-soft:   rgba(3, 118, 183, 0.15);
+  --color-card-yellow-soft: rgba(254, 217, 6, 0.15);
+  --color-card-green-soft:  rgba(4, 148, 106, 0.15);
+  --color-card-wild-soft:   rgba(132, 94, 247, 0.15);
+
+  /* ---------- Acentos (aliases para compatibilidad) ---------- */
+  --color-accent:          var(--color-card-yellow);    /* Acento principal = amarillo del juego */
+  --color-accent-hover:    var(--color-card-yellow-dark); /* Hover del acento */
+
+  /* ---------- Neutros nocturnos (fondos y superficies) ---------- */
+  --color-night:        #1E1B33;  /* Fondo principal de la app */
+  --color-night-bg:     #1E1B33;  /* Alias de night para páginas */
+  --color-night-panel:  #30304A;  /* Paneles, headers, player bars (navy del pedestal) */
+  --color-night-raised: #34344E;  /* Superficies elevadas, botones icono (brillo del pedestal) */
+  --color-night-border: #453F6E;  /* Bordes y divisores sobre night */
+  --color-outline:      #1B1830;  /* Outline grueso cartoon (logo, cartas, piezas, iconos) */
+
+  /* ---------- Superficies claras ---------- */
+  --color-cream:        #FCEDD6;  /* Cartas, modales claros, casillas claras (cuerpo del caballo) */
+  --color-cream-dark:   #E7D5B4;  /* Hover/sombra interna sobre crema (sombreado del caballo) */
+  --color-white:        #FFFFFF;
+
+  /* ---------- Texto ---------- */
+  --color-text-on-dark:    #FFFFFF;   /* Texto principal sobre night */
+  --color-text-secondary:  #B8B3D6;   /* Texto secundario sobre night */
+  --color-text-muted:      #8B87AB;   /* Texto terciario/apagado sobre night */
+  --color-text-on-cream:   #1B1830;   /* Texto sobre superficies crema */
+  --color-text-on-red:     #FFFFFF;
+  --color-text-on-yellow:  #1B1830;   /* El amarillo SIEMPRE lleva texto oscuro */
+
+  /* ---------- Tablero de ajedrez ---------- */
+  /* Paleta principal (fantasía cartoon, alineada a la marca) */
+  --color-board-light:     #FCEDD6;  /* Casilla clara */
+  --color-board-dark:      #5B54A6;  /* Casilla oscura (violeta-azulado) */
+  --color-board-frame:     #30304A;  /* Marco del tablero */
+  --color-board-coord:     #B8B3D6;  /* Coordenadas */
+  /* Estados */
+  --color-board-selected:  #FED906;  /* Casilla seleccionada (amarillo del juego) */
+  --color-board-valid:     #04946A;  /* Movimiento válido (verde del juego) */
+  --color-board-capture:   #E6262C;  /* Captura posible (rojo del juego) */
+  --color-board-last-move: rgba(254, 217, 6, 0.35); /* Último movimiento */
+  /* Alternativa conservadora (madera clásica, por si se prefiere) */
+  --color-board-light-wood: #F0D9B5;
+  --color-board-dark-wood:  #B58863;
+
+  /* ---------- Piezas ---------- */
+  --color-piece-white: #FCEDD6;  /* Piezas claras (crema del caballo, no blanco puro) */
+  --color-piece-black: #30304A;  /* Piezas oscuras (navy del pedestal, no negro puro) */
+  --color-piece-outline: #1B1830;
+
+  /* ---------- Tipografía ---------- */
+  /* Display: títulos, logo, botones hero, números grandes.
+     Cargar desde Google Fonts: Lilita One (400) + Nunito (400,600,700,800,900) */
+  --font-display: 'Lilita One', 'Arial Black', system-ui, sans-serif;
+  --font-ui: 'Nunito', 'Segoe UI', system-ui, sans-serif;
+
+  --text-hero:    3.5rem;   /* 56px · títulos de pantalla */
+  --text-display: 3rem;     /* 48px · display hero */
+  --text-heading: 2.25rem;  /* 36px · encabezados de página */
+  --text-title:   2rem;     /* 32px · secciones */
+  --text-subtitle: 1.25rem; /* 20px · subtítulos */
+  --text-body:    1rem;     /* 16px · cuerpo */
+  --text-small:   0.875rem; /* 14px · secundario */
+  --text-badge:   0.75rem;  /* 12px · chips y badges */
+
+  /* Escala adicional para compatibilidad con componentes existentes */
+  --text-xs: 0.625rem;    /* 10px · micro-texto */
+  --text-sm: 0.875rem;    /* 14px · alias de --text-small */
+  --text-base: 1rem;      /* 16px · alias de --text-body */
+  --text-lg: 1.125rem;    /* 18px · intermedio */
+  --text-xl: 1.25rem;     /* 20px · alias de --text-subtitle */
+  --text-2xl: 1.5rem;     /* 24px · títulos pequeños */
+
+  --leading-tight: 1.1;     /* display */
+  --leading-body:  1.5;     /* ui */
+
+  --tracking-display: 0.5px;  /* Lilita One en títulos */
+  --tracking-kicker:  3px;    /* chips, kickers, labels en mayúsculas */
+  --tracking-logo:    1px;    /* logo del header */
+
+  /* ---------- Espaciado (escala base 4px) ---------- */
+  --space-1:  4px;    /* separación mínima entre icono y texto */
+  --space-2:  8px;    /* padding interno de chips */
+  --space-3:  12px;   /* gap entre cartas de la mano */
+  --space-4:  16px;   /* padding de botones y celdas */
+  --space-5:  24px;   /* gap entre paneles */
+  --space-6:  32px;   /* padding de paneles y modales */
+  --space-7:  48px;   /* separación entre bloques de pantalla */
+  --space-8:  64px;   /* márgenes de sección */
+  --space-9:  96px;   /* respiración de pantallas hero */
+  --space-10: 80px;   /* márgenes amplios */
+  --space-12: 128px;  /* secciones grandes */
+  --space-16: 192px;  /* pantallas hero extremas */
+  --space-20: 256px;  /* secciones desktop extra grandes */
+
+  /* ---------- Forma (radius, bordes, sombras) ---------- */
+  --radius-sm: 8px;    /* inputs, chips */
+  --radius-md: 14px;   /* botones, paneles pequeños */
+  --radius-lg: 20px;   /* paneles, modales */
+  --radius-xl: 28px;   /* cartas grandes, hero cards */
+  --radius-card: 12px; /* carta del juego */
+  --radius-pill: 999px;
+
+  --border-cartoon: 3px solid var(--color-outline);  /* borde estándar cartoon */
+  --border-card:    4px solid var(--color-outline);  /* cartas y piezas hero */
+
+  /* Iconografía: grid de 48px, trazo redondeado, mismo outline que el logo */
+  --icon-grid:      48px;
+  --icon-stroke:    4px;
+  --icon-stroke-sm: 3px;  /* iconos a 24px */
+
+  /* Sombras cartoon "hard-shadow" (sólidas, sin difuminado — estilo sticker) */
+  --shadow-cartoon:   0 5px 0 var(--color-outline);            /* botones, chips */
+  --shadow-cartoon-lg: 0 8px 0 var(--color-outline);           /* cartas, modales */
+  --shadow-float:     0 10px 24px rgba(27, 24, 48, 0.35);      /* elementos flotantes */
+  --shadow-glow-yellow: 0 0 18px rgba(254, 217, 6, 0.55);      /* turno activo */
+  --shadow-glow-red:    0 0 18px rgba(230, 38, 44, 0.5);       /* alerta / captura */
+
+  /* ---------- Movimiento ---------- */
+  --ease-bounce: cubic-bezier(0.34, 1.56, 0.64, 1); /* rebote cartoon (ya existe en el proyecto) */
+  --ease-smooth: cubic-bezier(0.4, 0, 0.2, 1);
+  --duration-fast: 150ms;
+  --duration-med:  300ms;
+  --duration-slow: 700ms;   /* flip del tablero */
+
+  /* ---------- Z-index ---------- */
+  --z-board: 1;
+  --z-panel: 10;
+  --z-header: 20;
+  --z-modal: 50;
+  --z-toast: 60;
+}
+
+/* ============================================================
+   MAPEO PARA EL REFACTOR (referencia rápida)
+   ------------------------------------------------------------
+   --color-primary   #1a1a2e  →  --color-night        #1E1B33
+   --color-secondary #4ecdc4  →  ELIMINAR (fuera del universo del juego)
+                                  usar --color-card-blue #0376B7
+   --color-accent    #ffd93d  →  --color-card-yellow   #FED906
+   --color-success   #51cf66  →  --color-card-green    #04946A
+   --color-error     #ff6b6b  →  --color-card-red      #E6262C
+   --color-warning   #ff922b  →  --color-card-yellow-dark #D9B905
+   --color-card-* (pasteles)   →  colores del juego muestreados del logo oficial (arriba)
+   .card-display-mini gradientes → colores planos + sombra cartoon
+   Tablero madera #f0d9b5/#b58863 → crema/violeta #FCEDD6/#5B54A6
+   Tema chess.com #262421/#1f1e1b/#3d3a36 → night #1E1B33/#30304A/#34344E
+   ============================================================ */

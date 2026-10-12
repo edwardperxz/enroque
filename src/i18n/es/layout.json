@@ -1,0 +1,41 @@
+{
+  "header": {
+    "menu": "Menú",
+    "notifications": "Notificaciones",
+    "greeting": "¡Hola, {{username}}!",
+    "logout": "Cerrar Sesión",
+    "login": "Iniciar Sesión",
+    "register": "Registrarse"
+  },
+  "footer": {
+    "tagline": "La fusión entre ajedrez y el clásico juego de cartas que desafía tu estrategia.",
+    "sections": {
+      "play": "Jugar",
+      "community": "Comunidad",
+      "legal": "Legal"
+    },
+    "play": {
+      "createGame": "Crear Partida",
+      "joinGame": "Unirse a Partida",
+      "searchOnline": "Buscar Online",
+      "playVsAI": "Jugar vs IA"
+    },
+    "community": {
+      "rankings": "Rankings",
+      "rules": "Reglas",
+      "about": "Acerca de"
+    },
+    "legal": {
+      "privacy": "Privacidad",
+      "terms": "Términos",
+      "contact": "Contacto"
+    },
+    "copyright": "ENROQUE. Todos los derechos reservados."
+  },
+  "notifications": {
+    "title": "Notificaciones",
+    "markAllRead": "Marcar todas como leídas",
+    "empty": "Sin notificaciones",
+    "loading": "Cargando..."
+  }
+}

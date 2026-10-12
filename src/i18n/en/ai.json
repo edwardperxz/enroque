@@ -1,0 +1,27 @@
+{
+  "title": "Play vs AI",
+  "subtitle": "Practice against artificial intelligence...",
+  "chooseColor": "Choose your color",
+  "whiteFirst": "White (First)",
+  "blackSecond": "Black (Second)",
+  "random": "Random",
+  "yourRecord": "Your AI Record",
+  "wins": "Wins",
+  "losses": "Losses",
+  "draws": "Draws",
+  "games": "Games",
+  "startGame": "Start Game",
+  "starting": "Starting...",
+  "backToDashboard": "Back to Dashboard",
+  "difficulty": {
+    "title": "Select difficulty",
+    "easy": "Easy",
+    "medium": "Medium",
+    "hard": "Hard",
+    "expert": "Expert",
+    "easyDesc": "Random moves...",
+    "mediumDesc": "Searches 2 levels...",
+    "hardDesc": "Depth 3-4...",
+    "expertDesc": "Depth 5-6..."
+  }
+}

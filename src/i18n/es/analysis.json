@@ -1,0 +1,22 @@
+{
+  "title": "Análisis de Partida",
+  "loading": "Cargando análisis...",
+  "duration": "Duración",
+  "moves": "Movimientos",
+  "captures": "Capturas",
+  "rating": "Rating",
+  "moveQuality": {
+    "title": "Calidad de Movimientos",
+    "book": "Libro (BOOK)",
+    "good": "Buena (GOOD)",
+    "regular": "Normal",
+    "mistake": "Error (MISTAKE)"
+  },
+  "replay": {
+    "title": "Revisar Partida",
+    "moveXofY": "Jugada {{x}} de {{y}}",
+    "initialPosition": "Posición inicial"
+  },
+  "playAgain": "Jugar otra partida",
+  "backToHistory": "Volver al historial"
+}

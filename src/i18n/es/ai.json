@@ -1,0 +1,27 @@
+{
+  "title": "Jugar vs IA",
+  "subtitle": "Practica contra la inteligencia artificial...",
+  "chooseColor": "Elige tu color",
+  "whiteFirst": "Blancas (Primero)",
+  "blackSecond": "Negras (Segundo)",
+  "random": "Aleatorio",
+  "yourRecord": "Tu Récord vs IA",
+  "wins": "Victorias",
+  "losses": "Derrotas",
+  "draws": "Empates",
+  "games": "Partidas",
+  "startGame": "Iniciar Partida",
+  "starting": "Iniciando...",
+  "backToDashboard": "Volver al Dashboard",
+  "difficulty": {
+    "title": "Selecciona la dificultad",
+    "easy": "Fácil",
+    "medium": "Medio",
+    "hard": "Difícil",
+    "expert": "Experto",
+    "easyDesc": "Movimientos aleatorios...",
+    "mediumDesc": "Busca 2 niveles...",
+    "hardDesc": "Profundidad 3-4...",
+    "expertDesc": "Profundidad 5-6..."
+  }
+}

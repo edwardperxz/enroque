@@ -1,0 +1,41 @@
+{
+  "title": "Friends",
+  "tabs": {
+    "friends": "Friends",
+    "requests": "Requests",
+    "search": "Search"
+  },
+  "empty": {
+    "noFriends": "No friends yet",
+    "addFriends": "Add friends to invite them to games...",
+    "noRequests": "No requests",
+    "searchPlayers": "Search for players"
+  },
+  "actions": {
+    "inviteToGame": "Invite to Game",
+    "remove": "Remove",
+    "accept": "Accept",
+    "reject": "Reject",
+    "addFriend": "Add Friend"
+  },
+  "messages": {
+    "requestSent": "Request sent",
+    "requestAccepted": "Request accepted",
+    "requestRejected": "Request rejected",
+    "removeConfirm": "Are you sure you want to remove {{name}}?"
+  },
+  "inviteModal": {
+    "title": "Invite to Game",
+    "matchType": "Match Type",
+    "privateGame": "Private Game",
+    "rankedGame": "Ranked Game",
+    "sendInvite": "Send Invitation",
+    "sending": "Sending invitation...",
+    "sent": "Invitation sent",
+    "waitingResponse": "Waiting for response...",
+    "accepted": "accepted the invitation!",
+    "rejected": "rejected the invitation",
+    "goToGame": "Go to Game",
+    "close": "Close"
+  }
+}

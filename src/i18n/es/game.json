@@ -1,0 +1,140 @@
+{
+  "check": "¡Jaque!",
+  "checkmate": "¡Jaque mate!",
+  "checkmateWinner": "¡Jaque mate! Ganan las {{color}}",
+  "draw": "¡Tablas!",
+  "drawByStalemate": "¡Tablas por ahogado!",
+  "promotion": "¡Coronación!",
+  "promotionPrompt": "Elige la pieza para coronar",
+  "capture": "{{piece}} captura {{captured}}!",
+  "yourTurn": "Tu turno",
+  "opponentTurn": "Turno del oponente",
+  "aiThinking": "La IA está pensando...",
+  "waitingForOpponent": "Esperando al oponente...",
+  "connecting": "Conectando...",
+  "syncing": "Sincronizando partida...",
+  "gameOver": "Fin de la partida",
+  "youWin": "¡Ganaste!",
+  "youLose": "Perdiste",
+  "resign": "Rendirse",
+  "resignConfirm": "¿Estás seguro de que quieres rendirte?",
+  "resignConfirmTitle": "¿Rendirte?",
+  "resigned": "Te has rendido.",
+  "copyCode": "Copiar código",
+  "shareCodePrompt": "Compartí el código para comenzar",
+  "white": "Blancas",
+  "black": "Negras",
+  "movesRemaining": "Movimientos restantes: {{count}}",
+  "reverseEffect": "¡Cambio de bando! Ahora juegas con las {{army}}",
+  "wildSaved": "¡Wild guardado! Escudo del rey activo",
+  "skipTurn": "¡Pierdes el turno!",
+  "restorePieces": "+2: ¡Recuperas {{count}} pieza(s)!",
+  "noPiecesToRestore": "+2: no tenías piezas comidas",
+  "kingRescued": "¡Rey rescatado!",
+  "noWildToRescue": "No tienes wild guardado. ¡Juego terminado!",
+  "deckEmpty": "No quedan cartas: tienes 1 movimiento",
+  "moveQuality": {
+    "book": "Libro",
+    "good": "Buena",
+    "regular": "Normal",
+    "mistake": "Error"
+  },
+  "header": {
+    "menu": "Menú",
+    "connected": "Conectado",
+    "connecting": "Conectando...",
+    "disconnected": "Desconectado",
+    "howToPlay": "Cómo se juega",
+    "mute": "Silenciar",
+    "unmute": "Activar sonido",
+    "resign": "Rendirse",
+    "leave": "Salir",
+    "playing": "Jugando",
+    "yourTurn": "Tu turno",
+    "opponentTurn": "Turno de {{name}}",
+    "waiting": "Esperando...",
+    "shareCode": "Compartir código",
+    "noOpponent": "Sin oponente"
+  },
+  "turnBar": {
+    "yourTurn": "♟ Tu turno",
+    "moves": "movs"
+  },
+  "playerBar": {
+    "yourCaptures": "Tus capturas",
+    "lost": "Perdidas",
+    "hide": "Ocultar",
+    "show": "Mostrar",
+    "sideChanged": "Bando cambiado",
+    "kingCaptured": "¡Rey capturado!",
+    "check": "¡Jaque!"
+  },
+  "infoPanel": {
+    "drawHint": "Ofrece tablas a tu rival",
+    "deckCount": "restantes",
+    "shield": "Escudo",
+    "statusConnected": "Conectado",
+    "statusDisconnected": "Desconectado",
+    "moveHistory": "Jugadas",
+    "capturedPieces": "Capturadas",
+    "remainingCards": "Cartas"
+  },
+  "promotionModal": {
+    "title": "¡Coronación!",
+    "subtitle": "Tu peón llegó al final...",
+    "choosePiece": "Elige una pieza"
+  },
+  "resignModal": {
+    "title": "¿Rendirte?",
+    "message": "¿Estás seguro de que quieres rendirte?",
+    "continue": "Seguir jugando",
+    "resign": "Rendirme"
+  },
+  "kingCaptureModal": {
+    "theyAteYourKing": {
+      "title": "¡Te comieron el rey!",
+      "rescue": "Rescatar rey",
+      "continue": "Seguir jugando"
+    },
+    "youAteTheirKing": {
+      "title": "¡Comiste el rey!",
+      "victory": "¡Victoria!",
+      "continue": "Seguir jugando"
+    }
+  },
+  "gameOverModal": {
+    "victory": "¡Victoria!",
+    "defeat": "Derrota",
+    "analyze": "📊 Analizar partida",
+    "backToHome": "Volver al inicio"
+  },
+  "drawModal": {
+    "title": "¡Tablas!",
+    "message": "Ofrece tablas a tu rival",
+    "offer": "Ofrecer tablas",
+    "accepted": "Tablas aceptadas"
+  },
+  "rulesModal": {
+    "title": "Cómo se juega",
+    "rule1": "Cada turno robas una carta del mazo",
+    "rule2": "Juega la carta o mueve una pieza",
+    "rule3": "Captura el rey rival para ganar",
+    "rule4": "Jaque mate: si no tienes Wild, pierdes. Si tienes uno, te salvas",
+    "rule5": "Reverse cambia tu bando",
+    "rule6": "Skip: pierdes el turno",
+    "rule7": "+2: recuperas piezas capturadas",
+    "rule8": "Wild: escudo del rey"
+  },
+  "statusChips": {
+    "connected": "Conectado",
+    "disconnected": "Desconectado",
+    "waiting": "Esperando",
+    "thinking": "Pensando"
+  },
+  "timeout": "⏱️ Tiempo agotado",
+  "invalidMove": "Movimiento inválido",
+  "cantMoveOpponentPieces": "No puedes mover piezas del oponente",
+  "noMovesLeft": "No quedan movimientos",
+  "resolveCaptureFirst": "Resuelve la captura del rey primero",
+  "gameEnded": "El juego ha terminado"
+}

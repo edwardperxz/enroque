@@ -1,0 +1,15 @@
+{
+  "title": "Rankings",
+  "subtitle": "The ones who climb the highest. The ones who win the most. Where are you?",
+  "loading": "Loading...",
+  "player": "Player",
+  "rating": "ELO",
+  "wins": "Wins",
+  "games": "Games",
+  "winRate": "Win %",
+  "empty": "Nobody here yet",
+  "emptyAction": "The first match sets things in motion.",
+  "cta": "Play now",
+  "back": "Back",
+  "yourRank": "Your rank"
+}

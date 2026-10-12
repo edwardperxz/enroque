@@ -1,0 +1,16 @@
+{
+  "loading": "Cargando perfil...",
+  "backToDashboard": "Volver al dashboard",
+  "rating": "Rating: {{rating}} (pico: {{peak}})",
+  "gamesPlayed": "Partidas jugadas",
+  "wins": "Victorias",
+  "losses": "Derrotas",
+  "draws": "Empates",
+  "winRate": "% de victorias",
+  "currentStreak": "Racha actual",
+  "bestStreak": "Mejor racha",
+  "details": "Detalles",
+  "memberSince": "Miembro desde",
+  "mostUsedPiece": "Pieza más usada",
+  "playGame": "¡Jugar una partida!"
+}

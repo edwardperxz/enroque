@@ -1,0 +1,17 @@
+{
+  "connecting": "Conectando como espectador...",
+  "spectating": "Espectando",
+  "connected": "Conectado",
+  "disconnected": "Desconectado",
+  "connectingStatus": "Conectando...",
+  "leave": "Salir",
+  "backToDashboard": "Volver al dashboard",
+  "gameOver": "Partida finalizada",
+  "whiteWins": "Ganan las blancas",
+  "blackWins": "Ganan las negras",
+  "turn": "Turno",
+  "moves": "Jugadas",
+  "white": "Blancas",
+  "black": "Negras",
+  "check": "¡Jaque!"
+}

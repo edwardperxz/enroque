@@ -1,0 +1,70 @@
+{
+  "backToHome": "Back to home",
+  "title": "How to Play",
+  "intro": "ENROQUE mixes chess with a card game. Same old board, but every turn starts by drawing a card. That card decides how many moves you get or what power triggers. Draw, improvise, capture.",
+  "sections": {
+    "setup": "Setup",
+    "objective": "Objective",
+    "turnFlow": "Turn Flow",
+    "cards": "Cards",
+    "numberCard": "Number card",
+    "chessRules": "Chess Rules",
+    "kingCapture": "King Capture",
+    "time": "Time"
+  },
+  "setup": {
+    "text": "Each player starts the match with a <strong>saved Wild</strong> as their king's shield. This shield protects you: if your king is captured, you can resurrect it by spending that Wild. There are only 2 Wilds in the entire deck, so each player starts with one."
+  },
+  "objective": {
+    "text": "Capture the <strong>enemy king</strong>. If the other player doesn't have a Wild saved (their shield), the match is yours. You can also win by <strong>checkmate</strong>."
+  },
+  "turnFlow": {
+    "steps": [
+      "<strong>Draw a card:</strong> click the deck. First thing your turn does is reveal a card.",
+      "<strong>Effect:</strong> the card tells you how many moves you get or if a special power triggers.",
+      "<strong>Move pieces:</strong> spend those moves moving chess pieces however you want.",
+      "<strong>End of turn:</strong> when you run out of moves, it's your opponent's turn."
+    ]
+  },
+  "cards": {
+    "number": {
+      "name": "Number card",
+      "desc": "As many moves as the number says. A 3 is three moves, a 5 is five. Straightforward."
+    },
+    "reverse": {
+      "name": "Reverse",
+      "desc": "You switch sides. Suddenly you control the opposing army — shield and captured pieces included — and get 1 move to do whatever you want with them."
+    },
+    "skip": {
+      "name": "Skip",
+      "desc": "You lose your turn without touching the board. Here the Skip punishes you, not your opponent."
+    },
+    "drawTwo": {
+      "name": "Draw Two",
+      "desc": "Bring back your last 2 captured pieces and lose your turn. Fair trade."
+    },
+    "wild": {
+      "name": "Wild (Shield)",
+      "desc": "Saves as the <strong>king's shield</strong>. If someone captures your king, you can resurrect it by spending that Wild. While saved, it also gives you <strong>2 moves</strong> when you draw one."
+    }
+  },
+  "chessRules": {
+    "text": "Everything you know about chess still applies: normal moves, castling, en passant, promotion.",
+    "items": [
+      "<strong>Check matters:</strong> you can't leave your king in check or move it to an attacked square.",
+      "<strong>Checkmate:</strong> if you're in check with no legal moves, you lose.",
+      "<strong>Stalemate:</strong> if you're not in check but can't move anything, it's a draw."
+    ]
+  },
+  "kingCapture": {
+    "intro": "In this variant the king gets captured like any other piece. Checkmate exists, but you can escape with a Wild:",
+    "items": [
+      "If they capture your king and <strong>you have a Wild</strong> → hit \"Rescue king\". Your king comes back, the attacker's piece dies.",
+      "If they capture your king and <strong>you don't have a Wild</strong> → you lost."
+    ]
+  },
+  "time": {
+    "text": "Each turn lasts <strong>3 minutes</strong> max. If time runs out, you lose your turn."
+  },
+  "playNow": "Play now!"
+}

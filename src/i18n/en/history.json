@@ -1,0 +1,21 @@
+{
+  "title": "Game History",
+  "subtitle": "Record of your recent games",
+  "loading": "Loading history...",
+  "empty": "No games recorded yet.",
+  "emptyAction": "Play your first game",
+  "playAgain": "Play another game",
+  "viewAnalysis": "View analysis →",
+  "vs": "vs",
+  "rival": "Opponent",
+  "color": "Color",
+  "moves": "Moves",
+  "method": "Method",
+  "white": "White",
+  "black": "Black",
+  "win": "Win",
+  "loss": "Loss",
+  "draw": "Draw",
+  "iaAnonymous": "AI / Anonymous",
+  "casualGame": "Casual game"
+}

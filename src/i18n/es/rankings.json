@@ -1,0 +1,15 @@
+{
+  "title": "Ranking",
+  "subtitle": "Los que más alto llegan. Los que más partidas ganan. ¿Dónde estás tú?",
+  "loading": "Cargando...",
+  "player": "Jugador",
+  "rating": "ELO",
+  "wins": "Victorias",
+  "games": "Partidas",
+  "winRate": "% Victorias",
+  "empty": "Todavía no hay nadie aquí",
+  "emptyAction": "La primera partida pone las cosas en marcha.",
+  "cta": "Jugar ahora",
+  "back": "Volver",
+  "yourRank": "Tu posición"
+}

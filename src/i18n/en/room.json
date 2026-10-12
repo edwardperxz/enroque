@@ -1,0 +1,38 @@
+{
+  "create": {
+    "title": "Create Private Game",
+    "roomCreated": "Room Created!",
+    "shareCodePrompt": "Share this code with your friend...",
+    "chooseColor": "Choose your color",
+    "whiteFirst": "White (First)",
+    "blackSecond": "Black (Second)",
+    "random": "Random",
+    "copyCode": "Copy Code",
+    "copied": "Copied!",
+    "enterRoom": "Enter Room",
+    "createRoom": "Create Room",
+    "creating": "Creating...",
+    "backToDashboard": "Back to Dashboard"
+  },
+  "waiting": {
+    "title": "Waiting Room",
+    "opponentJoined": "Your opponent has joined!",
+    "shareCodePrompt": "Share the code...",
+    "loading": "Loading room...",
+    "readyToStart": "Ready to start",
+    "waitingForOpponent": "Waiting for opponent...",
+    "startGame": "Start Game",
+    "copyCode": "Copy Code",
+    "copied": "Copied!",
+    "white": "White",
+    "black": "Black",
+    "joining": "Joining the room...",
+    "waitForCreator": "Wait for the creator to start the game."
+  },
+  "errors": {
+    "enterName": "Enter your name",
+    "threeDigits": "3-digit code",
+    "createRoom": "Error creating room",
+    "joinRoom": "Error joining room"
+  }
+}

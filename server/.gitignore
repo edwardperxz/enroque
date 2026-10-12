@@ -1,0 +1,34 @@
+# Dependencias
+node_modules/
+.prisma/
+
+# Build
+dist/
+*.js.map
+
+# Base de datos
+*.db
+*.db-journal
+prisma/dev.db
+prisma/dev.db-journal
+
+# Variables de entorno
+.env
+.env.local
+.env.production
+
+# Logs
+logs/
+*.log
+npm-debug.log*
+
+# OS
+.DS_Store
+Thumbs.db
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~

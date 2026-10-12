@@ -1,0 +1,40 @@
+{
+  "title": "Acerca de ENROQUE",
+  "whatIs": "¿Qué es ENROQUE?",
+  "whatIsText": "ENROQUE es ajedrez con un giro: cada turno empieza robando una carta. Esa carta dice cuántas jugadas tienes o activa un poder que puede dar vuelta la partida. El tablero es el de siempre, pero las reglas… eso es otra historia.",
+  "concept": "La idea",
+  "conceptText": "La pregunta era simple: ¿qué pasa si el ajedrez dejara de ser perfecto? Si en vez de calcular diez jugadas adelante tuvieras que adaptarte a lo que te tocó en el mazo. El resultado es un juego donde la ventaja se puede evaporar en un turno y un buen jugador sabe improvisar tanto como planificar.",
+  "philosophy": "Filosofía",
+  "philosophyItems": [
+    "El <strong>rey se captura</strong>. El jaque mate existe, pero puedes salvarte si tienes un Wild guardado.",
+    "<strong>Reverse</strong> te cambia de bando. Un momento mandas blancas, al siguiente controlas al ejército rival con su escudo y piezas comidas.",
+    "Cada carta tiene un <strong>precio</strong>. El Skip te castiga a ti. El +2 te revive piezas pero te cuesta el turno. Nada es gratis.",
+    "El <strong>Wild</strong> es tu seguro de vida. Guardalo. Si te comen el rey, es la única forma de traerlo de vuelta."
+  ],
+  "cards": "Las cartas en juego",
+  "cardsDescription": "Un mazo personalizado con poderes que cambian la partida.",
+  "cardNumber": {
+    "name": "Numérica",
+    "desc": "Jugadas según el número."
+  },
+  "cardReverse": {
+    "name": "Reverse",
+    "desc": "Cambias de bando. 1 jugada con el ejército rival."
+  },
+  "cardSkip": {
+    "name": "Skip",
+    "desc": "Pierdes el turno. Sin mover."
+  },
+  "cardDrawTwo": {
+    "name": "Draw Two",
+    "desc": "Revive 2 piezas. Pierdes el turno."
+  },
+  "cardWild": {
+    "name": "Wild",
+    "desc": "Escudo del rey. 2 jugadas cuando sacas uno."
+  },
+  "rules": "¿No sabes cómo jugar?",
+  "rulesDescription": "Consulta las reglas completas antes de entrar a una partida.",
+  "viewRules": "Ver reglas del juego",
+  "cta": "El tablero te espera"
+}

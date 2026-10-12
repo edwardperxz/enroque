@@ -1,0 +1,19 @@
+{
+  "title": "Logros",
+  "unlocked": "desbloqueados",
+  "filters": {
+    "all": "Todos",
+    "unlocked": "Desbloqueados",
+    "pending": "Pendientes"
+  },
+  "loading": "Cargando logros...",
+  "empty": "Jugar para desbloquear más",
+  "categories": {
+    "combat": "Combate",
+    "rating": "Rating",
+    "streaks": "Rachas",
+    "special": "Especial"
+  },
+  "unlockedOn": "Desbloqueado el {{date}}",
+  "error": "No se pudieron cargar los logros"
+}

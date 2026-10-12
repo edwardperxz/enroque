@@ -1,0 +1,316 @@
+// Prisma Schema para ENROQUE
+// Documentación: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// Modelo de Usuario (nuevo para autenticación)
+model User {
+  id            String    @id @default(cuid())
+  username      String    @unique
+  email         String    @unique
+  passwordHash  String
+  rating        Int       @default(300)
+  gamesPlayed   Int       @default(0)
+  gamesWon      Int       @default(0)
+  gamesLost     Int       @default(0)
+  ratingPeak    Int       @default(0)
+  allowFriendRequests Boolean @default(true) // Permitir solicitudes de amistad
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  // Relaciones
+  sessions      Session[]
+  gameRoomsAsP1 GameRoom[] @relation("Player1Games")
+  gameRoomsAsP2 GameRoom[] @relation("Player2Games")
+  moves         Move[]
+  sentFriendRequests     Friendship[] @relation("FriendshipRequester")
+  receivedFriendRequests Friendship[] @relation("FriendshipReceiver")
+  achievements           UserAchievement[]
+  notifications          Notification[]
+  tournamentParticipants TournamentParticipant[]
+  createdTournaments     Tournament[]  @relation("TournamentCreator")
+
+  @@index([rating])
+  @@index([username])
+  @@index([createdAt])
+  @@map("users")
+}
+
+// Modelo de Sesión (para refresh tokens)
+model Session {
+  id           String   @id @default(cuid())
+  userId       String
+  refreshToken String   @unique
+  expiresAt    DateTime
+  createdAt    DateTime @default(now())
+
+  // Relaciones
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([expiresAt])
+  @@map("sessions")
+}
+
+// Modelo de Sala de Juego (actualizado para soportar usuarios autenticados)
+model GameRoom {
+  id              String      @id @default(uuid())
+  roomCode        String      @unique // Código de 3 dígitos
+  status          String      @default("WAITING") // WAITING, PLAYING, FINISHED, ABANDONED
+  matchType       String      @default("PRIVATE") // PRIVATE, MATCHMAKED
+  allowSpectators Boolean     @default(true)
+
+  // Jugadores (ahora con User IDs opcionales para soportar tanto anónimos como autenticados)
+  player1Id       String      // Session ID o User ID del primer jugador
+  player2Id       String?     // Session ID o User ID del segundo jugador (opcional)
+  player1UserId   String?     // User ID del primer jugador (si está autenticado)
+  player2UserId   String?     // User ID del segundo jugador (si está autenticado)
+  player1Name     String      @default("Jugador 1")
+  player2Name     String?     // Nombre del segundo jugador
+
+  // Colores asignados a cada jugador (el creador elige primero)
+  player1Color    String      @default("WHITE")  // Color del creador
+  player2Color    String      @default("BLACK")  // Color del joiner
+
+  // Estado del juego
+  currentTurn     String      @default("WHITE") // WHITE, BLACK
+  boardState      String      // Estado del tablero en JSON
+  cardState       String      // Estado de cartas en JSON
+  movesRemaining  Int         @default(0)
+
+  // Timestamps
+  createdAt       DateTime    @default(now())
+  updatedAt       DateTime    @updatedAt
+  startedAt       DateTime?
+  finishedAt      DateTime?
+  winnerId        String?
+
+  // Temporizador de turno
+  turnStartedAt   DateTime?   // Cuándo empezó el turno actual
+
+  // Relaciones
+  player1User     User?       @relation("Player1Games", fields: [player1UserId], references: [id])
+  player2User     User?       @relation("Player2Games", fields: [player2UserId], references: [id])
+  moves           Move[]
+
+  @@index([status])
+  @@index([roomCode])
+  @@index([player1UserId])
+  @@index([player2UserId])
+  @@index([createdAt])
+  @@index([winnerId])
+  @@map("game_rooms")
+}
+
+// Modelo de Historial de Partidas (nuevo para estadísticas)
+model MatchHistory {
+  id            String    @id @default(cuid())
+  roomId        String    @unique // ID de la sala de juego
+  player1Id     String    // User ID del jugador 1
+  player2Id     String?   // User ID del jugador 2 (null si vs IA)
+  winnerId      String?   // User ID del ganador (null si tablas)
+  result        String    // WIN, LOSS, DRAW
+  player1Rating Int       // Rating del jugador 1 antes de la partida
+  player2Rating Int?      // Rating del jugador 2 antes de la partida (si aplica)
+  ratingChange1 Int       // Cambio de rating del jugador 1
+  ratingChange2 Int?      // Cambio de rating del jugador 2 (si aplica)
+  movesCount    Int       @default(0)
+  duration      Int       @default(0) // Duración en segundos
+  playedAt      DateTime  @default(now())
+
+  @@index([player1Id])
+  @@index([player2Id])
+  @@index([winnerId])
+  @@index([playedAt])
+  @@index([result])
+  @@map("match_history")
+}
+
+// Modelo de Movimiento
+model Move {
+  id            String      @id @default(uuid())
+  roomId        String
+  moveNumber    Int
+  playerColor   String      // WHITE, BLACK
+  userId        String?     // User ID del jugador (si está autenticado)
+  pieceType     String?     // Tipo de pieza movida
+  from          String?     // Posición inicial (ej: "e2")
+  to            String      // Posición final (ej: "e4")
+  captured      String?     // Pieza capturada (si aplica)
+  cardPlayed    String?     // Carta jugada (JSON)
+  quality       String      @default("REGULAR") // BOOK, GOOD, REGULAR, MISTAKE
+  timestamp     DateTime    @default(now())
+
+  // Relaciones
+  room          GameRoom    @relation(fields: [roomId], references: [id], onDelete: Cascade)
+  user          User?       @relation(fields: [userId], references: [id])
+
+  @@index([roomId])
+  @@index([userId])
+  @@index([timestamp])
+  @@map("moves")
+}
+
+// Modelo de Amistad
+model Friendship {
+  id          String   @id @default(cuid())
+  requesterId String
+  receiverId  String
+  status      String   @default("PENDING") // PENDING, ACCEPTED, REJECTED
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  requester   User     @relation("FriendshipRequester", fields: [requesterId], references: [id])
+  receiver    User     @relation("FriendshipReceiver", fields: [receiverId], references: [id])
+
+  @@unique([requesterId, receiverId])
+  @@index([requesterId])
+  @@index([receiverId])
+  @@index([status])
+  @@map("friendships")
+}
+
+// Modelo de Mensajes de Chat en Partida
+model ChatMessage {
+  id        String   @id @default(cuid())
+  roomId    String
+  userId    String?  // User ID si está autenticado
+  username  String   // Nombre visible del jugador
+  message   String
+  timestamp DateTime @default(now())
+
+  @@index([roomId])
+  @@index([timestamp])
+  @@map("chat_messages")
+}
+
+// Modelo de Definiciones de Logros
+model AchievementDef {
+  id          String   @id @default(cuid())
+  key         String   @unique // Identificador único (ej: "first_win")
+  name        String   // Nombre visible
+  description String   // Descripción
+  icon        String   // Emoji o icono
+  category    String   // "combat", "rating", "streak", "special"
+  threshold   Int      @default(1) // Cuántas veces para desbloquear
+
+  unlocks     UserAchievement[]
+
+  @@map("achievement_defs")
+}
+
+// Modelo de Logros de Usuario
+model UserAchievement {
+  id            String          @id @default(cuid())
+  userId        String
+  achievementId String
+  progress      Int             @default(0)
+  unlocked      Boolean         @default(false)
+  unlockedAt    DateTime?
+
+  user          User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  achievement   AchievementDef  @relation(fields: [achievementId], references: [id])
+
+  @@unique([userId, achievementId])
+  @@map("user_achievements")
+}
+
+// Modelo de Notificaciones
+model Notification {
+  id        String   @id @default(cuid())
+  userId    String
+  type      String   // friend_request, friend_accepted, game_invite, achievement
+  message   String
+  link      String?  // URL para navegar al hacer click
+  read      Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([read])
+  @@index([createdAt])
+  @@index([type])
+  @@map("notifications")
+}
+
+// Modelo de Torneos
+model Tournament {
+  id          String   @id @default(cuid())
+  name        String
+  description String?
+  format      String   @default("SINGLE_ELIMINATION") // SINGLE_ELIMINATION, ROUND_ROBIN
+  status      String   @default("REGISTRATION") // REGISTRATION, IN_PROGRESS, FINISHED, CANCELLED
+  maxPlayers  Int      @default(8)
+  currentRound Int     @default(0)
+  prize       String?
+  createdBy   String   // User ID del creador
+  creator     User     @relation("TournamentCreator", fields: [createdBy], references: [id])
+  startDate   DateTime?
+  endDate     DateTime?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  participants TournamentParticipant[]
+  matches      TournamentMatch[]
+
+  @@index([status])
+  @@index([createdBy])
+  @@index([createdAt])
+  @@map("tournaments")
+}
+
+// Modelo de Participante de Torneo
+model TournamentParticipant {
+  id            String      @id @default(cuid())
+  tournamentId  String
+  userId        String
+  seed          Int         @default(0) // Posición en el bracket
+  wins          Int         @default(0)
+  losses        Int         @default(0)
+  eliminated    Boolean     @default(false)
+  eliminatedAt  DateTime?
+  joinedAt      DateTime    @default(now())
+
+  tournament    Tournament  @relation(fields: [tournamentId], references: [id], onDelete: Cascade)
+  user          User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([tournamentId, userId])
+  @@index([tournamentId])
+  @@index([userId])
+  @@index([eliminated])
+  @@map("tournament_participants")
+}
+
+// Modelo de Partida de Torneo
+model TournamentMatch {
+  id            String    @id @default(cuid())
+  tournamentId  String
+  round         Int       // Número de ronda (1, 2, 3...)
+  matchNumber   Int       // Número de partida dentro de la ronda
+  player1Id     String?   // userId del jugador 1 (null por definir en rondas posteriores)
+  player2Id     String?   // userId del jugador 2
+  winnerId      String?   // userId del ganador
+  roomCode      String?   // Código de la sala de juego creada para esta partida
+  status        String    @default("PENDING") // PENDING, IN_PROGRESS, FINISHED, BYE
+  scheduledAt   DateTime?
+  startedAt     DateTime?
+  finishedAt    DateTime?
+  createdAt     DateTime  @default(now())
+
+  tournament    Tournament @relation(fields: [tournamentId], references: [id], onDelete: Cascade)
+
+  @@index([tournamentId])
+  @@index([round])
+  @@index([status])
+  @@index([player1Id])
+  @@index([player2Id])
+  @@map("tournament_matches")
+}

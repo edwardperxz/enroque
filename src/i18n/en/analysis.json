@@ -1,0 +1,22 @@
+{
+  "title": "Game Analysis",
+  "loading": "Loading analysis...",
+  "duration": "Duration",
+  "moves": "Moves",
+  "captures": "Captures",
+  "rating": "Rating",
+  "moveQuality": {
+    "title": "Move Quality",
+    "book": "Book",
+    "good": "Good",
+    "regular": "Regular",
+    "mistake": "Mistake"
+  },
+  "replay": {
+    "title": "Review Game",
+    "moveXofY": "Move {{x}} of {{y}}",
+    "initialPosition": "Initial position"
+  },
+  "playAgain": "Play another game",
+  "backToHistory": "Back to history"
+}

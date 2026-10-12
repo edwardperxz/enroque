@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>ENROQUE · Modales</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../dist/assets/index-BRHXhON2.css">
+<style>
+  body { background: #1E1B33; margin: 0; }
+  .grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 24px; padding: 24px; }
+  .cell { position: relative; min-height: 460px; border-radius: 20px; overflow: hidden; }
+  .cell .modal-overlay { position: absolute; }
+</style>
+</head>
+<body>
+<div class="grid">
+
+  <div class="cell">
+    <div class="modal-overlay">
+      <div class="modal-card">
+        <h2 class="modal-title">¡Coronación!</h2>
+        <p class="modal-text">Tu peón llegó al final. Elige en qué se convierte.</p>
+        <div class="promotion-options">
+          <button class="promotion-option"><span class="promotion-symbol">♕</span><span class="promotion-label">Dama</span></button>
+          <button class="promotion-option"><span class="promotion-symbol">♖</span><span class="promotion-label">Torre</span></button>
+          <button class="promotion-option"><span class="promotion-symbol">♗</span><span class="promotion-label">Alfil</span></button>
+          <button class="promotion-option"><span class="promotion-symbol">♘</span><span class="promotion-label">Caballo</span></button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="cell">
+    <div class="modal-overlay">
+      <div class="modal-card modal-danger">
+        <h2 class="modal-title">¡Te comieron el rey!</h2>
+        <p class="modal-text">Tienes un Wild guardado. Úsalo para resucitar a tu rey y eliminar a la pieza que lo capturó.</p>
+        <button class="modal-btn modal-btn-primary">Rescatar rey</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="cell">
+    <div class="modal-overlay">
+      <div class="modal-card modal-win">
+        <img src="../../public/logo-principal.svg" alt="" class="modal-logo">
+        <h2 class="modal-title">¡Victoria!</h2>
+        <p class="modal-text">Capturaste el rey rival y no tenía escudo. La partida es tuya.</p>
+        <button class="modal-btn modal-btn-primary">Volver al inicio</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="cell">
+    <div class="modal-overlay">
+      <div class="modal-card modal-rules">
+        <h2 class="modal-title">Cómo se juega</h2>
+        <ul class="rules-list">
+          <li><strong>No hay jaque ni jaque mate.</strong> El rey es una pieza más: se gana comiéndolo.</li>
+          <li><strong>La carta manda.</strong> Cada turno sacas una carta del juego y ella decide cuántos movimientos haces.</li>
+          <li><strong>1 a 5:</strong> tantos movimientos como indique el número.</li>
+          <li><strong>Reverse:</strong> el tablero gira y juegas 3 movimientos.</li>
+          <li><strong>Skip:</strong> pierdes tu turno sin mover.</li>
+          <li><strong>+2:</strong> recuperas tus 2 últimas piezas comidas y pierdes el turno.</li>
+          <li><strong>Wild:</strong> escudo del rey. Si te lo comen, lo gastas para revivirlo y matar al atacante.</li>
+        </ul>
+        <button class="modal-btn">Entendido</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="cell" style="display:flex;align-items:center;justify-content:center;gap:16px;background:#30304A">
+    <div class="shield-badge">
+      <svg class="shield-badge-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+      </svg>
+      <span class="shield-badge-text">Escudo del rey</span>
+    </div>
+    <div class="current-card-compact">
+      <div class="card-display-mini blue"><span class="card-value">+2</span></div>
+      <div class="card-effect-label">+2 Revivir</div>
+    </div>
+  </div>
+
+</div>
+</body>
+</html>

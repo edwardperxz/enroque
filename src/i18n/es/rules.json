@@ -1,0 +1,70 @@
+{
+  "backToHome": "Volver al inicio",
+  "title": "Cómo se juega",
+  "intro": "ENROQUE mezcla ajedrez con un juego de cartas. El tablero es el de siempre, pero cada turno empieza robando una carta. Esa carta decide cuántas jugadas tienes o qué poder se activa. Roba, improvisa, captura.",
+  "sections": {
+    "setup": "Preparación",
+    "objective": "Objetivo",
+    "turnFlow": "Flujo de un turno",
+    "cards": "Las cartas",
+    "numberCard": "Carta numérica",
+    "chessRules": "Reglas de ajedrez",
+    "kingCapture": "Captura del rey",
+    "time": "Tiempo"
+  },
+  "setup": {
+    "text": "Cada jugador comienza la partida con un <strong>Wild guardado</strong> como escudo del rey. Este escudo te protege: si te capturan el rey, puedes resucitarlo gastando ese Wild. Solo hay 2 Wilds en todo el mazo, así que cada jugador empieza con uno."
+  },
+  "objective": {
+    "text": "Captura al <strong>rey rival</strong>. Si el otro jugador no tiene un Wild guardado (su escudo), la partida es tuya. También puedes ganar por <strong>jaque mate</strong>."
+  },
+  "turnFlow": {
+    "steps": [
+      "<strong>Roba carta:</strong> haz clic en el mazo. Lo primero que toca tu turno es la carta que sacas.",
+      "<strong>Efecto:</strong> la carta dice cuántas jugadas tienes o si se activa un poder especial.",
+      "<strong>Mueve piezas:</strong> usa esas jugadas para mover piezas de ajedrez como quieras.",
+      "<strong>Fin de turno:</strong> cuando se te acaban las jugadas, le toca al rival."
+    ]
+  },
+  "cards": {
+    "number": {
+      "name": "Carta numérica",
+      "desc": "Tantas jugadas como diga el número. Un 3 son tres movimientos, un 5 son cinco. Simple."
+    },
+    "reverse": {
+      "name": "Reverse",
+      "desc": "Cambias de bando. De pronto controlas el ejército contrario — con su escudo y sus piezas comidas — y tienes 1 jugada para hacer lo que quieras con ellas."
+    },
+    "skip": {
+      "name": "Skip",
+      "desc": "Pierdes el turno sin tocar el tablero. Aquí el Skip te castiga a ti, no al rival."
+    },
+    "drawTwo": {
+      "name": "Draw Two",
+      "desc": "Revive tus 2 últimas piezas capturadas y pierdes el turno."
+    },
+    "wild": {
+      "name": "Wild (Escudo)",
+      "desc": "Se guarda como <strong>escudo del rey</strong>. Si te comen el rey, puedes resucitarlo gastando ese Wild. Mientras lo tengas guardado, también te da <strong>2 jugadas</strong> cuando sacas uno."
+    }
+  },
+  "chessRules": {
+    "text": "Todo lo que ya sabes de ajedrez sigue valiendo: movimientos normales, enroque, captura al paso, coronación.",
+    "items": [
+      "<strong>El jaque importa:</strong> no puedes dejar a tu rey en jaque ni moverlo a una casilla atacada.",
+      "<strong>Jaque mate:</strong> si estás en jaque y no tienes jugadas legales, pierdes.",
+      "<strong>Tablas por ahogado:</strong> si no estás en jaque pero no puedes mover nada, la partida es empate."
+    ]
+  },
+  "kingCapture": {
+    "intro": "En esta variante el rey se captura como cualquier otra pieza. El jaque mate existe, pero puedes salvarte:",
+    "items": [
+      "Si te comen el rey y <strong>tienes Wild</strong> → pulsa \"Rescatar rey\". Tu rey revive y la pieza atacante muere.",
+      "Si te comen el rey y <strong>no tienes Wild</strong> → perdiste."
+    ]
+  },
+  "time": {
+    "text": "Cada turno dura <strong>3 minutos</strong> como máximo. Si se te acaba el tiempo, pierdes el turno."
+  },
+  "playNow": "¡Jugar ahora!"
+}

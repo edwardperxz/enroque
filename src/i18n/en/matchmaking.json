@@ -1,0 +1,14 @@
+{
+  "title": "Find Online Game",
+  "subtitle": "We'll match you with an opponent...",
+  "findOpponent": "Find Opponent",
+  "searching": "Searching for opponent...",
+  "timeElapsed": "Time:",
+  "playersInQueue": "Players in queue:",
+  "cancelSearch": "Cancel search",
+  "matchFound": "Match Found!",
+  "accept": "Accept",
+  "decline": "Decline",
+  "entering": "Entering...",
+  "expandedRange": "Search range expanded"
+}

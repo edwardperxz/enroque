@@ -1,0 +1,44 @@
+{
+  "greeting": "¡Hola, {{username}}!",
+  "rating": "Rating",
+  "gamesPlayed": "Partidas",
+  "wins": "Victorias",
+  "losses": "Derrotas",
+  "draws": "Empates",
+  "winRate": "Tasa de victoria",
+  "quickActions": "Acciones rápidas",
+  "createPrivateGame": "Crear Partida Privada",
+  "createPrivateGameDesc": "Crea una sala e invita a un amigo con un código",
+  "createRoom": "Crear Sala",
+  "joinGame": "Unirse a Partida",
+  "joinGameDesc": "Ingresa el código de sala que te dio tu amigo",
+  "joinCodePlaceholder": "ABC",
+  "join": "Unirse",
+  "findOnlineGame": "Buscar Partida Online",
+  "findOnlineGameDesc": "Encuentra un oponente mediante emparejamiento",
+  "findOpponent": "Buscar Oponente",
+  "matchmakingHint": "Sistema de emparejamiento por rating",
+  "playVsAI": "Jugar vs Inteligencia Artificial",
+  "playVsAIDesc": "Practica contra la IA en diferentes niveles de dificultad",
+  "playVsAIBtn": "Jugar vs IA",
+  "aiHint": "4 niveles de dificultad disponibles",
+  "recentGames": "Partidas Recientes",
+  "viewAllHistory": "Ver historial completo",
+  "quickAccess": "Accesos Rápidos",
+  "myProfile": "Mi Perfil",
+  "stats": {
+    "totalGames": "Total de partidas",
+    "totalWins": "Total de victorias",
+    "totalLosses": "Total de derrotas",
+    "peakRating": "Rating máximo",
+    "currentStreak": "Racha actual"
+  },
+  "error": {
+    "enterCode": "Ingresa un código de sala"
+  },
+  "results": {
+    "win": "Victoria",
+    "loss": "Derrota",
+    "draw": "Empate"
+  }
+}

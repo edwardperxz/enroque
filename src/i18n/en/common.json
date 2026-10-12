@@ -1,0 +1,87 @@
+{
+  "appName": "ENROQUE",
+  "tagline": "Where Chess Meets the Classic Card Game",
+  "loading": "Loading...",
+  "error": "Error",
+  "unknown": "Anonymous",
+  "back": "Back",
+  "cancel": "Cancel",
+  "confirm": "Confirm",
+  "save": "Save",
+  "saved": "Saved",
+  "delete": "Delete",
+  "edit": "Edit",
+  "copy": "Copy",
+  "copied": "Copied!",
+  "create": "Create",
+  "search": "Search",
+  "viewAll": "View All",
+  "play": "Play",
+  "enter": "Enter",
+  "join": "Join",
+  "start": "Start",
+  "close": "Close",
+  "accessibility": {
+    "skipToContent": "Skip to main content"
+  },
+  "pieces": {
+    "king": "King",
+    "queen": "Queen",
+    "rook": "Rook",
+    "bishop": "Bishop",
+    "knight": "Knight",
+    "pawn": "Pawn"
+  },
+  "colors": {
+    "white": "White",
+    "black": "Black"
+  },
+  "gameStatus": {
+    "playing": "Playing",
+    "finished": "Finished",
+    "draw": "Draw",
+    "kingCaptured": "King Captured"
+  },
+  "results": {
+    "win": "Victory",
+    "loss": "Defeat",
+    "draw": "Draw"
+  },
+  "navigation": {
+    "home": "Home",
+    "dashboard": "Dashboard",
+    "play": "Play",
+    "profile": "Profile",
+    "settings": "Settings",
+    "friends": "Friends",
+    "rankings": "Rankings",
+    "tournaments": "Tournaments",
+    "achievements": "Achievements",
+    "history": "History",
+    "rules": "Rules",
+    "about": "About"
+  },
+  "auth": {
+    "login": "Log In",
+    "register": "Sign Up",
+    "logout": "Log Out"
+  },
+  "greeting": {
+    "hello": "Hello, {{username}}!"
+  },
+  "empty": {
+    "noData": "No data available yet.",
+    "beTheFirst": "Be the first!"
+  },
+  "time": {
+    "now": "Now",
+    "minutesAgo": "{{n}}m ago",
+    "hoursAgo": "{{n}}h ago"
+  },
+  "cardLabels": {
+    "reverse": "↻ Reverse",
+    "skip": "⊘ Skip",
+    "plus2Revive": "+2 Revive",
+    "wild": "★ Wild"
+  }
+}

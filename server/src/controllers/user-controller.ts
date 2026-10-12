@@ -1,0 +1,630 @@
+import { Request, Response } from 'express';
+import { z } from 'zod';
+import { HTTP_STATUS, errorResponse } from '../utils/http-status.js';
+import { prisma, connectedUsers } from '../index.js';
+import { USERNAME_MIN_LENGTH, USERNAME_MAX_LENGTH } from '../config/constants.js';
+import logger from '../utils/logger.js';
+import { verifyAccessToken } from '../utils/jwt.js';
+
+// Schema de validación para actualización de perfil
+const updateProfileSchema = z.object({
+  username: z.string().min(USERNAME_MIN_LENGTH, 'El nombre de usuario debe tener al menos 3 caracteres')
+    .max(USERNAME_MAX_LENGTH, 'El nombre de usuario no puede exceder 20 caracteres')
+    .regex(/^[a-zA-Z0-9_]+$/, 'El nombre de usuario solo puede contener letras, números y guiones bajos')
+    .optional(),
+  email: z.string().email('Email inválido').optional(),
+});
+
+/**
+ * GET /api/users/me
+ * Returns the authenticated user's profile with stats
+ */
+export const getMyProfile = async (req: Request, res: Response) => {
+  try {
+    const userId = (req as any).user?.userId;
+    if (!userId) {
+      return res.status(HTTP_STATUS.UNAUTHORIZED).json(errorResponse('No autenticado'));
+    }
+
+    const user = await prisma.user.findUnique({
+      where: { id: userId },
+      select: {
+        id: true,
+        username: true,
+        email: true,
+        rating: true,
+        gamesPlayed: true,
+        gamesWon: true,
+        gamesLost: true,
+        ratingPeak: true,
+        createdAt: true,
+      }
+    });
+
+    if (!user) {
+      return res.status(HTTP_STATUS.NOT_FOUND).json(errorResponse('Usuario no encontrado'));
+    }
+
+    const gamesDrawn = user.gamesPlayed - user.gamesWon - user.gamesLost;
+    const winRate = user.gamesPlayed > 0
+      ? Math.round((user.gamesWon / user.gamesPlayed) * 100)
+      : 0;
+
+    // Streak tracking: calcular racha actual y mejor racha
+    const recentMatches = await prisma.matchHistory.findMany({
+      where: {
+        OR: [{ player1Id: userId }, { player2Id: userId }],
+      },
+      orderBy: { playedAt: 'desc' },
+      take: 50,
+    });
+
+    let currentStreak = 0;
+    let bestStreak = 0;
+    let tempStreak = 0;
+
+    // Current streak (from most recent backwards)
+    for (const match of recentMatches) {
+      const won = match.winnerId === userId;
+      if (won) {
+        currentStreak++;
+      } else {
+        break;
+      }
+    }
+
+    // Best streak
+    for (const match of [...recentMatches].reverse()) {
+      const won = match.winnerId === userId;
+      if (won) {
+        tempStreak++;
+        if (tempStreak > bestStreak) bestStreak = tempStreak;
+      } else {
+        tempStreak = 0;
+      }
+    }
+
+    // Total captures
+    const totalCaptures = await prisma.move.count({
+      where: { userId, captured: { not: null } },
+    });
+
+    // King captures
+    const totalKingCaptures = await prisma.move.count({
+      where: { userId, captured: 'king' },
+    });
+
+    // Favorite piece (most moved piece type)
+    const pieceMoves = await prisma.move.groupBy({
+      by: ['pieceType'],
+      where: { userId, pieceType: { not: null } },
+      _count: { pieceType: true },
+      orderBy: { _count: { pieceType: 'desc' } },
+      take: 1,
+    });
+    const favoritePiece = pieceMoves.length > 0 && pieceMoves[0].pieceType
+      ? pieceMoves[0].pieceType
+      : '—';
+
+    res.json({
+      ...user,
+      gamesDrawn,
+      winRate,
+      currentStreak,
+      bestStreak,
+      totalCaptures,
+      totalKingCaptures,
+      favoritePiece,
+    });
+  } catch (error: any) {
+    logger.error('Error getting profile:', error);
+    res.status(HTTP_STATUS.INTERNAL_ERROR).json(errorResponse('Error al obtener perfil'));
+  }
+};
+
+/**
+ * PUT /api/users/me
+ * Update user profile
+ */
+export const updateMyProfile = async (req: Request, res: Response) => {
+  try {
+    const userId = (req as any).user?.userId;
+    if (!userId) {
+      return res.status(HTTP_STATUS.UNAUTHORIZED).json(errorResponse('No autenticado'));
+    }
+
+    // Validar datos de entrada con Zod
+    const validation = updateProfileSchema.safeParse(req.body);
+    if (!validation.success) {
+      return res.status(HTTP_STATUS.BAD_REQUEST).json(errorResponse('Datos inválidos', validation.error.errors));
+    }
+
+    const { username, email } = validation.data;
+    const updates: any = {};
+
+    if (username) updates.username = username;
+    if (email) updates.email = email;
+
+    // Si no hay campos para actualizar, devolver el usuario actual
+    if (Object.keys(updates).length === 0) {
+      const user = await prisma.user.findUnique({
+        where: { id: userId },
+        select: {
+          id: true,
+          username: true,
+          email: true,
+          rating: true,
+          gamesPlayed: true,
+          gamesWon: true,
+          gamesLost: true,
+          ratingPeak: true,
+          createdAt: true,
+        }
+      });
+      return res.json(user);
+    }
+
+    // Verificar que el nuevo email no esté en uso
+    if (email) {
+      const existingEmail = await prisma.user.findUnique({ where: { email } });
+      if (existingEmail && existingEmail.id !== userId) {
+        return res.status(HTTP_STATUS.CONFLICT).json(errorResponse('Este email ya está en uso'));
+      }
+    }
+
+    // Verificar que el nuevo username no esté en uso
+    if (username) {
+      const existingUsername = await prisma.user.findUnique({ where: { username } });
+      if (existingUsername && existingUsername.id !== userId) {
+        return res.status(HTTP_STATUS.CONFLICT).json(errorResponse('Este nombre de usuario ya está en uso'));
+      }
+    }
+
+    const user = await prisma.user.update({
+      where: { id: userId },
+      data: updates,
+      select: {
+        id: true,
+        username: true,
+        email: true,
+        rating: true,
+        gamesPlayed: true,
+        gamesWon: true,
+        gamesLost: true,
+        ratingPeak: true,
+        createdAt: true,
+      }
+    });
+
+    res.json(user);
+  } catch (error: any) {
+    if (error.code === 'P2002') {
+      return res.status(HTTP_STATUS.BAD_REQUEST).json(errorResponse('Username o email ya existente'));
+    }
+    logger.error('Error updating profile:', error);
+    res.status(HTTP_STATUS.INTERNAL_ERROR).json(errorResponse('Error al actualizar perfil'));
+  }
+};
+
+/**
+ * GET /api/users/rankings
+ * Returns top players by rating
+ */
+export const getRankings = async (req: Request, res: Response) => {
+  try {
+    const limit = Math.min(parseInt(req.query.limit as string) || 10, 100);
+    const offset = Math.max(parseInt(req.query.offset as string) || 0, 0);
+
+    // Obtener total de usuarios para paginación
+    const total = await prisma.user.count();
+
+    // Obtener usuarios con paginación (solo top 50)
+    const users = await prisma.user.findMany({
+      orderBy: { rating: 'desc' },
+      take: limit,
+      skip: offset,
+      select: {
+        id: true,
+        username: true,
+        rating: true,
+        gamesPlayed: true,
+        gamesWon: true,
+        gamesLost: true,
+        ratingPeak: true,
+      }
+    });
+
+    // Fetch recent matches for streak calculation
+    const userIds = users.map(u => u.id);
+    const recentMatches = await prisma.matchHistory.findMany({
+      where: {
+        OR: [
+          { player1Id: { in: userIds } },
+          { player2Id: { in: userIds } },
+        ],
+      },
+      orderBy: { playedAt: 'desc' },
+      take: 200,
+    });
+
+    const streakMap = new Map<string, number>();
+    for (const uid of userIds) {
+      let streak = 0;
+      const userMatches = recentMatches.filter(m => m.player1Id === uid || m.player2Id === uid);
+      for (const m of userMatches) {
+        if (m.winnerId === uid) streak++;
+        else break;
+      }
+      streakMap.set(uid, streak);
+    }
+
+    const entries = users.map((user, index) => {
+      const gamesDrawn = user.gamesPlayed - user.gamesWon - user.gamesLost;
+      const winRate = user.gamesPlayed > 0
+        ? Math.round((user.gamesWon / user.gamesPlayed) * 1000) / 10
+        : 0;
+
+      return {
+        rank: offset + index + 1,
+        id: user.id,
+        name: user.username,
+        rating: user.rating,
+        wins: user.gamesWon,
+        games: user.gamesPlayed,
+        losses: user.gamesLost,
+        draws: gamesDrawn,
+        winRate,
+        peakRating: user.ratingPeak,
+        streak: streakMap.get(user.id) ?? 0,
+      };
+    });
+
+    // Obtener el ranking del usuario autenticado si existe
+    let myRank: typeof entries[0] | undefined = undefined;
+    const authHeader = req.headers.authorization;
+    if (authHeader && authHeader.startsWith('Bearer ')) {
+      try {
+        const token = authHeader.substring(7);
+        const decoded = verifyAccessToken(token);
+
+        if (decoded.userId) {
+          const currentUser = await prisma.user.findUnique({
+            where: { id: decoded.userId },
+            select: {
+              id: true,
+              username: true,
+              rating: true,
+              gamesPlayed: true,
+              gamesWon: true,
+              gamesLost: true,
+              ratingPeak: true,
+            }
+          });
+
+          if (currentUser) {
+            // Calcular posición del usuario en el ranking total
+            const usersAbove = await prisma.user.count({
+              where: { rating: { gt: currentUser.rating } }
+            });
+
+            // Calcular racha del usuario
+            const userMatches = await prisma.matchHistory.findMany({
+              where: {
+                OR: [
+                  { player1Id: currentUser.id },
+                  { player2Id: currentUser.id },
+                ],
+              },
+              orderBy: { playedAt: 'desc' },
+              take: 20,
+            });
+
+            let streak = 0;
+            for (const m of userMatches) {
+              if (m.winnerId === currentUser.id) streak++;
+              else break;
+            }
+
+            const gamesDrawn = currentUser.gamesPlayed - currentUser.gamesWon - currentUser.gamesLost;
+            const winRate = currentUser.gamesPlayed > 0
+              ? Math.round((currentUser.gamesWon / currentUser.gamesPlayed) * 1000) / 10
+              : 0;
+
+            myRank = {
+              rank: usersAbove + 1,
+              id: currentUser.id,
+              name: currentUser.username,
+              rating: currentUser.rating,
+              wins: currentUser.gamesWon,
+              games: currentUser.gamesPlayed,
+              losses: currentUser.gamesLost,
+              draws: gamesDrawn,
+              winRate,
+              peakRating: currentUser.ratingPeak,
+              streak,
+            };
+          }
+        }
+      } catch (err) {
+        // Token inválido, continuar sin myRank
+        logger.error('Error al obtener usuario autenticado para rankings:', err);
+      }
+    }
+
+    res.json({ entries, total, myRank });
+  } catch (error: any) {
+    logger.error('Error getting rankings:', error);
+    res.status(HTTP_STATUS.INTERNAL_ERROR).json(errorResponse('Error al obtener rankings'));
+  }
+};
+
+/**
+ * GET /api/users/:id
+ * Returns public profile of a user
+ */
+export const getPublicProfile = async (req: Request, res: Response) => {
+  try {
+    const { id } = req.params;
+
+    const user = await prisma.user.findUnique({
+      where: { id },
+      select: {
+        id: true,
+        username: true,
+        rating: true,
+        gamesPlayed: true,
+        gamesWon: true,
+        gamesLost: true,
+        ratingPeak: true,
+        createdAt: true,
+      }
+    });
+
+    if (!user) {
+      return res.status(HTTP_STATUS.NOT_FOUND).json(errorResponse('Usuario no encontrado'));
+    }
+
+    const gamesDrawn = user.gamesPlayed - user.gamesWon - user.gamesLost;
+    const winRate = user.gamesPlayed > 0
+      ? Math.round((user.gamesWon / user.gamesPlayed) * 100)
+      : 0;
+
+    res.json({
+      ...user,
+      gamesDrawn,
+      winRate,
+    });
+  } catch (error: any) {
+    logger.error('Error getting public profile:', error);
+    res.status(HTTP_STATUS.INTERNAL_ERROR).json(errorResponse('Error al obtener perfil público'));
+  }
+};
+
+/**
+ * GET /api/users/me/history
+ * Returns match history for authenticated user
+ */
+export const getMatchHistory = async (req: Request, res: Response) => {
+  try {
+    const userId = (req as any).user?.userId;
+    if (!userId) {
+      return res.status(HTTP_STATUS.UNAUTHORIZED).json(errorResponse('No autenticado'));
+    }
+
+    const limit = Math.min(parseInt(req.query.limit as string) || 20, 100);
+
+    const matches = await prisma.matchHistory.findMany({
+      where: {
+        OR: [
+          { player1Id: userId },
+          { player2Id: userId },
+        ]
+      },
+      orderBy: { playedAt: 'desc' },
+      take: limit,
+    });
+
+    // Get opponent user IDs for fetching names
+    const opponentIds = [...new Set(
+      matches
+        .map(m => m.player1Id === userId ? m.player2Id : m.player1Id)
+        .filter((id): id is string => id !== null)
+    )];
+
+    // Fetch opponent names
+    const opponentNames = new Map<string, string>();
+    if (opponentIds.length > 0) {
+      const opponents = await prisma.user.findMany({
+        where: { id: { in: opponentIds } },
+        select: { id: true, username: true },
+      });
+      for (const u of opponents) {
+        opponentNames.set(u.id, u.username);
+      }
+    }
+
+    const history = matches.map(match => {
+      const isPlayer1 = match.player1Id === userId;
+      const result = isPlayer1
+        ? (match.winnerId === userId ? 'win' : match.winnerId ? 'loss' : 'draw')
+        : (match.winnerId === userId ? 'win' : match.winnerId ? 'loss' : 'draw');
+
+      const opponentId = isPlayer1 ? match.player2Id : match.player1Id;
+      const opponent = opponentId ? (opponentNames.get(opponentId) || 'IA / Anónimo') : 'IA / Anónimo';
+
+      return {
+        id: match.id,
+        date: match.playedAt.toISOString(),
+        opponent,
+        result,
+        ratingChange: isPlayer1 ? match.ratingChange1 : match.ratingChange2,
+        movesCount: match.movesCount,
+        duration: match.duration,
+      };
+    });
+
+    res.json(history);
+  } catch (error: any) {
+    logger.error('Error getting match history:', error);
+    res.status(HTTP_STATUS.INTERNAL_ERROR).json(errorResponse('Error al obtener historial'));
+  }
+};
+
+/**
+ * GET /api/games/:id/analysis
+ * Returns detailed analysis of a completed game
+ */
+export const getGameAnalysis = async (req: Request, res: Response) => {
+  try {
+    const { id } = req.params;
+    if (!id) {
+      return res.status(HTTP_STATUS.BAD_REQUEST).json(errorResponse('ID de partida requerido'));
+    }
+
+    // Get match history record
+    const matchRecord = await prisma.matchHistory.findFirst({
+      where: { roomId: id },
+    });
+
+    // Get all moves for the game
+    const moves = await prisma.move.findMany({
+      where: { roomId: id },
+      orderBy: { moveNumber: 'asc' },
+    });
+
+    // Get game room for metadata
+    const room = await prisma.gameRoom.findUnique({
+      where: { id },
+      select: {
+        id: true,
+        player1Name: true,
+        player2Name: true,
+        player1UserId: true,
+        player2UserId: true,
+        winnerId: true,
+        status: true,
+        startedAt: true,
+        finishedAt: true,
+        createdAt: true,
+        updatedAt: true,
+      },
+    });
+
+    if (!room || moves.length === 0) {
+      return res.status(HTTP_STATUS.NOT_FOUND).json(errorResponse('Partida no encontrada o sin movimientos'));
+    }
+
+    // Analyze move quality
+    const qualityCounts: Record<string, number> = { BOOK: 0, GOOD: 0, REGULAR: 0, MISTAKE: 0 };
+    const captures: any[] = [];
+    const checks: any[] = [];
+    let totalMoves = moves.length;
+
+    moves.forEach((move) => {
+      const quality = move.quality || 'REGULAR';
+      qualityCounts[quality] = (qualityCounts[quality] || 0) + 1;
+
+      if (move.captured) {
+        captures.push({
+          moveNumber: move.moveNumber,
+          piece: move.pieceType,
+          from: move.from,
+          to: move.to,
+          captured: move.captured,
+          playerColor: move.playerColor,
+        });
+      }
+    });
+
+    // Calculate duration
+    const startedAt = room.startedAt || room.createdAt;
+    const finishedAt = room.finishedAt || room.updatedAt;
+    const durationSec = Math.round((finishedAt.getTime() - startedAt.getTime()) / 1000);
+
+    // Build analysis
+    const analysis = {
+      gameId: room.id,
+      players: {
+        white: room.player1Name,
+        black: room.player2Name || 'Sin rival',
+      },
+      result: room.winnerId
+        ? (room.winnerId === room.player1UserId || room.winnerId === room.player1Name ? 'white' : 'black')
+        : 'draw',
+      duration: durationSec,
+      totalMoves,
+      qualityBreakdown: {
+        book: qualityCounts.BOOK,
+        good: qualityCounts.GOOD,
+        regular: qualityCounts.REGULAR,
+        mistake: qualityCounts.MISTAKE,
+        bookPercent: totalMoves > 0 ? Math.round((qualityCounts.BOOK / totalMoves) * 100) : 0,
+        goodPercent: totalMoves > 0 ? Math.round((qualityCounts.GOOD / totalMoves) * 100) : 0,
+        regularPercent: totalMoves > 0 ? Math.round((qualityCounts.REGULAR / totalMoves) * 100) : 0,
+        mistakePercent: totalMoves > 0 ? Math.round((qualityCounts.MISTAKE / totalMoves) * 100) : 0,
+      },
+      keyMoments: {
+        captures,
+        checks,
+      },
+      moves: moves.map(m => ({
+        id: m.id,
+        moveNumber: m.moveNumber,
+        playerColor: m.playerColor,
+        pieceType: m.pieceType,
+        from: m.from,
+        to: m.to,
+        captured: m.captured,
+        quality: m.quality,
+        cardPlayed: m.cardPlayed ? JSON.parse(m.cardPlayed) : null,
+        timestamp: m.timestamp.toISOString(),
+      })),
+      ratingChange: matchRecord
+        ? {
+            player1: matchRecord.ratingChange1,
+            player2: matchRecord.ratingChange2,
+            player1Rating: matchRecord.player1Rating,
+            player2Rating: matchRecord.player2Rating,
+          }
+        : null,
+    };
+
+    res.json(analysis);
+  } catch (error: any) {
+    logger.error('Error getting game analysis:', error);
+    res.status(HTTP_STATUS.INTERNAL_ERROR).json(errorResponse('Error al obtener análisis de la partida'));
+  }
+};
+
+/**
+ * GET /api/users/online
+ * Returns list of online users
+ */
+export const getOnlineUsers = async (_req: Request, res: Response) => {
+  try {
+    const onlineUserIds = Array.from(connectedUsers.keys());
+
+    if (onlineUserIds.length === 0) {
+      return res.json({ users: [] });
+    }
+
+    const users = await prisma.user.findMany({
+      where: { id: { in: onlineUserIds } },
+      select: {
+        id: true,
+        username: true,
+        rating: true,
+      },
+    });
+
+    const usersWithStatus = users.map(u => ({
+      ...u,
+      online: true,
+    }));
+
+    res.json({ users: usersWithStatus });
+  } catch (error: any) {
+    logger.error('Error getting online users:', error);
+    res.status(HTTP_STATUS.INTERNAL_ERROR).json(errorResponse('Error al obtener usuarios en línea'));
+  }
+};

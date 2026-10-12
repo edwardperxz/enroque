@@ -1,0 +1,953 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ENROQUE · Brandbook — Identidad Visual v1.0</title>
+<link rel="icon" type="image/svg+xml" href="favicon.svg">
+<link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Titan+One&family=Nunito:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="tokens.css">
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body {
+    font-family: var(--font-ui);
+    background: var(--color-night);
+    color: var(--color-text-on-dark);
+    line-height: var(--leading-body);
+  }
+  .wrap { max-width: 1180px; margin: 0 auto; padding: 0 28px; }
+  section { padding: 72px 0 40px; }
+  h2.sec {
+    font-family: var(--font-display);
+    font-weight: 400;
+    font-size: var(--text-title);
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    margin-bottom: 6px;
+  }
+  .sec-kicker {
+    display:inline-block;
+    font-weight: 900; font-size: var(--text-badge); letter-spacing: 3px; text-transform: uppercase;
+    color: var(--color-text-on-yellow);
+    background: var(--color-card-yellow);
+    border: var(--border-cartoon);
+    border-radius: var(--radius-pill);
+    padding: 4px 14px;
+    box-shadow: var(--shadow-cartoon);
+    margin-bottom: 18px;
+  }
+  .sec-sub { color: var(--color-text-secondary); font-weight: 600; max-width: 720px; margin-bottom: 34px; }
+
+  /* ---------- HERO ---------- */
+  .hero {
+    text-align:center;
+    padding: 90px 20px 70px;
+    background:
+      radial-gradient(circle at 15% 20%, rgba(237,28,36,.25), transparent 40%),
+      radial-gradient(circle at 85% 25%, rgba(0,121,193,.28), transparent 42%),
+      radial-gradient(circle at 50% 95%, rgba(132,94,247,.22), transparent 45%),
+      var(--color-night);
+    border-bottom: 6px solid var(--color-outline);
+  }
+  .hero img.logo { width: 230px; height: 230px; filter: drop-shadow(0 14px 24px rgba(20,17,31,.55)); animation: floaty 4s var(--ease-smooth) infinite; }
+  @keyframes floaty { 0%,100%{ transform: translateY(0) rotate(-2deg);} 50%{ transform: translateY(-12px) rotate(2deg);} }
+  .hero img.hero-wm { width: min(620px, 82%); height: auto; margin: 26px auto 4px; display: block;
+    filter: drop-shadow(0 10px 20px rgba(20,17,31,.55)); }
+  .hero p.tag { font-size: var(--text-subtitle); font-weight: 700; color: var(--color-text-secondary); }
+  .hero .ver { margin-top: 22px; display:inline-block; font-weight:800; font-size: var(--text-small); color: var(--color-cream); background: var(--color-night-panel); border: 2px solid var(--color-night-border); border-radius: var(--radius-pill); padding: 6px 18px; }
+
+  /* ---------- LOGO OPTIONS ---------- */
+  .logo-grid { display:grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 26px; }
+  .logo-card {
+    background: var(--color-night-panel);
+    border: var(--border-cartoon);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-cartoon-lg);
+    padding: 22px 22px 24px;
+    text-align:center;
+    transition: transform var(--duration-fast) var(--ease-bounce);
+  }
+  .logo-card:hover { transform: translateY(-6px) rotate(-1deg); }
+  .logo-card .num {
+    font-family: var(--font-display); font-size: 15px;
+    display:inline-block; padding: 3px 14px; border-radius: var(--radius-pill);
+    border: var(--border-cartoon); color: var(--color-text-on-dark);
+    margin-bottom: 12px; letter-spacing: 1px;
+  }
+  .n1 { background: var(--color-card-red); color:#fff; } .n2 { background: var(--color-card-yellow); }
+  .n3 { background: var(--color-card-green); color:#fff; } .n4 { background: var(--color-card-blue); color:#fff; }
+  .logo-card .art { background: var(--color-cream); border-radius: var(--radius-md); border: var(--border-cartoon); padding: 10px; }
+  .logo-card .art.dark-art { background: var(--color-night); margin-top: 10px; }
+  .logo-card img { width: 100%; height: auto; display:block; }
+  /* Tarjeta única (logo oficial): no estirar el arte a todo el ancho */
+  .logo-grid.single { grid-template-columns: minmax(0, 520px); justify-content: center; }
+  .logo-grid.single .art { display:flex; justify-content:center; padding: 18px; }
+  .logo-grid.single .art img { width: 220px; }
+  .logo-card h3 { font-family: var(--font-display); font-weight:400; font-size: 20px; margin: 14px 0 6px; color: var(--color-cream); }
+  .logo-card p { font-size: var(--text-small); color: var(--color-text-secondary); font-weight: 600; }
+
+  /* ---------- WORDMARK ---------- */
+  .wm-box { border: var(--border-cartoon); border-radius: var(--radius-lg); box-shadow: var(--shadow-cartoon-lg); padding: 34px; text-align:center; margin-bottom: 22px; }
+  .wm-box.on-dark { background: var(--color-night-panel); }
+  .wm-box.on-cream { background: var(--color-cream); }
+  .wm-box.on-red { background: var(--color-card-red); }
+  .wm-box img { max-width: 560px; width: 100%; height: auto; }
+  .wm-label { font-weight: 800; font-size: var(--text-small); color: var(--color-text-secondary); margin-bottom: 14px; text-transform: uppercase; letter-spacing: 2px; }
+  .lockups { display:grid; grid-template-columns: repeat(auto-fit, minmax(240px,1fr)); gap: 22px; }
+  .lockup { background: var(--color-night-panel); border: var(--border-cartoon); border-radius: var(--radius-lg); padding: 24px; text-align:center; }
+  .lockup img { display:block; margin: 0 auto; }
+  .lockup .wm-label { margin: 14px 0 0; }
+
+  /* ---------- PALETA ---------- */
+  .swatches { display:grid; grid-template-columns: repeat(auto-fill, minmax(170px,1fr)); gap: 18px; }
+  .swatch { border: var(--border-cartoon); border-radius: var(--radius-md); overflow:hidden; box-shadow: var(--shadow-cartoon); background: var(--color-night-panel); }
+  .swatch .chip { height: 92px; border-bottom: var(--border-cartoon); }
+  .swatch .meta { padding: 10px 12px; }
+  .swatch .name { font-weight: 900; font-size: var(--text-small); }
+  .swatch .hex { font-family: 'Courier New', monospace; font-weight: 700; font-size: var(--text-small); color: var(--color-text-secondary); }
+  .swatch .use { font-size: 11.5px; color: var(--color-text-secondary); font-weight: 600; margin-top: 3px; }
+
+  .beforeafter { display:grid; grid-template-columns: 1fr 1fr; gap: 22px; margin-top: 34px; }
+  @media (max-width: 800px){ .beforeafter { grid-template-columns: 1fr; } }
+  .ba-col { background: var(--color-night-panel); border: var(--border-cartoon); border-radius: var(--radius-lg); padding: 22px; }
+  .ba-col h4 { font-family: var(--font-display); font-weight:400; font-size: 17px; margin-bottom: 12px; }
+  .ba-col.before h4 { color: var(--color-card-red); }
+  .ba-col.after h4 { color: var(--color-card-green); }
+  .ba-col ul { list-style: none; }
+  .ba-col li { font-size: var(--text-small); font-weight: 600; color: var(--color-text-secondary); padding: 5px 0 5px 24px; position: relative; }
+  .ba-col.before li::before { content:"✕"; position:absolute; left:2px; color: var(--color-card-red); font-weight: 900; }
+  .ba-col.after li::before { content:"✓"; position:absolute; left:2px; color: var(--color-card-green); font-weight: 900; }
+  .mini-chips { display:flex; gap:6px; margin: 10px 0 4px; flex-wrap:wrap; }
+  .mini-chips span { width:34px; height:34px; border-radius:8px; border:2px solid var(--color-outline); }
+
+  /* ---------- TIPOGRAFÍA ---------- */
+  .type-grid { display:grid; grid-template-columns: 1fr 1fr; gap: 22px; }
+  @media (max-width: 800px){ .type-grid { grid-template-columns: 1fr; } }
+  .type-card { background: var(--color-night-panel); border: var(--border-cartoon); border-radius: var(--radius-lg); padding: 28px; box-shadow: var(--shadow-cartoon); }
+  .type-card .big { font-size: 64px; line-height: 1; margin-bottom: 10px; color: var(--color-cream); }
+  .type-card.display .big { font-family: var(--font-display); font-weight: 400; }
+  .type-card.ui .big { font-family: var(--font-ui); font-weight: 900; }
+  .type-card h4 { font-weight: 900; font-size: var(--text-body); margin-bottom: 2px; }
+  .type-card .role { font-size: var(--text-small); color: var(--color-card-yellow); font-weight: 800; margin-bottom: 14px; }
+  .type-card .sample { font-size: var(--text-small); color: var(--color-text-secondary); font-weight: 600; }
+  .alt-note { margin-top: 22px; font-size: var(--text-small); color: var(--color-text-secondary); font-weight: 600; background: var(--color-night-panel); border: 2px dashed var(--color-night-border); border-radius: var(--radius-md); padding: 14px 18px; }
+  .titan { font-family: 'Titan One', cursive; }
+
+  /* ---------- APLICACIONES ---------- */
+  .app-grid { display:grid; grid-template-columns: repeat(auto-fit, minmax(300px,1fr)); gap: 22px; }
+  .app-card { background: var(--color-night-panel); border: var(--border-cartoon); border-radius: var(--radius-lg); padding: 26px; }
+  .app-card h4 { font-family: var(--font-display); font-weight:400; font-size: 16px; color: var(--color-cream); margin-bottom: 16px; text-transform: uppercase; letter-spacing: 1px; }
+
+  .btn-demo { display:inline-block; font-family: var(--font-display); font-weight:400; font-size: 18px; letter-spacing: 1px; padding: 12px 28px; border-radius: var(--radius-md); border: var(--border-cartoon); box-shadow: var(--shadow-cartoon); cursor:pointer; margin: 0 10px 14px 0; transition: transform var(--duration-fast) var(--ease-bounce), box-shadow var(--duration-fast); }
+  .btn-demo:hover { transform: translateY(-3px); box-shadow: 0 8px 0 var(--color-outline); }
+  .btn-demo:active { transform: translateY(2px); box-shadow: 0 2px 0 var(--color-outline); }
+  .btn-red { background: var(--color-card-red); color:#fff; }
+  .btn-yellow { background: var(--color-card-yellow); color: var(--color-text-on-yellow); }
+  .btn-blue { background: var(--color-card-blue); color:#fff; }
+  .btn-ghost { background: transparent; color: var(--color-cream); border-color: var(--color-night-border); box-shadow:none; }
+
+  /* cartas del juego */
+  .cards-row { display:flex; gap: 14px; flex-wrap: wrap; justify-content:center; }
+  .game-card {
+    width: 96px; height: 142px; border-radius: var(--radius-card);
+    border: var(--border-card); box-shadow: var(--shadow-cartoon);
+    position: relative; overflow: hidden;
+    display:flex; align-items:center; justify-content:center;
+    transition: transform var(--duration-fast) var(--ease-bounce), box-shadow var(--duration-fast) var(--ease-bounce);
+  }
+  .game-card:hover { transform: translateY(-4px) rotate(-1deg); box-shadow: 0 12px 0 var(--color-outline); }
+  .game-card:active { transform: translateY(2px); box-shadow: 0 3px 0 var(--color-outline); }
+  .game-card .corner { position:absolute; font-family: var(--font-display); font-size: 17px; left: 8px; top: 5px; transform: rotate(-12deg); }
+  .game-card .corner.br { left:auto; top:auto; right: 8px; bottom: 5px; transform: rotate(168deg); }
+  .game-card .face {
+    width: 62px; height: 92px; background: #fff; border: 3px solid var(--color-outline);
+    border-radius: 50% / 42%;
+    transform: rotate(-14deg);
+    display:flex; align-items:center; justify-content:center;
+    font-family: var(--font-display); font-size: 44px;
+    position: relative; z-index: 1;
+  }
+  .c-red { background: var(--color-card-red); } .c-red .corner, .c-red .face { color: var(--color-outline); }
+  .c-blue { background: var(--color-card-blue); } .c-blue .corner, .c-blue .face { color: var(--color-outline); }
+  .c-green { background: var(--color-card-green); } .c-green .corner, .c-green .face { color: var(--color-outline); }
+  .c-yellow { background: var(--color-card-yellow); } .c-yellow .corner, .c-yellow .face { color: var(--color-text-on-yellow); }
+  .c-wild {
+    background: conic-gradient(from 20deg, var(--color-card-red) 0 25%, var(--color-card-yellow) 0 50%, var(--color-card-green) 0 75%, var(--color-card-blue) 0);
+  }
+  .c-wild .face { color: var(--color-outline); font-size: 30px; background: linear-gradient(135deg, #fff 0%, #f5f0ff 100%); transform: none; }
+  .c-wild .corner { color: var(--color-outline); font-size: 20px; font-weight: 700; }
+  .icon-skip, .icon-rev { width: 44px; height: 44px; }
+  .icon-skip .ring { fill: none; stroke-width: 5.5; stroke-linecap: round; }
+  .icon-skip .bar { stroke-width: 5.5; stroke-linecap: round; }
+
+  /* tablero */
+  .board-demo { display:grid; grid-template-columns: repeat(4, 54px); grid-template-rows: repeat(2, 54px); border: 4px solid var(--color-outline); border-radius: 10px; overflow:hidden; box-shadow: var(--shadow-cartoon); margin: 0 auto 14px; width: max-content; }
+  .board-demo div { display:flex; align-items:center; justify-content:center; font-size: 30px; }
+  .sq-l { background: var(--color-board-light); }
+  .sq-d { background: var(--color-board-dark); }
+  .sq-sel { background: var(--color-board-selected); }
+  .sq-valid { background: var(--color-board-light); position:relative; }
+  .sq-valid::after { content:""; width: 18px; height: 18px; border-radius: 50%; background: var(--color-board-valid); }
+  .board-alt .sq-l { background: var(--color-board-light-wood); }
+  .board-alt .sq-d { background: var(--color-board-dark-wood); }
+  .board-label { text-align:center; font-size: var(--text-small); font-weight: 800; color: var(--color-text-secondary); margin-bottom: 18px; }
+
+  /* header mock */
+  .mock-header { background: var(--color-night); border: var(--border-cartoon); border-radius: var(--radius-md); padding: 12px 18px; display:flex; align-items:center; gap: 14px; }
+  .mock-header img { width: 42px; height: 42px; }
+  .mock-header .title { font-family: var(--font-display); font-size: 19px; color: var(--color-cream); letter-spacing: .5px; }
+  .mock-header .title b { color: var(--color-card-yellow); font-weight:400; }
+  .mock-header .turn {
+    margin-left:auto; font-weight: 900; font-size: 12px; text-transform: uppercase; letter-spacing: 1px;
+    background: var(--color-card-yellow-soft); color: var(--color-card-yellow);
+    border: 2px solid var(--color-card-yellow); border-radius: var(--radius-pill);
+    padding: 5px 14px; box-shadow: var(--shadow-glow-yellow);
+    animation: pulseT 1.6s infinite;
+  }
+  @keyframes pulseT { 0%,100%{ opacity:1 } 50%{ opacity:.65 } }
+  .mock-players { display:flex; gap: 12px; margin-top: 12px; }
+  .mock-player { flex:1; background: var(--color-night); border: 2px solid var(--color-night-border); border-radius: var(--radius-md); padding: 10px 14px; display:flex; align-items:center; gap:10px; font-weight: 800; font-size: 13px; }
+  .mock-player.active { border-color: var(--color-card-yellow); background: var(--color-card-yellow-soft); }
+  .mock-player .dot { width: 12px; height: 12px; border-radius: 50%; background: var(--color-card-green); box-shadow: 0 0 8px var(--color-card-green); }
+
+  /* ---------- REGLAS DE USO ---------- */
+  .rules-grid { display:grid; grid-template-columns: repeat(auto-fit, minmax(250px,1fr)); gap: 22px; }
+  .rule { background: var(--color-night-panel); border: var(--border-cartoon); border-radius: var(--radius-lg); padding: 22px; }
+  .rule .ok, .rule .no { font-family: var(--font-display); font-size: 15px; display:inline-block; padding: 3px 12px; border-radius: var(--radius-pill); border: 2px solid var(--color-outline); margin-bottom: 12px; }
+  .rule .ok { background: var(--color-card-green); color:#fff; }
+  .rule .no { background: var(--color-card-red); color:#fff; }
+  .rule ul { list-style:none; }
+  .rule li { font-size: var(--text-small); font-weight: 600; color: var(--color-text-secondary); padding: 4px 0; }
+  .rule li b { color: var(--color-cream); }
+
+  /* ---------- NAV ---------- */
+  nav.toc {
+    position: sticky; top: 0; z-index: var(--z-header);
+    background: rgba(30, 27, 51, .92);
+    backdrop-filter: blur(10px);
+    border-bottom: 3px solid var(--color-outline);
+  }
+  nav.toc .inner { max-width: 1180px; margin: 0 auto; padding: 10px 28px; display:flex; gap: 8px; flex-wrap: wrap; align-items:center; }
+  nav.toc img { width: 30px; height: 30px; margin-right: 6px; }
+  nav.toc a {
+    font-weight: 800; font-size: 12px; text-transform: uppercase; letter-spacing: .6px;
+    color: var(--color-text-secondary); text-decoration: none;
+    border: 2px solid transparent; border-radius: var(--radius-pill);
+    padding: 5px 12px; transition: all var(--duration-fast) var(--ease-smooth);
+  }
+  nav.toc a:hover { color: var(--color-night); background: var(--color-card-yellow); border-color: var(--color-outline); }
+  section { scroll-margin-top: 62px; }
+
+  /* ---------- ESPACIADO Y FORMA ---------- */
+  .scale-list { background: var(--color-night-panel); border: var(--border-cartoon); border-radius: var(--radius-lg); padding: 22px 26px; }
+  .scale-row { display:flex; align-items:center; gap: 16px; padding: 7px 0; border-bottom: 1px solid var(--color-night-border); }
+  .scale-row:last-child { border-bottom: none; }
+  .scale-row code { font-family:'Courier New', monospace; font-weight:700; font-size: 12.5px; color: var(--color-card-yellow); width: 92px; flex-shrink:0; }
+  .scale-row .bar { height: 14px; border-radius: 4px; background: var(--color-card-red); border: 2px solid var(--color-outline); flex-shrink: 0; }
+  .scale-row .why { font-size: 12.5px; font-weight: 600; color: var(--color-text-secondary); }
+
+  .shape-grid { display:grid; grid-template-columns: repeat(auto-fit, minmax(150px,1fr)); gap: 18px; margin-top: 22px; }
+  .shape-demo { background: var(--color-night-panel); border: var(--border-cartoon); border-radius: var(--radius-lg); padding: 18px; text-align:center; }
+  .shape-demo .box { height: 72px; background: var(--color-cream); border: var(--border-cartoon); margin-bottom: 12px; }
+  .shape-demo code { font-family:'Courier New', monospace; font-size: 12px; font-weight:700; color: var(--color-card-yellow); display:block; }
+  .shape-demo .why { font-size: 11.5px; font-weight:600; color: var(--color-text-secondary); margin-top: 3px; }
+
+  .shadow-grid { display:grid; grid-template-columns: repeat(auto-fit, minmax(190px,1fr)); gap: 26px; margin-top: 30px; }
+  .shadow-demo { text-align:center; }
+  .shadow-demo .pad { padding: 8px 8px 22px; }
+  .shadow-demo .box { height: 64px; background: var(--color-card-blue); border: var(--border-cartoon); border-radius: var(--radius-md); }
+  .shadow-demo code { font-family:'Courier New', monospace; font-size: 11.5px; font-weight:700; color: var(--color-card-yellow); display:block; }
+  .shadow-demo .why { font-size: 11.5px; font-weight:600; color: var(--color-text-secondary); margin-top: 3px; }
+
+  /* ---------- ICONOGRAFÍA ---------- */
+  .icon-grid { display:grid; grid-template-columns: repeat(auto-fill, minmax(112px,1fr)); gap: 16px; }
+  .icon-cell { background: var(--color-night-panel); border: var(--border-cartoon); border-radius: var(--radius-md); padding: 16px 8px 12px; text-align:center; }
+  .icon-cell svg { width: 48px; height: 48px; color: var(--color-cream); }
+  .icon-cell .nm { font-size: 11px; font-weight: 800; color: var(--color-text-secondary); margin-top: 8px; text-transform: uppercase; letter-spacing: .5px; }
+  .icon-sizes { display:flex; align-items:flex-end; gap: 26px; justify-content:center; background: var(--color-night-panel); border: var(--border-cartoon); border-radius: var(--radius-lg); padding: 24px; margin-top: 22px; }
+  .icon-sizes figure { text-align:center; color: var(--color-cream); }
+  .icon-sizes figcaption { font-size: 11px; font-weight: 800; color: var(--color-text-secondary); margin-top: 8px; }
+
+  /* ---------- MOVIMIENTO ---------- */
+  .motion-grid { display:grid; grid-template-columns: repeat(auto-fit, minmax(230px,1fr)); gap: 22px; }
+  .motion-card { background: var(--color-night-panel); border: var(--border-cartoon); border-radius: var(--radius-lg); padding: 22px; text-align:center; }
+  .motion-card .stage { height: 96px; display:flex; align-items:center; justify-content:center; }
+  .motion-card h4 { font-family: var(--font-display); font-weight:400; font-size: 15px; color: var(--color-cream); text-transform: uppercase; letter-spacing:.8px; margin-bottom: 4px; }
+  .motion-card code { font-family:'Courier New', monospace; font-size: 11.5px; font-weight:700; color: var(--color-card-yellow); }
+  .motion-card .why { font-size: 11.5px; font-weight:600; color: var(--color-text-secondary); margin-top: 6px; }
+  .m-chip { width: 58px; height: 58px; border-radius: var(--radius-md); border: var(--border-cartoon); background: var(--color-card-red); }
+  .m-bounce { animation: mBounce 1.4s var(--ease-bounce) infinite; }
+  @keyframes mBounce { 0%,100%{ transform: translateY(0);} 45%{ transform: translateY(-22px) rotate(-6deg);} }
+  .m-pulse { background: var(--color-card-yellow); box-shadow: var(--shadow-glow-yellow); animation: pulseT 1.6s infinite; }
+  .m-flip { background: var(--color-card-blue); animation: mFlip 2.4s var(--ease-smooth) infinite; }
+  @keyframes mFlip { 0%,40%{ transform: rotateY(0);} 70%,100%{ transform: rotateY(180deg);} }
+  .m-deal { background: var(--color-card-green); animation: mDeal 1.8s var(--ease-bounce) infinite; }
+  @keyframes mDeal { 0%{ transform: translate(-40px,-28px) rotate(-25deg); opacity:0;} 55%,100%{ transform: none; opacity:1;} }
+  .motion-rule { margin-top: 22px; font-size: var(--text-small); color: var(--color-text-secondary); font-weight:600; background: var(--color-night-panel); border: 2px dashed var(--color-night-border); border-radius: var(--radius-md); padding: 14px 18px; }
+
+  /* ---------- ACCESIBILIDAD ---------- */
+  .a11y-grid { display:grid; grid-template-columns: repeat(auto-fit, minmax(210px,1fr)); gap: 16px; }
+  .a11y { border: var(--border-cartoon); border-radius: var(--radius-md); overflow:hidden; box-shadow: var(--shadow-cartoon); }
+  .a11y .demo { padding: 20px 16px; font-weight: 900; font-size: var(--text-body); }
+  .a11y .verdict { padding: 8px 12px; background: var(--color-night-panel); display:flex; justify-content:space-between; align-items:center; gap:8px; }
+  .a11y .ratio { font-family:'Courier New', monospace; font-weight:700; font-size: 13px; color: var(--color-cream); }
+  .a11y .tag { font-size: 10.5px; font-weight: 900; letter-spacing:.5px; padding: 2px 8px; border-radius: var(--radius-pill); border: 2px solid var(--color-outline); }
+  .t-pass { background: var(--color-card-green); color:#fff; }
+  .t-warn { background: var(--color-card-yellow); color: var(--color-text-on-yellow); }
+  .t-fail { background: var(--color-card-red); color:#fff; }
+
+  /* ---------- VOZ ---------- */
+  .voice-grid { display:grid; grid-template-columns: repeat(auto-fit, minmax(260px,1fr)); gap: 22px; }
+  .voice-card { background: var(--color-night-panel); border: var(--border-cartoon); border-radius: var(--radius-lg); padding: 22px; }
+  .voice-card h4 { font-family: var(--font-display); font-weight:400; font-size: 16px; color: var(--color-cream); text-transform:uppercase; letter-spacing:1px; margin-bottom: 12px; }
+  .say { display:flex; gap: 10px; padding: 6px 0; font-size: var(--text-small); font-weight: 700; }
+  .say .mk { font-weight: 900; flex-shrink:0; }
+  .say.yes .mk { color: var(--color-card-green); } .say.yes { color: var(--color-cream); }
+  .say.no .mk { color: var(--color-card-red); } .say.no { color: var(--color-text-secondary); text-decoration: line-through; }
+
+  /* ---------- ÁREA DE RESPETO / TAMAÑO MÍNIMO ---------- */
+  .clear-grid { display:grid; grid-template-columns: repeat(auto-fit, minmax(280px,1fr)); gap: 22px; margin-top: 22px; }
+  .clear-card { background: var(--color-night-panel); border: var(--border-cartoon); border-radius: var(--radius-lg); padding: 24px; }
+  .clear-card h4 { font-family: var(--font-display); font-weight:400; font-size: 16px; color: var(--color-cream); text-transform:uppercase; letter-spacing:1px; margin-bottom: 16px; }
+  .clear-stage { display:flex; justify-content:center; padding: 10px 0 4px; }
+  .clear-box { position: relative; padding: 36px; border: 2px dashed var(--color-card-yellow); border-radius: var(--radius-md); }
+  .clear-box img { display:block; width: 108px; height: 108px; }
+  .clear-box .x { position:absolute; font-family: var(--font-display); font-size: 13px; color: var(--color-card-yellow); }
+  .clear-box .x.top { top: 10px; left: 50%; transform: translateX(-50%); }
+  .clear-box .x.left { left: 8px; top: 50%; transform: translateY(-50%); }
+  .min-row { display:flex; align-items:flex-end; gap: 22px; justify-content:center; flex-wrap:wrap; }
+  .min-row figure { text-align:center; }
+  .min-row figcaption { font-size: 11px; font-weight: 800; color: var(--color-text-secondary); margin-top: 8px; }
+  .min-row .bad figcaption { color: var(--color-card-red); }
+  .clear-note { font-size: 12.5px; font-weight: 600; color: var(--color-text-secondary); margin-top: 16px; text-align:center; }
+
+  /* ---------- ASSETS ---------- */
+  table.assets { width:100%; border-collapse: separate; border-spacing:0; background: var(--color-night-panel); border: var(--border-cartoon); border-radius: var(--radius-lg); overflow:hidden; }
+  table.assets th, table.assets td { text-align:left; padding: 11px 16px; font-size: var(--text-small); border-bottom: 1px solid var(--color-night-border); }
+  table.assets th { font-family: var(--font-display); font-weight:400; text-transform:uppercase; letter-spacing:1px; font-size: 13px; color: var(--color-night); background: var(--color-card-yellow); border-bottom: 3px solid var(--color-outline); }
+  table.assets tr:last-child td { border-bottom: none; }
+  table.assets td:first-child { font-family:'Courier New', monospace; font-weight:700; color: var(--color-card-yellow); white-space: nowrap; }
+  table.assets td { color: var(--color-text-secondary); font-weight: 600; }
+  table.assets td b { color: var(--color-cream); }
+  @media (max-width: 700px){ table.assets th:nth-child(3), table.assets td:nth-child(3) { display:none; } }
+
+  footer { margin-top: 60px; padding: 30px 0 46px; border-top: 4px solid var(--color-outline); text-align:center; color: var(--color-text-secondary); font-weight: 700; font-size: var(--text-small); }
+  footer a { color: var(--color-card-yellow); }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation: none !important; transition: none !important; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ============ HERO ============ -->
+<header class="hero">
+  <img class="logo" src="logo-principal.svg" alt="ENROQUE logo">
+  <img class="hero-wm" src="wordmark.svg" alt="ENROQUE">
+  <p class="tag">Identidad visual · Manual de marca v1.0</p>
+  <div class="ver">Cartoon Bold · Septiembre 2026</div>
+</header>
+
+<nav class="toc">
+  <div class="inner">
+    <img src="favicon.svg" alt="">
+    <a href="#logo">01 Logo</a>
+    <a href="#wordmark">02 Wordmark</a>
+    <a href="#paleta">03 Paleta</a>
+    <a href="#tipografia">04 Tipografía</a>
+    <a href="#espaciado">05 Espaciado</a>
+    <a href="#iconografia">06 Iconos</a>
+    <a href="#movimiento">07 Movimiento</a>
+    <a href="#aplicaciones">08 Aplicaciones</a>
+    <a href="#accesibilidad">09 Accesibilidad</a>
+    <a href="#voz">10 Voz</a>
+    <a href="#reglas">11 Reglas</a>
+    <a href="#assets">12 Assets</a>
+  </div>
+</nav>
+
+<div class="wrap">
+
+<!-- ============ 1. LOGO ============ -->
+<section id="logo">
+  <span class="sec-kicker">01 · El logo</span>
+  <h2 class="sec">Un caballo con melena de cartas</h2>
+  <p class="sec-sub">El protagonista es el <b>caballo clásico de ajedrez</b> (silueta Staunton: cuello arqueado, hocico en diagonal, dos orejas, pedestal) con la melena convertida en una <b>cascada de 4 cartas del juego</b>. En una sola imagen cuenta la fusión que es el juego. Estilo cartoon bold: outline grueso <code>#1B1830</code>, colores auténticos y sombra dura de sticker.</p>
+  <p class="sec-sub"><b>Sobre el archivo oficial:</b> <code>logo-principal.svg</code> es el arte aprobado como recorte con <b>transparencia real</b> (raster PNG embebido en SVG, sin fondo). Para raster a tamaño fijo usen <code>assets/logo-1024.png</code>; para favicon, <code>favicon.svg</code>. Al ser raster embebido no es editable como vectores: si algún día se necesitan trazados editables, se vectoriza (trazado) a partir de este archivo, que queda como fuente de verdad visual.</p>
+
+  <div class="logo-grid single">
+    <div class="logo-card">
+      <span class="num n1">★ LOGO OFICIAL</span>
+      <div class="art"><img src="logo-principal.svg" alt="Logo oficial sobre crema"></div>
+      <div class="art dark-art"><img src="logo-principal.svg" alt="Logo oficial sobre oscuro"></div>
+      <h3>Melena de Cartas</h3>
+      <p><b>Funciona igual sobre crema y sobre noche</b>, porque el arte trae su propio outline y su pedestal oscuro. A tamaño de icono se reduce a <code>favicon.svg</code>, ya simplificado.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 2. WORDMARK ============ -->
+<section id="wordmark">
+  <span class="sec-kicker">02 · Wordmark</span>
+  <h2 class="sec">El nombre del juego</h2>
+  <p class="sec-sub">El nombre se escribe en una <b>sola línea con arco leve hacia arriba</b>, en la display de marca (Lilita One): "UNO" en <b>amarillo <code>#FED906</code></b> y "CHESS" en <b>crema <code>#FCEDD6</code></b>, ambos con <b>outline grueso <code>#1B1830</code></b> y una <b>sombra dura</b> desplazada hacia abajo, igual que los botones de la UI. La curva deja un hueco libre abajo a la izquierda: ahí es donde entra el caballo en el lockup. Es un <b>recorte raster con transparencia real</b> embebido en SVG (~26 KB), no trazos editables.</p>
+
+  <div class="wm-box on-dark">
+    <div class="wm-label">Sobre fondo oscuro (uso principal)</div>
+    <img src="wordmark.svg" alt="Wordmark ENROQUE">
+  </div>
+  <div class="wm-box on-cream">
+    <div class="wm-label" style="color:#0376B7">Sobre fondo crema (<code>wordmark-cream.svg</code>)</div>
+    <img src="wordmark-cream.svg" alt="Wordmark ENROQUE sobre crema">
+  </div>
+
+  <div class="lockups">
+    <div class="lockup">
+      <img src="logo-principal.svg" width="90" height="90" alt="Isotipo">
+      <div class="wm-label">Isotipo (app icon / favicon)</div>
+    </div>
+    <div class="lockup">
+      <div style="display:flex; align-items:center; gap:16px; justify-content:center;">
+        <img src="logo-principal.svg" width="72" height="72" alt="Isotipo">
+        <img src="wordmark.svg" width="300" alt="Wordmark">
+      </div>
+      <div class="wm-label">Lockup horizontal (header del juego)</div>
+    </div>
+    <div class="lockup">
+      <img src="logo-principal.svg" width="120" height="120" alt="Logo apilado">
+      <img src="wordmark.svg" width="260" alt="Wordmark" style="margin-top:6px">
+      <div class="wm-label">Lockup apilado (splash / lobby)</div>
+    </div>
+  </div>
+
+  <div class="alt-note" style="margin-top:22px">
+    <b>Regla de uso:</b> hay <b>dos versiones y ninguna más</b>. <code>wordmark.svg</code> sobre superficies oscuras (amarillo primario + texto crema) y <code>wordmark-cream.svg</code> sobre crema (rojo primario + azul secundario, los colores de los botones «Crear sala» y «Unirse»). El alto lo fija cada contexto; el ancho sale solo, del aspect-ratio <b>831×224</b>.
+  </div>
+</section>
+
+<!-- ============ 3. PALETA ============ -->
+<section id="paleta">
+  <span class="sec-kicker">03 · Paleta</span>
+  <h2 class="sec">Los colores del juego mandan</h2>
+  <p class="sec-sub">Un único sistema de color: los 4 colores auténticos de las cartas del juego + el violeta wild (que ya existía en el juego) + neutros nocturnos para que los colores exploten. Se elimina la triplicación actual de colores del juego.</p>
+
+  <div class="swatches">
+    <div class="swatch"><div class="chip" style="background:#E6262C"></div><div class="meta"><div class="name">Rojo del juego</div><div class="hex">#E6262C</div><div class="use">Primario · CTA · cartas rojas</div></div></div>
+    <div class="swatch"><div class="chip" style="background:#0376B7"></div><div class="meta"><div class="name">Azul del juego</div><div class="hex">#0376B7</div><div class="use">Secundario · info · cartas azules</div></div></div>
+    <div class="swatch"><div class="chip" style="background:#FED906"></div><div class="meta"><div class="name">Amarillo del juego</div><div class="hex">#FED906</div><div class="use">Acento · turno activo · highlights</div></div></div>
+    <div class="swatch"><div class="chip" style="background:#04946A"></div><div class="meta"><div class="name">Verde del juego</div><div class="hex">#04946A</div><div class="use">Éxito · jugadas válidas</div></div></div>
+    <div class="swatch"><div class="chip" style="background:#845EF7"></div><div class="meta"><div class="name">Violeta Wild</div><div class="hex">#845EF7</div><div class="use">Comodines · momentos especiales</div></div></div>
+    <div class="swatch"><div class="chip" style="background:#1E1B33"></div><div class="meta"><div class="name">Noche</div><div class="hex">#1E1B33</div><div class="use">Fondo principal de la app</div></div></div>
+    <div class="swatch"><div class="chip" style="background:#30304A"></div><div class="meta"><div class="name">Noche Panel</div><div class="hex">#30304A</div><div class="use">Paneles · piezas oscuras</div></div></div>
+    <div class="swatch"><div class="chip" style="background:#5B54A6"></div><div class="meta"><div class="name">Violeta Tablero</div><div class="hex">#5B54A6</div><div class="use">Casillas oscuras</div></div></div>
+    <div class="swatch"><div class="chip" style="background:#FCEDD6"></div><div class="meta"><div class="name">Crema</div><div class="hex">#FCEDD6</div><div class="use">Casillas claras · superficies · caballo</div></div></div>
+    <div class="swatch"><div class="chip" style="background:#1B1830"></div><div class="meta"><div class="name">Outline</div><div class="hex">#1B1830</div><div class="use">Borde cartoon de todo el universo</div></div></div>
+  </div>
+
+  <div class="beforeafter">
+    <div class="ba-col before">
+      <h4>ANTES — problemas detectados</h4>
+      <div class="mini-chips">
+        <span style="background:#1a1a2e" title="#1a1a2e"></span>
+        <span style="background:#4ecdc4" title="#4ecdc4"></span>
+        <span style="background:#ffd93d" title="#ffd93d"></span>
+        <span style="background:#ff6b6b" title="#ff6b6b"></span>
+        <span style="background:#4dabf7" title="#4dabf7"></span>
+        <span style="background:#f0d9b5" title="#f0d9b5"></span>
+        <span style="background:#262421" title="#262421"></span>
+      </div>
+      <ul>
+        <li>Turquesa <b>#4ecdc4</b> como color secundario: ajeno al universo del juego.</li>
+        <li><b>3 sistemas en paralelo</b>: pasteles, Hasbro y gradientes.</li>
+        <li>Tema chess.com (<b>#262421</b>) convive con navy <b>#1a1a2e</b> y grises legacy.</li>
+        <li>Colores hardcodeados: las variables CSS casi no se usan.</li>
+        <li>Paleta Material Design ajena en la calidad de jugadas.</li>
+      </ul>
+    </div>
+    <div class="ba-col after">
+      <h4>AHORA — un solo sistema</h4>
+      <div class="mini-chips">
+        <span style="background:#E6262C"></span>
+        <span style="background:#0376B7"></span>
+        <span style="background:#FED906"></span>
+        <span style="background:#04946A"></span>
+        <span style="background:#845EF7"></span>
+        <span style="background:#1E1B33"></span>
+        <span style="background:#FCEDD6"></span>
+      </div>
+      <ul>
+        <li>Colores <b>auténticos</b> como protagonistas absolutos.</li>
+        <li>Un token por rol: <b>tokens.css</b> listo para migrar index.css.</li>
+        <li>Fondo nocturno violeta-azulado que hace vibrar los 4 colores.</li>
+        <li>Violeta wild integrado (ya existía en las cartas wild).</li>
+        <li>Tablero fantasía crema/violeta + alternativa madera conservada.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 4. TIPOGRAFÍA ============ -->
+<section id="tipografia">
+  <span class="sec-kicker">04 · Tipografía</span>
+  <h2 class="sec">Voz redonda y gritona</h2>
+  <p class="sec-sub">Dos familias de Google Fonts (gratuitas): una display con energía de party game y una UI redondeada súper legible.</p>
+
+  <div class="type-grid">
+    <div class="type-card display">
+      <div class="big">AaBb8+</div>
+      <h4>Lilita One</h4>
+      <div class="role">DISPLAY · Títulos, logo, botones hero, números de cartas</div>
+      <div class="sample">Gruesa, condensada y redondeada. Siempre en pesos únicos y mayúsculas para títulos. "¡TU TURNO!" "JAQUE" "WILD +4"</div>
+    </div>
+    <div class="type-card ui">
+      <div class="big">AaBb8+</div>
+      <h4>Nunito</h4>
+      <div class="role">UI · Cuerpo, paneles, mensajes, inputs (600 / 700 / 800 / 900)</div>
+      <div class="sample">Redondeada y amable pero muy legible en tamaños pequeños. Pesan 800–900 para labels y botones; 600 para texto secundario.</div>
+    </div>
+  </div>
+
+  <div class="alt-note">
+    <b>Alternativa display:</b> <span class="titan" style="font-size:22px; color:var(--color-cream)">Titan One</span> — aún más redonda y "gordita". Úsala si buscas un tono más infantil/sticker. Lilita One (recomendada) es más deportiva y compacta, mejor para el wordmark.
+  </div>
+</section>
+
+<!-- ============ 5. ESPACIADO Y FORMA ============ -->
+<section id="espaciado">
+  <span class="sec-kicker">05 · Espaciado y forma</span>
+  <h2 class="sec">Ritmo de 4 en 4</h2>
+  <p class="sec-sub">Todo el layout se construye sobre una <b>escala base de 4px</b>: nueve pasos que cubren desde el hueco entre un icono y su texto hasta la respiración de una pantalla hero. Nunca inventes valores intermedios — si algo "no cabe", sube o baja un paso.</p>
+
+  <div class="scale-list">
+    <div class="scale-row"><code>--space-1</code><div class="bar" style="width:4px"></div><span class="why">4px · icono ↔ texto</span></div>
+    <div class="scale-row"><code>--space-2</code><div class="bar" style="width:8px"></div><span class="why">8px · padding interno de chips</span></div>
+    <div class="scale-row"><code>--space-3</code><div class="bar" style="width:12px"></div><span class="why">12px · gap entre cartas de la mano</span></div>
+    <div class="scale-row"><code>--space-4</code><div class="bar" style="width:16px"></div><span class="why">16px · padding de botones y celdas</span></div>
+    <div class="scale-row"><code>--space-5</code><div class="bar" style="width:24px"></div><span class="why">24px · gap entre paneles</span></div>
+    <div class="scale-row"><code>--space-6</code><div class="bar" style="width:32px"></div><span class="why">32px · padding de paneles y modales</span></div>
+    <div class="scale-row"><code>--space-7</code><div class="bar" style="width:48px"></div><span class="why">48px · separación entre bloques de pantalla</span></div>
+    <div class="scale-row"><code>--space-8</code><div class="bar" style="width:64px"></div><span class="why">64px · márgenes de sección</span></div>
+    <div class="scale-row"><code>--space-9</code><div class="bar" style="width:96px"></div><span class="why">96px · respiración de pantallas hero</span></div>
+  </div>
+
+  <h3 style="font-family:var(--font-display); font-weight:400; font-size:18px; text-transform:uppercase; letter-spacing:1px; margin:34px 0 4px;">Radios</h3>
+  <p class="sec-sub" style="margin-bottom:18px">Cuanto más grande la superficie, más redondeada. La carta del juego tiene su propio radio fijo para que no dependa del tamaño en pantalla.</p>
+  <div class="shape-grid">
+    <div class="shape-demo"><div class="box" style="border-radius:8px"></div><code>--radius-sm · 8px</code><div class="why">Inputs, chips</div></div>
+    <div class="shape-demo"><div class="box" style="border-radius:14px"></div><code>--radius-md · 14px</code><div class="why">Botones, paneles pequeños</div></div>
+    <div class="shape-demo"><div class="box" style="border-radius:20px"></div><code>--radius-lg · 20px</code><div class="why">Paneles, modales</div></div>
+    <div class="shape-demo"><div class="box" style="border-radius:28px"></div><code>--radius-xl · 28px</code><div class="why">Cartas grandes, hero</div></div>
+    <div class="shape-demo"><div class="box" style="border-radius:12px"></div><code>--radius-card · 12px</code><div class="why">Carta del juego (fijo)</div></div>
+    <div class="shape-demo"><div class="box" style="border-radius:999px"></div><code>--radius-pill</code><div class="why">Badges, kickers, turnos</div></div>
+  </div>
+
+  <h3 style="font-family:var(--font-display); font-weight:400; font-size:18px; text-transform:uppercase; letter-spacing:1px; margin:34px 0 4px;">Elevación</h3>
+  <p class="sec-sub" style="margin-bottom:8px">La marca usa <b>sombra dura tipo sticker</b>: sólida, sin difuminado, siempre del color del outline. El difuminado se reserva para lo que de verdad flota (modales, drag) y el glow para estados vivos (turno, alerta).</p>
+  <div class="shadow-grid">
+    <div class="shadow-demo"><div class="pad"><div class="box" style="box-shadow:var(--shadow-cartoon)"></div></div><code>--shadow-cartoon</code><div class="why">0 5px 0 · botones y chips</div></div>
+    <div class="shadow-demo"><div class="pad"><div class="box" style="box-shadow:var(--shadow-cartoon-lg)"></div></div><code>--shadow-cartoon-lg</code><div class="why">0 8px 0 · cartas y modales</div></div>
+    <div class="shadow-demo"><div class="pad"><div class="box" style="box-shadow:var(--shadow-float)"></div></div><code>--shadow-float</code><div class="why">Difuminada · elementos flotantes</div></div>
+    <div class="shadow-demo"><div class="pad"><div class="box" style="background:var(--color-card-yellow); box-shadow:var(--shadow-glow-yellow)"></div></div><code>--shadow-glow-yellow</code><div class="why">Turno activo</div></div>
+    <div class="shadow-demo"><div class="pad"><div class="box" style="background:var(--color-card-red); box-shadow:var(--shadow-glow-red)"></div></div><code>--shadow-glow-red</code><div class="why">Alerta · jaque · captura</div></div>
+  </div>
+
+  <div class="alt-note" style="margin-top:26px">
+    <b>Bordes:</b> <code>--border-cartoon</code> (3px) para UI general y <code>--border-card</code> (4px) para cartas y piezas protagonistas. Siempre en <code>--color-outline #1B1830</code>, nunca en negro puro ni en el color de relleno.
+  </div>
+</section>
+
+<!-- ============ 6. ICONOGRAFÍA ============ -->
+<section id="iconografia">
+  <span class="sec-kicker">06 · Iconografía</span>
+  <h2 class="sec">Trazo grueso, esquinas redondas</h2>
+  <p class="sec-sub">Los iconos se dibujan en un <b>grid de 48×48</b> con trazo de <b>4px</b> (3px cuando se usan a 24px), <code>stroke-linecap="round"</code> y <code>stroke-linejoin="round"</code>. Usan <code>currentColor</code>, así que heredan el color del contexto. Formas geométricas simples: nada de detalle fino, porque el estilo cartoon vive del contorno.</p>
+
+  <div class="icon-grid">
+    <div class="icon-cell">
+      <svg viewBox="0 0 48 48" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M10 44 L38 44 L37 34 L35 24 L34 14 L31 8 L28 3 L26 10 L22 4 L20 12 L13 17 L6 24 L7 29 L17 28 L13 33 L15 37 L12 40 Z"/></svg>
+      <div class="nm">Caballo</div>
+    </div>
+    <div class="icon-cell">
+      <svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="M10 40h28M12 34h24l3-19-9 7-6-11-6 11-9-7z"/></svg>
+      <div class="nm">Rey</div>
+    </div>
+    <div class="icon-cell">
+      <svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><rect x="12" y="6" width="24" height="36" rx="5"/><ellipse cx="24" cy="24" rx="8" ry="12"/></svg>
+      <div class="nm">Carta</div>
+    </div>
+    <div class="icon-cell">
+      <svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><circle cx="24" cy="24" r="16"/><path d="M13 13l22 22"/></svg>
+      <div class="nm">Skip</div>
+    </div>
+    <div class="icon-cell">
+      <svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="M10 22a14 14 0 0 1 24-9"/><path d="M34 5v9h-9"/><path d="M38 26a14 14 0 0 1-24 9"/><path d="M14 43v-9h9"/></svg>
+      <div class="nm">Reverse</div>
+    </div>
+    <div class="icon-cell">
+      <svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="22" width="30" height="21" rx="5"/><path d="M24 4v13M17 11l7 7 7-7"/></svg>
+      <div class="nm">Robar</div>
+    </div>
+    <div class="icon-cell">
+      <svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><circle cx="24" cy="24" r="17"/><path d="M24 7v34M7 24h34"/></svg>
+      <div class="nm">Wild</div>
+    </div>
+    <div class="icon-cell">
+      <svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><circle cx="24" cy="26" r="16"/><path d="M24 17v9l6 5"/><path d="M18 4h12"/></svg>
+      <div class="nm">Turno</div>
+    </div>
+    <div class="icon-cell">
+      <svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="M40 27c0 6.6-7.2 12-16 12-1.9 0-3.8-.3-5.5-.8L8 42l3-7.7C9.1 32.2 8 29.7 8 27c0-6.6 7.2-12 16-12s16 5.4 16 12z"/></svg>
+      <div class="nm">Chat</div>
+    </div>
+    <div class="icon-cell">
+      <svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="17" r="7"/><path d="M6 40c0-6.6 5.4-11 12-11s12 4.4 12 11"/><path d="M33 12a7 7 0 0 1 0 13M36 40c0-5-1.7-8.6-4.5-10.6"/></svg>
+      <div class="nm">Sala</div>
+    </div>
+    <div class="icon-cell">
+      <svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="M22 10L13 18H6v12h7l9 8z"/><path d="M31 18a9 9 0 0 1 0 12M37 12a17 17 0 0 1 0 24"/></svg>
+      <div class="nm">Sonido</div>
+    </div>
+    <div class="icon-cell">
+      <svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><circle cx="24" cy="24" r="6"/><path d="M24 4v6M24 38v6M4 24h6M38 24h6M10 10l4 4M34 34l4 4M38 10l-4 4M14 34l-4 4"/></svg>
+      <div class="nm">Ajustes</div>
+    </div>
+  </div>
+
+  <div class="icon-sizes">
+    <figure><svg width="64" height="64" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><circle cx="24" cy="24" r="16"/><path d="M13 13l22 22"/></svg><figcaption>64px · trazo 4</figcaption></figure>
+    <figure><svg width="48" height="48" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><circle cx="24" cy="24" r="16"/><path d="M13 13l22 22"/></svg><figcaption>48px · trazo 4</figcaption></figure>
+    <figure><svg width="32" height="32" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><circle cx="24" cy="24" r="16"/><path d="M13 13l22 22"/></svg><figcaption>32px · trazo 4</figcaption></figure>
+    <figure><svg width="24" height="24" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"><circle cx="24" cy="24" r="16"/><path d="M13 13l22 22"/></svg><figcaption>24px · engrosar a 5</figcaption></figure>
+  </div>
+  <p class="sec-sub" style="margin-top:14px">A 24px el trazo se <b>engruesa</b> (no se adelgaza) para que el icono siga leyéndose como parte del universo cartoon. Por debajo de 24px se usa un pictograma sólido, no de línea.</p>
+</section>
+
+<!-- ============ 7. MOVIMIENTO ============ -->
+<section id="movimiento">
+  <span class="sec-kicker">07 · Movimiento</span>
+  <h2 class="sec">Todo rebota un poquito</h2>
+  <p class="sec-sub">La marca se mueve con <b>rebote</b>, no con suavidad lineal. <code>--ease-bounce</code> es la curva por defecto de cualquier cosa que aparezca, se juegue o se celebre; <code>--ease-smooth</code> queda para transiciones de estado discretas (hover, opacidad, color).</p>
+
+  <div class="motion-grid">
+    <div class="motion-card">
+      <div class="stage"><div class="m-chip m-bounce"></div></div>
+      <h4>Rebote</h4>
+      <code>--ease-bounce · 300ms</code>
+      <div class="why">Jugar carta, abrir modal, aparecer pieza.</div>
+    </div>
+    <div class="motion-card">
+      <div class="stage"><div class="m-chip m-pulse"></div></div>
+      <h4>Latido de turno</h4>
+      <code>1.6s infinite</code>
+      <div class="why">Único elemento con loop permanente: el indicador de turno.</div>
+    </div>
+    <div class="motion-card">
+      <div class="stage"><div class="m-chip m-flip"></div></div>
+      <h4>Flip del tablero</h4>
+      <code>--duration-slow · 700ms</code>
+      <div class="why">Cambio de perspectiva al rotar el tablero.</div>
+    </div>
+    <div class="motion-card">
+      <div class="stage"><div class="m-chip m-deal"></div></div>
+      <h4>Reparto</h4>
+      <code>--ease-bounce · escalonado 60ms</code>
+      <div class="why">Las cartas entran una a una, no todas de golpe.</div>
+    </div>
+  </div>
+
+  <div class="motion-rule">
+    <b>Duraciones:</b> <code>--duration-fast 150ms</code> para hover y feedback táctil · <code>--duration-med 300ms</code> para entradas y salidas · <code>--duration-slow 700ms</code> solo para el flip del tablero.<br>
+    <b>Regla de oro:</b> nada que el jugador tenga que esperar dura más de 300ms. Las animaciones largas son celebraciones, nunca bloqueos.<br>
+    <b>Accesibilidad:</b> respetar siempre <code>@media (prefers-reduced-motion: reduce)</code> — esta misma página lo hace.
+  </div>
+</section>
+
+<!-- ============ 8. APLICACIONES ============ -->
+<section id="aplicaciones">
+  <span class="sec-kicker">08 · Aplicaciones</span>
+  <h2 class="sec">La identidad en el juego</h2>
+  <p class="sec-sub">Cómo se traduce el sistema a los componentes reales del frontend (refactor futuro de src/index.css).</p>
+
+  <div class="app-grid">
+    <div class="app-card">
+      <h4>Botones cartoon</h4>
+      <span class="btn-demo btn-red">CREAR SALA</span>
+      <span class="btn-demo btn-yellow">¡JUGAR CARTA!</span><br>
+      <span class="btn-demo btn-blue">UNIRSE</span>
+      <span class="btn-demo btn-ghost">Cancelar</span>
+      <p style="font-size:12.5px; color:var(--color-text-secondary); font-weight:600; margin-top:6px;">Sombra dura 0 5px 0 outline · hover sube 3px · active se hunde 2px · font-display.</p>
+    </div>
+
+    <div class="app-card">
+      <h4>Cartas del juego rediseñadas</h4>
+      <div class="cards-row">
+        <div class="game-card c-red"><span class="corner">8</span><div class="face">8</div><span class="corner br">8</span></div>
+        <div class="game-card c-blue"><span class="corner">3</span><div class="face">3</div><span class="corner br">3</span></div>
+        <div class="game-card c-yellow"><span class="corner">7</span><div class="face">7</div><span class="corner br">7</span></div>
+        <div class="game-card c-green">
+          <span class="corner">⊘</span>
+          <div class="face">
+            <svg class="icon-skip" viewBox="0 0 50 50">
+              <circle class="ring" cx="25" cy="25" r="15" stroke="#1B1830"/>
+              <line class="bar" x1="13" y1="13" x2="37" y2="37" stroke="#1B1830"/>
+            </svg>
+          </div>
+          <span class="corner br">⊘</span>
+        </div>
+        <div class="game-card c-wild">
+          <span class="corner">★</span>
+          <div class="face" style="background:linear-gradient(135deg,#fff 0%,#f5f0ff 100%);transform:none;">
+            <img src="logo-principal.svg" alt="" style="width:78px;height:78px;object-fit:contain;">
+          </div>
+          <span class="corner br">★</span>
+        </div>
+        <div class="game-card c-blue">
+          <span class="corner">⟲</span>
+          <div class="face">
+            <svg class="icon-rev" viewBox="0 0 50 50">
+              <path d="M 12 25 A 13 13 0 0 1 34 15" fill="none" stroke="#1B1830" stroke-width="5.5" stroke-linecap="round"/>
+              <path d="M 32 8 L 37 16 L 28 18 Z" fill="#1B1830"/>
+              <path d="M 38 25 A 13 13 0 0 1 16 35" fill="none" stroke="#1B1830" stroke-width="5.5" stroke-linecap="round"/>
+              <path d="M 18 42 L 13 34 L 22 32 Z" fill="#1B1830"/>
+            </svg>
+          </div>
+          <span class="corner br">⟲</span>
+        </div>
+      </div>
+      <p style="font-size:12.5px; color:var(--color-text-secondary); font-weight:600; margin-top:14px; text-align:center;">Color plano (sin gradientes) · óvalo blanco · borde 4px outline · sombra dura.</p>
+    </div>
+
+    <div class="app-card">
+      <h4>Tablero</h4>
+      <div class="board-demo">
+        <div class="sq-l">♘</div><div class="sq-d"></div><div class="sq-sel">♛</div><div class="sq-d"></div>
+        <div class="sq-d"></div><div class="sq-valid"></div><div class="sq-l">♚</div><div class="sq-sel" style="background:var(--color-board-capture)">♜</div>
+      </div>
+      <div class="board-label">Paleta fantasía (recomendada) · seleccionada = amarillo · válida = verde · captura = rojo</div>
+      <div class="board-demo board-alt">
+        <div class="sq-l">♘</div><div class="sq-d"></div><div class="sq-l">♛</div><div class="sq-d"></div>
+        <div class="sq-d"></div><div class="sq-l"></div><div class="sq-d">♚</div><div class="sq-l"></div>
+      </div>
+      <div class="board-label">Alternativa madera clásica (tokens incluidos)</div>
+    </div>
+
+    <div class="app-card">
+      <h4>Header + barras de jugador</h4>
+      <div class="mock-header">
+        <img src="favicon.svg" alt="icono">
+        <span class="title"><b>ENROQUE</b></span>
+        <span class="turn">Tu turno</span>
+      </div>
+      <div class="mock-players">
+        <div class="mock-player active"><span class="dot"></span> Jugador 1 · ♔ Blancas</div>
+        <div class="mock-player"><span class="dot" style="background:var(--color-text-secondary); box-shadow:none"></span> Jugador 2 · ♚ Negras</div>
+      </div>
+      <p style="font-size:12.5px; color:var(--color-text-secondary); font-weight:600; margin-top:14px;">Turno activo: chip amarillo con glow · jugador activo: borde amarillo + fondo tintado.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 9. ACCESIBILIDAD ============ -->
+<section id="accesibilidad">
+  <span class="sec-kicker">09 · Accesibilidad</span>
+  <h2 class="sec">Que se lea, siempre</h2>
+  <p class="sec-sub">Ratios de contraste reales (WCAG 2.1) de las combinaciones que el juego usa de verdad. <b>AA</b> exige 4.5:1 para texto normal y 3:1 para texto grande (≥24px, o ≥18.66px en negrita) y componentes de interfaz. Los pares marcados en ámbar <b>solo son válidos en texto grande o en negrita</b>.</p>
+
+  <div class="a11y-grid">
+    <div class="a11y">
+      <div class="demo" style="background:#1E1B33; color:#FFFFFF">Texto sobre noche</div>
+      <div class="verdict"><span class="ratio">16.7:1</span><span class="tag t-pass">AAA</span></div>
+    </div>
+    <div class="a11y">
+      <div class="demo" style="background:#1E1B33; color:#B8B3D6">Texto secundario</div>
+      <div class="verdict"><span class="ratio">8.3:1</span><span class="tag t-pass">AAA</span></div>
+    </div>
+    <div class="a11y">
+      <div class="demo" style="background:#1E1B33; color:#FCEDD6">Crema sobre noche</div>
+      <div class="verdict"><span class="ratio">14.5:1</span><span class="tag t-pass">AAA</span></div>
+    </div>
+    <div class="a11y">
+      <div class="demo" style="background:#FCEDD6; color:#1B1830">Outline sobre crema</div>
+      <div class="verdict"><span class="ratio">14.9:1</span><span class="tag t-pass">AAA</span></div>
+    </div>
+    <div class="a11y">
+      <div class="demo" style="background:#FED906; color:#1B1830">Oscuro sobre amarillo</div>
+      <div class="verdict"><span class="ratio">12.4:1</span><span class="tag t-pass">AAA</span></div>
+    </div>
+    <div class="a11y">
+      <div class="demo" style="background:#FED906; color:#FFFFFF">Blanco sobre amarillo</div>
+      <div class="verdict"><span class="ratio">1.4:1</span><span class="tag t-fail">PROHIBIDO</span></div>
+    </div>
+    <div class="a11y">
+      <div class="demo" style="background:#0376B7; color:#FFFFFF">Blanco sobre azul</div>
+      <div class="verdict"><span class="ratio">4.9:1</span><span class="tag t-pass">AA</span></div>
+    </div>
+    <div class="a11y">
+      <div class="demo" style="background:#E6262C; color:#FFFFFF">Blanco sobre rojo</div>
+      <div class="verdict"><span class="ratio">4.5:1</span><span class="tag t-warn">AA justo</span></div>
+    </div>
+    <div class="a11y">
+      <div class="demo" style="background:#04946A; color:#FFFFFF">Blanco sobre verde</div>
+      <div class="verdict"><span class="ratio">3.9:1</span><span class="tag t-warn">Solo grande</span></div>
+    </div>
+    <div class="a11y">
+      <div class="demo" style="background:#845EF7; color:#FFFFFF">Blanco sobre wild</div>
+      <div class="verdict"><span class="ratio">4.3:1</span><span class="tag t-warn">Solo grande</span></div>
+    </div>
+    <div class="a11y">
+      <div class="demo" style="background:#6C45E0; color:#FFFFFF">Blanco sobre wild oscuro</div>
+      <div class="verdict"><span class="ratio">5.9:1</span><span class="tag t-pass">AA</span></div>
+    </div>
+    <div class="a11y">
+      <div class="demo" style="background:#C21F25; color:#FFFFFF">Blanco sobre rojo oscuro</div>
+      <div class="verdict"><span class="ratio">6.0:1</span><span class="tag t-pass">AA</span></div>
+    </div>
+  </div>
+
+  <div class="alt-note" style="margin-top:26px">
+    <b>Cómo resolver los casos ámbar:</b> el texto sobre botones ya va en Lilita One a 18px o más, así que cumple el umbral de texto grande. Para <b>texto pequeño</b> (labels, ayudas, badges de 12–14px) usar las variantes <code>-dark</code>: <code>--color-card-red-dark</code>, <code>--color-card-wild-dark</code>, <code>--color-card-green-dark</code>.<br><br>
+    <b>Nunca solo color:</b> los estados del tablero (válido / captura / seleccionada) se distinguen además por <b>forma</b> — punto central para movimiento válido, relleno completo para selección, marco para captura. Un jugador con daltonismo rojo-verde debe poder jugar sin adivinar.<br><br>
+    <b>Foco visible:</b> todo elemento interactivo lleva outline de 3px en <code>--color-card-yellow</code> con 2px de offset. No se elimina nunca el <code>:focus-visible</code>.
+  </div>
+</section>
+
+<!-- ============ 10. VOZ ============ -->
+<section id="voz">
+  <span class="sec-kicker">10 · Voz y tono</span>
+  <h2 class="sec">Cómo habla el caballo</h2>
+  <p class="sec-sub">ENROQUE es un party game con cerebro de ajedrez. El texto es <b>corto, en mayúsculas cuando grita, y nunca condescendiente</b>. Celebra las jugadas buenas y quita hierro a las malas, pero jamás explica las reglas del ajedrez como si el jugador fuera tonto.</p>
+
+  <div class="voice-grid">
+    <div class="voice-card">
+      <h4>Personalidad</h4>
+      <div class="say yes"><span class="mk">›</span> Cómplice, no árbitro</div>
+      <div class="say yes"><span class="mk">›</span> Rápido: 5 palabras mejor que 12</div>
+      <div class="say yes"><span class="mk">›</span> Con chispa, sin chistes forzados</div>
+      <div class="say yes"><span class="mk">›</span> Español neutro, tuteo</div>
+      <div class="say no"><span class="mk">›</span> Corporativo o técnico</div>
+      <div class="say no"><span class="mk">›</span> Emojis en la UI del juego</div>
+    </div>
+    <div class="voice-card">
+      <h4>Microcopy · sí / no</h4>
+      <div class="say yes"><span class="mk">✓</span> «¡TU TURNO!»</div>
+      <div class="say no"><span class="mk">✕</span> «Es el turno del jugador actual»</div>
+      <div class="say yes"><span class="mk">✓</span> «Esa no se puede jugar»</div>
+      <div class="say no"><span class="mk">✕</span> «Movimiento inválido: error 422»</div>
+      <div class="say yes"><span class="mk">✓</span> «Te quedaste sin conexión. Reconectando…»</div>
+      <div class="say no"><span class="mk">✕</span> «WebSocket disconnected»</div>
+    </div>
+    <div class="voice-card">
+      <h4>Momentos clave</h4>
+      <div class="say yes"><span class="mk">›</span> <b>Jaque:</b> «JAQUE» — seco, en rojo, sin adornos</div>
+      <div class="say yes"><span class="mk">›</span> <b>Una carta:</b> «¡ENROQUE!» — el grito de la marca</div>
+      <div class="say yes"><span class="mk">›</span> <b>Victoria:</b> «GANASTE» + nombre del jugador</div>
+      <div class="say yes"><span class="mk">›</span> <b>Derrota:</b> «Buena partida» — nunca «perdiste»</div>
+      <div class="say yes"><span class="mk">›</span> <b>Espera:</b> «Buscando rival…» con puntos animados</div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 11. REGLAS ============ -->
+<section id="reglas">
+  <span class="sec-kicker">11 · Reglas de uso</span>
+  <h2 class="sec">Cómo cuidar la marca</h2>
+  <div class="rules-grid">
+    <div class="rule">
+      <span class="ok">SÍ</span>
+      <ul>
+        <li><b>Área de respeto:</b> dejar libre ⅓ del alto del logo por los cuatro lados (ver diagrama abajo).</li>
+        <li><b>Tamaño mínimo:</b> 48px el isotipo, 96px de ancho el wordmark (es el caso del header del juego).</li>
+        <li>Usar el logo sobre <b>noche, crema o rojo del juego</b>.</li>
+        <li>El amarillo siempre con <b>texto oscuro</b> (#1B1830).</li>
+        <li>Outline <b>#1B1830</b> en todo elemento ilustrado (cartas, piezas, iconos).</li>
+      </ul>
+    </div>
+    <div class="rule">
+      <span class="no">NO</span>
+      <ul>
+        <li>No recolorear el logo fuera de la paleta (nada de turquesa <b>#4ecdc4</b>).</li>
+        <li>No usar gradientes en las cartas del juego (color plano + sombra dura).</li>
+        <li>No mezclar los 3 sistemas antiguos: <b>solo tokens.css</b>.</li>
+        <li>No enderezar ni exagerar el arco del wordmark: la curva leve ya es parte del diseño.</li>
+        <li>No sustituir el wordmark por texto con fuente del sistema: siempre <b>wordmark.svg</b> (o <b>wordmark-cream.svg</b> sobre crema).</li>
+        <li>No poner el logo sobre fotografías o fondos ruidosos.</li>
+      </ul>
+    </div>
+    <div class="rule">
+      <span class="ok">JERARQUÍA DE COLOR</span>
+      <ul>
+        <li><b>Rojo</b> = la marca y la acción principal.</li>
+        <li><b>Amarillo</b> = turno, atención, victoria.</li>
+        <li><b>Verde</b> = válido, éxito, conexión OK.</li>
+        <li><b>Rojo</b> = también error/captura (contexto lo distingue).</li>
+        <li><b>Violeta wild</b> = SOLO comodines y momentos épicos.</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="clear-grid">
+    <div class="clear-card">
+      <h4>Área de respeto</h4>
+      <div class="clear-stage">
+        <div class="clear-box">
+          <span class="x top">X</span><span class="x left">X</span>
+          <img src="logo-principal.svg" alt="Área de respeto del logo">
+        </div>
+      </div>
+      <p class="clear-note"><b>X = ⅓ del alto del logo.</b> Ningún texto, borde ni elemento gráfico puede entrar en esa banda por los cuatro lados.</p>
+    </div>
+    <div class="clear-card">
+      <h4>Tamaño mínimo</h4>
+      <div class="clear-stage min-row">
+        <figure><img src="logo-principal.svg" width="48" height="48" alt="Isotipo a 48px"><figcaption>Isotipo · 48px ✓</figcaption></figure>
+        <figure class="bad"><img src="logo-principal.svg" width="26" height="26" alt="Isotipo demasiado pequeño"><figcaption>26px ✕ ilegible</figcaption></figure>
+        <figure><img src="wordmark.svg" width="160" alt="Wordmark a 160px"><figcaption>Wordmark · 160px ✓</figcaption></figure>
+        <figure><img src="wordmark.svg" width="96" alt="Wordmark a 96px"><figcaption>Wordmark · 96px ✓ mínimo</figcaption></figure>
+        <figure class="bad"><img src="wordmark.svg" width="70" alt="Wordmark demasiado pequeño"><figcaption>70px ✕ se empasta</figcaption></figure>
+      </div>
+      <p class="clear-note">Por debajo de 48px el caballo pierde las orejas y la melena se empasta. Para favicon y tamaños menores existe <code>favicon.svg</code>, ya simplificado.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 12. ASSETS ============ -->
+<section id="assets">
+  <span class="sec-kicker">12 · Assets</span>
+  <h2 class="sec">Qué archivo usar y cuándo</h2>
+  <p class="sec-sub">Todo vive en <code>/brand</code>. Si dudas entre dos archivos, la regla es: <b>SVG siempre que se pueda</b>, PNG solo cuando el destino exige raster a tamaño fijo.</p>
+
+  <table class="assets">
+    <thead>
+      <tr><th>Archivo</th><th>Qué es</th><th>Cuándo usarlo</th></tr>
+    </thead>
+    <tbody>
+      <tr><td>tokens.css</td><td><b>Fuente única de verdad</b> de color, tipografía, espaciado, forma y movimiento.</td><td>Importar en el frontend. Todo lo demás deriva de aquí.</td></tr>
+      <tr><td>logo-principal.svg</td><td><b>Logo oficial.</b> Caballo con melena de 4 cartas, transparencia real.</td><td>Uso general: web, splash, redes, presentaciones.</td></tr>
+      <tr><td>assets/logo-1024.png</td><td>Raster 1024×1024 con canal alfa.</td><td>OG images, stores, cualquier destino que no acepte SVG.</td></tr>
+      <tr><td>favicon.svg</td><td>Recorte a 128px embebido en SVG. Legible a 16px.</td><td>Favicon del navegador y icono de app.</td></tr>
+      <tr><td>favicon-128.png</td><td>Fallback raster del favicon.</td><td>Navegadores sin soporte de favicon SVG.</td></tr>
+      <tr><td>wordmark.svg</td><td><b>Wordmark oficial.</b> «ENROQUE» horizontal arqueado, amarillo primario + texto crema, transparencia real (raster embebido, 831×224).</td><td>Headers, lockups y UI general sobre superficies oscuras. Es el predeterminado.</td></tr>
+      <tr><td>wordmark-cream.svg</td><td><b>Wordmark sobre crema.</b> Misma pieza con rojo primario <code>#E6262C</code> y azul secundario <code>#0376B7</code>, los colores de los botones de la tarjeta.</td><td>Tarjetas y fondos crema (pantalla de inicio / sala).</td></tr>
+      <tr><td>assets/wordmark-831.png<br>assets/wordmark-cream-831.png</td><td>Rasters sueltos 831×224 con canal alfa.</td><td>OG images, presentaciones, cualquier destino que no acepte SVG.</td></tr>
+      <tr><td>og-image.png <i>(en public/)</i></td><td>Tarjeta social 1200×630: caballo + wordmark sobre fondo noche.</td><td><code>og:image</code> y Twitter card.</td></tr>
+      <tr><td>apple-touch-icon.png <i>(en public/)</i></td><td>Icono 180×180 con fondo noche sólido (iOS aplana el alfa).</td><td>Añadir a pantalla de inicio en iOS.</td></tr>
+      <tr><td>brandbook.html</td><td>Este documento. Guía viva e interactiva.</td><td>Referencia para cualquiera que toque el diseño.</td></tr>
+      <tr><td>preview/</td><td>Renders de verificación y páginas de prueba del proceso.</td><td>Solo archivo histórico. <b>No usar en producción.</b></td></tr>
+    </tbody>
+  </table>
+
+  <div class="alt-note" style="margin-top:26px">
+    <b>Pendiente del roadmap:</b> migrar <code>src/index.css</code> a <code>tokens.css</code> (la tabla de equivalencias está al final de ese archivo y en la sección 03), y trazar vectores puros del logo oficial si algún día hace falta serigrafía o corte — el arte actual es raster embebido en SVG.
+  </div>
+</section>
+
+</div>
+
+<footer>
+  ENROQUE · Manual de identidad v1.0 · Septiembre 2026<br>
+  <a href="tokens.css">tokens.css</a> es la fuente única de verdad para el refactor del frontend
+</footer>
+
+</body>
+</html>

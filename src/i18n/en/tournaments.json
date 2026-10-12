@@ -1,0 +1,45 @@
+{
+  "title": "Tournaments",
+  "back": "Back",
+  "backToTournaments": "Back to Tournaments",
+  "create": "Create Tournament",
+  "cancel": "Cancel",
+  "newTournament": "New Tournament",
+  "form": {
+    "name": "Name",
+    "description": "Description",
+    "format": "Format",
+    "singleElimination": "Single Elimination",
+    "players": "Players",
+    "creating": "Creating...",
+    "create": "Create"
+  },
+  "empty": "No active tournaments",
+  "emptyAction": "Create one and challenge your friends!",
+  "status": {
+    "registration": "Registration",
+    "ongoing": "Ongoing",
+    "finished": "Finished"
+  },
+  "actions": {
+    "join": "Join →",
+    "view": "View →"
+  },
+  "bracket": {
+    "loading": "Loading tournament...",
+    "notFound": "Tournament not found",
+    "joinTournament": "Join Tournament",
+    "joining": "Joining...",
+    "startTournament": "Start Tournament",
+    "participants": "Participants",
+    "bracket": "Bracket",
+    "final": "Final",
+    "semifinal": "Semifinal",
+    "round": "Round",
+    "tbd": "TBD",
+    "eliminated": "Eliminated",
+    "play": "Play",
+    "goToMatch": "Go to match",
+    "anonymous": "Anonymous"
+  }
+}

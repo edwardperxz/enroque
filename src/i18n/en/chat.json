@@ -1,0 +1,8 @@
+{
+  "title": "In-game Chat",
+  "open": "Open chat",
+  "close": "Close chat",
+  "label": "Chat",
+  "emptyMessage": "No messages yet. Say hi to your opponent!",
+  "placeholder": "Type a message..."
+}

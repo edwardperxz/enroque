@@ -1,0 +1,45 @@
+{
+  "title": "Torneos",
+  "back": "Volver",
+  "backToTournaments": "Volver a Torneos",
+  "create": "Crear Torneo",
+  "cancel": "Cancelar",
+  "newTournament": "Nuevo Torneo",
+  "form": {
+    "name": "Nombre",
+    "description": "Descripción",
+    "format": "Formato",
+    "singleElimination": "Eliminación Simple",
+    "players": "Jugadores",
+    "creating": "Creando...",
+    "create": "Crear"
+  },
+  "empty": "No hay torneos activos",
+  "emptyAction": "¡Crea uno y desafía a tus amigos!",
+  "status": {
+    "registration": "Inscripción",
+    "ongoing": "En Curso",
+    "finished": "Finalizado"
+  },
+  "actions": {
+    "join": "Unirse →",
+    "view": "Ver →"
+  },
+  "bracket": {
+    "loading": "Cargando torneo...",
+    "notFound": "Torneo no encontrado",
+    "joinTournament": "Unirse al Torneo",
+    "joining": "Uniéndose...",
+    "startTournament": "Iniciar Torneo",
+    "participants": "Participantes",
+    "bracket": "Bracket",
+    "final": "Final",
+    "semifinal": "Semifinal",
+    "round": "Ronda",
+    "tbd": "Por definir",
+    "eliminated": "Eliminado",
+    "play": "Jugar",
+    "goToMatch": "Ir a la partida",
+    "anonymous": "Anónimo"
+  }
+}

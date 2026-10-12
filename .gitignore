@@ -1,0 +1,70 @@
+# Logs
+logs/
+*.log
+npm-debug.log*
+
+# Dependencias
+node_modules/
+server/node_modules/
+
+# Build
+dist/
+
+# Variables de entorno
+.env
+.env.local
+.env.production
+
+# Base de datos
+server/prisma/*.db
+server/prisma/*.db-journal
+
+# OS
+.DS_Store
+Thumbs.db
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# Claude Code
+.claude/
+
+# Testing
+coverage/
+
+# Modelos de IA (archivos pesados)
+models/
+public/models/
+*.json.weights
+checkpoint-*.json
+
+# Scripts de entrenamiento (solo para desarrollo local)
+test-*.ts
+test-*.html
+train-*.ts
+train-*.html
+training-log.txt
+training-*.txt
+
+# Archivos JSON de prueba
+login.json
+test-data.json
+
+# Archivos de prueba temporales
+test-deck.ts
+test-game.ts
+test-implementation.ts
+
+# Archivos temporales y de prueba
+cookies.txt
+token.txt
+audit-*.sh
+cards-showcase.*
+
+# Documentación (desarrollo activo, no subir por ahora)
+*.md
+!README.md

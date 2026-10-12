@@ -1,0 +1,41 @@
+{
+  "header": {
+    "menu": "Menu",
+    "notifications": "Notifications",
+    "greeting": "Hello, {{username}}!",
+    "logout": "Log Out",
+    "login": "Log In",
+    "register": "Sign Up"
+  },
+  "footer": {
+    "tagline": "The fusion of chess and a classic card game that challenges your strategy.",
+    "sections": {
+      "play": "Play",
+      "community": "Community",
+      "legal": "Legal"
+    },
+    "play": {
+      "createGame": "Create Game",
+      "joinGame": "Join Game",
+      "searchOnline": "Search Online",
+      "playVsAI": "Play vs AI"
+    },
+    "community": {
+      "rankings": "Rankings",
+      "rules": "Rules",
+      "about": "About"
+    },
+    "legal": {
+      "privacy": "Privacy",
+      "terms": "Terms",
+      "contact": "Contact"
+    },
+    "copyright": "ENROQUE. All rights reserved."
+  },
+  "notifications": {
+    "title": "Notifications",
+    "markAllRead": "Mark all as read",
+    "empty": "No notifications",
+    "loading": "Loading..."
+  }
+}

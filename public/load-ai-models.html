@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Cargar Modelos de IA - ENROQUE</title>
+  <style>
+    body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      background: linear-gradient(135deg, #1E1B33 0%, #2D2B55 100%);
+      color: #fff;
+      padding: 2rem;
+      min-height: 100vh;
+      margin: 0;
+    }
+    .container {
+      max-width: 1000px;
+      margin: 0 auto;
+      background: rgba(255, 255, 255, 0.05);
+      border-radius: 16px;
+      padding: 2rem;
+      backdrop-filter: blur(10px);
+    }
+    h1 {
+      font-size: 2.5rem;
+      margin: 0 0 1rem 0;
+      background: linear-gradient(45deg, #FFD700, #FFA500);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+    .success {
+      background: rgba(76, 175, 80, 0.2);
+      border-left: 4px solid #4CAF50;
+      padding: 1.5rem;
+      margin: 1rem 0;
+      border-radius: 8px;
+    }
+    .info {
+      background: rgba(255, 215, 0, 0.1);
+      border-left: 4px solid #FFD700;
+      padding: 1rem;
+      margin: 1rem 0;
+      border-radius: 4px;
+    }
+    .difficulty-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 1rem;
+      margin: 2rem 0;
+    }
+    .difficulty-card {
+      background: rgba(0, 0, 0, 0.3);
+      padding: 1.5rem;
+      border-radius: 12px;
+      text-align: center;
+      transition: transform 0.2s;
+    }
+    .difficulty-card:hover {
+      transform: translateY(-5px);
+    }
+    .difficulty-name {
+      font-size: 1.5rem;
+      font-weight: bold;
+      margin-bottom: 0.5rem;
+    }
+    .difficulty-desc {
+      font-size: 0.9rem;
+      opacity: 0.8;
+      margin-bottom: 1rem;
+    }
+    .difficulty-stats {
+      font-size: 0.85rem;
+      opacity: 0.7;
+    }
+    button {
+      background: linear-gradient(45deg, #FFD700, #FFA500);
+      color: #1E1B33;
+      border: none;
+      padding: 0.8rem 1.5rem;
+      font-size: 1rem;
+      font-weight: bold;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: transform 0.2s;
+      margin: 0.5rem;
+    }
+    button:hover:not(:disabled) {
+      transform: scale(1.05);
+    }
+    button:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+    .easy { border: 2px solid #4CAF50; }
+    .medium { border: 2px solid #FF9800; }
+    .hard { border: 2px solid #F44336; }
+    .expert { border: 2px solid #9C27B0; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>🧠 Cargar Modelos de IA</h1>
+
+    <div class="info">
+      <strong>ℹ️ Estado del Entrenamiento:</strong><br>
+      ✅ Entrenamiento completado: 1000 partidas (1000 turnos cada una)<br>
+      ✅ Modelo base: nn-weights-tournament.json (11MB)<br>
+      ✅ 4 modelos de dificultad creados y listos para producción
+    </div>
+
+    <div class="difficulty-grid">
+      <div class="difficulty-card easy">
+        <div class="difficulty-name">🟢 EASY</div>
+        <div class="difficulty-desc">Muy piadosa</div>
+        <div class="difficulty-stats">
+          60% errores<br>
+          Ideal para principiantes
+        </div>
+        <button onclick="loadModel('easy')">Cargar Easy</button>
+      </div>
+
+      <div class="difficulty-card medium">
+        <div class="difficulty-name">🟡 MEDIUM</div>
+        <div class="difficulty-desc">Equilibrada</div>
+        <div class="difficulty-stats">
+          30% errores<br>
+          Desafío moderado
+        </div>
+        <button onclick="loadModel('medium')">Cargar Medium</button>
+      </div>
+
+      <div class="difficulty-card hard">
+        <div class="difficulty-name">🔴 HARD</div>
+        <div class="difficulty-desc">Difícil</div>
+        <div class="difficulty-stats">
+          10% errores<br>
+          Para jugadores avanzados
+        </div>
+        <button onclick="loadModel('hard')">Cargar Hard</button>
+      </div>
+
+      <div class="difficulty-card expert">
+        <div class="difficulty-name">🟣 EXPERT</div>
+        <div class="difficulty-desc">Sin piedad</div>
+        <div class="difficulty-stats">
+          0% errores<br>
+          Nivel torneo competitivo
+        </div>
+        <button onclick="loadModel('expert')">Cargar Expert</button>
+      </div>
+    </div>
+
+    <button onclick="loadAllModels()">📥 Cargar Todos los Modelos</button>
+    <button onclick="checkStatus()">🔍 Verificar Estado</button>
+
+    <div id="status"></div>
+    <div id="result"></div>
+  </div>
+
+  <script>
+    async function loadModel(difficulty) {
+      try {
+        const response = await fetch(`/models/difficulties/nn-${difficulty}.json`);
+        if (!response.ok) throw new Error('No se pudo cargar el modelo');
+
+        const weights = await response.text();
+        localStorage.setItem(`enroque-nn-${difficulty}.json`, weights);
+
+        // También cargar metadatos
+        const metaResponse = await fetch(`/models/difficulties/nn-${difficulty}-metadata.json`);
+        if (metaResponse.ok) {
+          const metadata = await metaResponse.text();
+          localStorage.setItem(`enroque-nn-${difficulty}-metadata.json`, metadata);
+        }
+
+        document.getElementById('result').innerHTML = `
+          <div class="success">
+            <strong>✅ Modelo ${difficulty.toUpperCase()} cargado exitosamente</strong><br>
+            Tamaño: ${(weights.length / 1024).toFixed(2)} KB
+          </div>
+        `;
+
+      } catch (error) {
+        document.getElementById('result').innerHTML = `
+          <div style="background: rgba(244, 67, 54, 0.2); border-left: 4px solid #f44336; padding: 1rem; margin: 1rem 0; border-radius: 4px;">
+            <strong>❌ Error:</strong> ${error.message}
+          </div>
+        `;
+      }
+    }
+
+    async function loadAllModels() {
+      const difficulties = ['easy', 'medium', 'hard', 'expert'];
+      let loaded = 0;
+
+      for (const diff of difficulties) {
+        try {
+          await loadModel(diff);
+          loaded++;
+        } catch (error) {
+          console.error(`Error cargando ${diff}:`, error);
+        }
+      }
+
+      if (loaded === 4) {
+        document.getElementById('result').innerHTML = `
+          <div class="success">
+            <strong>✅ Los 4 modelos cargados exitosamente</strong><br>
+            La IA está lista para todos los niveles de dificultad
+          </div>
+        `;
+      }
+    }
+
+    function checkStatus() {
+      const difficulties = ['easy', 'medium', 'hard', 'expert'];
+      const status = difficulties.map(diff => {
+        const weights = localStorage.getItem(`enroque-nn-${diff}.json`);
+        return {
+          name: diff,
+          loaded: !!weights,
+          size: weights ? (weights.length / 1024).toFixed(2) : 0
+        };
+      });
+
+      const statusHTML = status.map(s => `
+        <div style="background: rgba(0, 0, 0, 0.3); padding: 1rem; margin: 0.5rem 0; border-radius: 8px;">
+          <strong>${s.name.toUpperCase()}:</strong>
+          ${s.loaded ? `✅ Cargado (${s.size} KB)` : '❌ No cargado'}
+        </div>
+      `).join('');
+
+      document.getElementById('status').innerHTML = statusHTML;
+    }
+
+    window.addEventListener('load', checkStatus);
+  </script>
+</body>
+</html>

@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/svg+xml" href="/wordmark.svg" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="ENROQUE — Ajedrez con sistema de cartas numéricas" />
+    <title>ENROQUE</title>
+    <script>
+      // Inicialización de IA neuronal en background
+      window.addEventListener('load', () => {
+        // Verificar si el modelo ya está entrenado
+        const isTrained = localStorage.getItem('enroque-nn-production.json') !== null;
+
+        if (!isTrained) {
+          console.log('🧠 [ENROQUE] Iniciando entrenamiento de IA neuronal...');
+          console.log('   Este proceso ocurre en background y no afecta el uso de la plataforma.');
+
+          // Importar y ejecutar entrenamiento en background
+          import('/src/ai/neural/initialize.ts').then(module => {
+            // Ejecutar después de 2 segundos para no bloquear la carga inicial
+            setTimeout(() => {
+              module.initializeNeuralAI().catch(err => {
+                console.error('❌ Error en entrenamiento de IA:', err);
+              });
+            }, 2000);
+          }).catch(err => {
+            console.warn('⚠️ No se pudo cargar el módulo de entrenamiento:', err);
+          });
+        } else {
+          console.log('✅ [ENROQUE] IA neuronal ya entrenada y lista');
+        }
+      });
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

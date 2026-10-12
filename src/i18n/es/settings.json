@@ -1,0 +1,37 @@
+{
+  "title": "Configuración",
+  "subtitle": "Personaliza tu experiencia ENROQUE",
+  "backToHome": "Volver al inicio",
+  "sections": {
+    "sound": "Sonido",
+    "board": "Tablero",
+    "language": "Idioma",
+    "theme": "Tema",
+    "privacy": "Privacidad"
+  },
+  "toggles": {
+    "soundEffects": "Efectos de sonido",
+    "flipBoard": "Girar tablero",
+    "showCoordinates": "Mostrar coordenadas",
+    "highlightLastMove": "Resaltar último movimiento",
+    "lightTheme": "Tema claro",
+    "allowFriendRequests": "Permitir solicitudes de amistad"
+  },
+  "desc": {
+    "soundEffects": "Reproduce sonidos al mover, capturar y usar cartas",
+    "flipBoard": "El tablero se orienta según tu color",
+    "showCoordinates": "Muestra letras y números en el tablero",
+    "highlightLastMove": "Marca la casilla de origen y destino del último movimiento",
+    "lightTheme": "Fondo claro con colores suaves",
+    "allowFriendRequests": "Otros jugadores pueden enviarte solicitudes de amistad"
+  },
+  "language": {
+    "label": "Idioma de la interfaz",
+    "spanish": "Español",
+    "english": "English"
+  },
+  "reset": {
+    "button": "Restablecer todo",
+    "saved": "Guardado"
+  }
+}

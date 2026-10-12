@@ -1,0 +1,14 @@
+{
+  "title": "Buscar Partida Online",
+  "subtitle": "Te emparejaremos con un oponente...",
+  "findOpponent": "Buscar Oponente",
+  "searching": "Buscando oponente...",
+  "timeElapsed": "Tiempo:",
+  "playersInQueue": "Jugadores en cola:",
+  "cancelSearch": "Cancelar búsqueda",
+  "matchFound": "¡Partida Encontrada!",
+  "accept": "Aceptar",
+  "decline": "Rechazar",
+  "entering": "Entrando...",
+  "expandedRange": "Rango de búsqueda ampliado"
+}

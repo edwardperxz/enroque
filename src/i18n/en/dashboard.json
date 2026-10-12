@@ -1,0 +1,44 @@
+{
+  "greeting": "Hello, {{username}}!",
+  "rating": "Rating",
+  "gamesPlayed": "Games",
+  "wins": "Wins",
+  "losses": "Losses",
+  "draws": "Draws",
+  "winRate": "Win rate",
+  "quickActions": "Quick Actions",
+  "createPrivateGame": "Create Private Game",
+  "createPrivateGameDesc": "Create a room and invite a friend with a code",
+  "createRoom": "Create Room",
+  "joinGame": "Join Game",
+  "joinGameDesc": "Enter the room code your friend gave you",
+  "joinCodePlaceholder": "ABC",
+  "join": "Join",
+  "findOnlineGame": "Find Online Game",
+  "findOnlineGameDesc": "Find an opponent through matchmaking",
+  "findOpponent": "Find Opponent",
+  "matchmakingHint": "Rating-based matchmaking system",
+  "playVsAI": "Play vs Artificial Intelligence",
+  "playVsAIDesc": "Practice against AI at different difficulty levels",
+  "playVsAIBtn": "Play vs AI",
+  "aiHint": "4 difficulty levels available",
+  "recentGames": "Recent Games",
+  "viewAllHistory": "View full history",
+  "quickAccess": "Quick Access",
+  "myProfile": "My Profile",
+  "stats": {
+    "totalGames": "Total games",
+    "totalWins": "Total wins",
+    "totalLosses": "Total losses",
+    "peakRating": "Peak rating",
+    "currentStreak": "Current streak"
+  },
+  "error": {
+    "enterCode": "Enter a room code"
+  },
+  "results": {
+    "win": "Win",
+    "loss": "Loss",
+    "draw": "Draw"
+  }
+}

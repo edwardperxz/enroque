@@ -1,0 +1,140 @@
+{
+  "check": "Check!",
+  "checkmate": "Checkmate!",
+  "checkmateWinner": "Checkmate! {{color}} wins",
+  "draw": "Draw!",
+  "drawByStalemate": "Draw by stalemate!",
+  "promotion": "Promotion!",
+  "promotionPrompt": "Choose a piece to promote",
+  "capture": "{{piece}} captures {{captured}}!",
+  "yourTurn": "Your turn",
+  "opponentTurn": "Opponent's turn",
+  "aiThinking": "AI is thinking...",
+  "waitingForOpponent": "Waiting for opponent...",
+  "connecting": "Connecting...",
+  "syncing": "Syncing game...",
+  "gameOver": "Game Over",
+  "youWin": "You won!",
+  "youLose": "You lost",
+  "resign": "Resign",
+  "resignConfirm": "Are you sure you want to resign?",
+  "resignConfirmTitle": "Resign?",
+  "resigned": "You have resigned.",
+  "copyCode": "Copy code",
+  "shareCodePrompt": "Share the code to get started",
+  "white": "White",
+  "black": "Black",
+  "movesRemaining": "Moves remaining: {{count}}",
+  "reverseEffect": "Side change! You now play as {{army}}",
+  "wildSaved": "Wild saved! King shield active",
+  "skipTurn": "You lose your turn!",
+  "restorePieces": "+2: You recover {{count}} piece(s)!",
+  "noPiecesToRestore": "+2: You had no captured pieces",
+  "kingRescued": "King rescued!",
+  "noWildToRescue": "You don't have a wild saved. Game over!",
+  "deckEmpty": "No cards left: you have 1 move",
+  "moveQuality": {
+    "book": "Book",
+    "good": "Good",
+    "regular": "Regular",
+    "mistake": "Mistake"
+  },
+  "header": {
+    "menu": "Menu",
+    "connected": "Connected",
+    "connecting": "Connecting...",
+    "disconnected": "Disconnected",
+    "howToPlay": "How to play",
+    "mute": "Mute sound",
+    "unmute": "Enable sound",
+    "resign": "Resign",
+    "leave": "Leave",
+    "playing": "Playing",
+    "yourTurn": "Your turn",
+    "opponentTurn": "{{name}}'s turn",
+    "waiting": "Waiting...",
+    "shareCode": "Share code",
+    "noOpponent": "No opponent"
+  },
+  "turnBar": {
+    "yourTurn": "♟ Your turn",
+    "moves": "moves"
+  },
+  "playerBar": {
+    "yourCaptures": "Your captures",
+    "lost": "Lost",
+    "hide": "Hide",
+    "show": "Show",
+    "sideChanged": "Side changed",
+    "kingCaptured": "King captured!",
+    "check": "Check!"
+  },
+  "infoPanel": {
+    "drawHint": "Offer a draw to your opponent",
+    "deckCount": "remaining",
+    "shield": "Shield",
+    "statusConnected": "Connected",
+    "statusDisconnected": "Disconnected",
+    "moveHistory": "Moves",
+    "capturedPieces": "Captured",
+    "remainingCards": "Cards"
+  },
+  "promotionModal": {
+    "title": "Promotion!",
+    "subtitle": "Your pawn reached the end...",
+    "choosePiece": "Choose a piece"
+  },
+  "resignModal": {
+    "title": "Resign?",
+    "message": "Are you sure you want to resign?",
+    "continue": "Keep playing",
+    "resign": "Resign"
+  },
+  "kingCaptureModal": {
+    "theyAteYourKing": {
+      "title": "They ate your king!",
+      "rescue": "Rescue king",
+      "continue": "Keep playing"
+    },
+    "youAteTheirKing": {
+      "title": "You ate their king!",
+      "victory": "Victory!",
+      "continue": "Keep playing"
+    }
+  },
+  "gameOverModal": {
+    "victory": "Victory!",
+    "defeat": "Defeat",
+    "analyze": "📊 Analyze game",
+    "backToHome": "Back to home"
+  },
+  "drawModal": {
+    "title": "Draw!",
+    "message": "Offer a draw to your opponent",
+    "offer": "Offer draw",
+    "accepted": "Draw accepted"
+  },
+  "rulesModal": {
+    "title": "How to play",
+    "rule1": "Each turn you draw a card from the deck",
+    "rule2": "Play the card or move a piece",
+    "rule3": "Capture the enemy king to win",
+    "rule4": "Checkmate: if you have no Wild, you lose. If you do, you survive",
+    "rule5": "Reverse changes your army side",
+    "rule6": "Skip: lose your turn",
+    "rule7": "+2: recover captured pieces",
+    "rule8": "Wild: king shield"
+  },
+  "statusChips": {
+    "connected": "Connected",
+    "disconnected": "Disconnected",
+    "waiting": "Waiting",
+    "thinking": "Thinking"
+  },
+  "timeout": "⏱️ Time's up!",
+  "invalidMove": "Invalid move",
+  "cantMoveOpponentPieces": "You can't move opponent's pieces",
+  "noMovesLeft": "No moves remaining",
+  "resolveCaptureFirst": "Resolve the king capture first",
+  "gameEnded": "The game has ended"
+}
