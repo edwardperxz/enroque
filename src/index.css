@@ -1530,35 +1530,26 @@ button.accent:hover:not(:disabled) {
   flex-shrink: 0;
 }
 
-/* Escalar la carta ucv dentro de mini-card-slot - tamaño mínimo */
+/* Escalar la carta ucv dentro de mini-card-slot - tamaño mínimo, sin bordes */
 .mini-card-slot .ucv {
   width: 28px;
   height: 41px;
-  border-width: 1.5px;
-  box-shadow: 0 3px 0 var(--color-outline);
-  border-radius: 4px;
+  border: none;
+  box-shadow: none;
+  border-radius: 0;
+  background: transparent;
 }
 
 .mini-card-slot .ucv-face {
   width: 18px;
   height: 27px;
   font-size: 13px;
-  border-width: 1px;
-  border-radius: 50% / 42%;
+  border: none;
+  background: transparent;
 }
 
 .mini-card-slot .ucv-corner {
-  font-size: 7px;
-}
-
-.mini-card-slot .ucv-corner-tl {
-  left: 3px;
-  top: 2px;
-}
-
-.mini-card-slot .ucv-corner-br {
-  right: 3px;
-  bottom: 2px;
+  display: none;
 }
 
 .mini-card-slot .ucv-icon {
