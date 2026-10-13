@@ -1988,7 +1988,7 @@ export const GamePage: React.FC = () => {
             <p className="modal-text">
               Si te rindes, la partida ser tuya para el rival. Esta accin no se puede deshacer.
             </p>
-            <div style={{ display: 'flex', gap: 'var(--space-3)' }}>
+            <div className="modal-actions">
               <button className="modal-btn" onClick={() => setShowResignConfirm(false)}>
                 Seguir jugando
               </button>

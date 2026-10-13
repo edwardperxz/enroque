@@ -4306,6 +4306,106 @@ button.accent:hover:not(:disabled) {
   animation: modalPop var(--duration-med) var(--ease-bounce);
 }
 
+/* Responsive: Tablet */
+@media (max-width: 1024px) {
+  .modal-card {
+    max-width: 380px;
+    padding: var(--space-5) var(--space-4);
+  }
+
+  .modal-logo {
+    width: 80px;
+    height: 80px;
+  }
+
+  .modal-title {
+    font-size: var(--text-subtitle);
+  }
+
+  .modal-text {
+    font-size: var(--text-small);
+  }
+
+  .modal-btn {
+    padding: var(--space-2) var(--space-4);
+    font-size: var(--text-body);
+  }
+}
+
+/* Responsive: Móvil */
+@media (max-width: 768px) {
+  .modal-card {
+    max-width: 340px;
+    padding: var(--space-4) var(--space-3);
+    max-height: 85vh;
+  }
+
+  .modal-logo {
+    width: 64px;
+    height: 64px;
+    margin: 0 auto var(--space-2);
+  }
+
+  .modal-title {
+    font-size: var(--text-body);
+    margin: 0 0 var(--space-2);
+  }
+
+  .modal-text {
+    font-size: var(--text-small);
+    margin: 0 0 var(--space-4);
+  }
+
+  .modal-btn {
+    padding: var(--space-2) var(--space-3);
+    font-size: var(--text-small);
+  }
+
+  .modal-spinner {
+    width: 28px;
+    height: 28px;
+  }
+}
+
+/* Responsive: Móvil pequeño */
+@media (max-width: 480px) {
+  .modal-card {
+    max-width: 90%;
+    padding: var(--space-3) var(--space-2);
+    max-height: 80vh;
+    border-radius: var(--radius-lg);
+  }
+
+  .modal-logo {
+    width: 48px;
+    height: 48px;
+    margin: 0 auto var(--space-2);
+  }
+
+  .modal-title {
+    font-size: var(--text-small);
+    margin: 0 0 var(--space-2);
+    letter-spacing: var(--tracking-kicker);
+  }
+
+  .modal-text {
+    font-size: var(--text-xs);
+    margin: 0 0 var(--space-3);
+    line-height: 1.4;
+  }
+
+  .modal-btn {
+    padding: var(--space-2) var(--space-2);
+    font-size: var(--text-xs);
+    border-radius: var(--radius-sm);
+  }
+
+  .modal-spinner {
+    width: 24px;
+    height: 24px;
+  }
+}
+
 @keyframes modalPop {
   from { transform: translateY(16px) scale(0.94); opacity: 0; }
   to   { transform: translateY(0) scale(1); opacity: 1; }
@@ -4374,6 +4474,35 @@ button.accent:hover:not(:disabled) {
   border-top-color: var(--color-card-red);
   border-radius: 50%;
   animation: spin 0.9s linear infinite;
+}
+
+.modal-actions {
+  display: flex;
+  gap: var(--space-3);
+  width: 100%;
+}
+
+/* Responsive: Tablet */
+@media (max-width: 1024px) {
+  .modal-actions {
+    gap: var(--space-2);
+  }
+}
+
+/* Responsive: Móvil */
+@media (max-width: 768px) {
+  .modal-actions {
+    gap: var(--space-2);
+    flex-direction: column;
+  }
+}
+
+/* Responsive: Móvil pequeño */
+@media (max-width: 480px) {
+  .modal-actions {
+    gap: var(--space-2);
+    flex-direction: column;
+  }
 }
 
 /* ---------- Selector de coronación ---------- */
