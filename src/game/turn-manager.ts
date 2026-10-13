@@ -8,8 +8,6 @@ import { GAME_CONSTANTS } from '../config/constants';
 
 /** Movimientos que concede cada carta especial. */
 const REVERSE_MOVES = GAME_CONSTANTS.REVERSE_MOVES;
-/** Si el mazo se agota del todo, el turno no puede quedarse sin jugar. */
-const FALLBACK_MOVES = GAME_CONSTANTS.FALLBACK_MOVES;
 /** Movimientos que concede una carta Wild. */
 const WILD_CARD_MOVES = GAME_CONSTANTS.WILD_CARD_MOVES;
 /** Piezas que restaura una carta +2. */
@@ -34,19 +32,19 @@ export class TurnManager {
     // Sacar UNA carta del stack
     const card = gameState.deck.draw();
     if (!card) {
-      // El mazo y el descarte están vacíos: en vez de bloquear la partida, el
-      // jugador recibe un movimiento por defecto.
+      // El mazo y el descarte están vacíos: la partida termina en tablas
+      gameState.phase = 'draw';
       gameState.currentCard = null;
-      gameState.movesRemaining = FALLBACK_MOVES;
+      gameState.movesRemaining = 0;
       return {
-        skipped: false,
+        skipped: true,
         card: null,
         effect: {
-          type: 'moves',
-          moves: FALLBACK_MOVES,
-          description: 'No quedan cartas: tienes 1 movimiento.'
+          type: 'none',
+          moves: 0,
+          description: 'No quedan cartas. ¡Tablas!'
         },
-        reason: 'No quedan cartas: tienes 1 movimiento.'
+        reason: 'No quedan cartas. ¡Tablas!'
       };
     }
 
