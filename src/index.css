@@ -210,8 +210,8 @@ button.accent:hover:not(:disabled) {
 }
 
 .square {
-  width: clamp(56px, 7vw, 76px);
-  height: clamp(56px, 7vw, 76px);
+  width: clamp(64px, 8vw, 88px);
+  height: clamp(64px, 8vw, 88px);
   display: flex;
   justify-content: center;
   align-items: center;
@@ -3351,17 +3351,17 @@ button.accent:hover:not(:disabled) {
 }
 
 .current-card-compact .ucv-corner {
-  font-size: 12px;
+  font-size: 10px;
 }
 
 .current-card-compact .ucv-corner-tl {
-  left: 6px;
-  top: 4px;
+  left: 4px;
+  top: 3px;
 }
 
 .current-card-compact .ucv-corner-br {
-  right: 6px;
-  bottom: 4px;
+  right: 4px;
+  bottom: 3px;
 }
 
 .current-card-compact .ucv-icon {

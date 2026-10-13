@@ -128,8 +128,15 @@ export const Board: React.FC<BoardProps> = ({ board, onSquareClick, validMoves, 
     if (isLastMoveFrom || isLastMoveTo) className += ' last-move';
     if (isCheckSquare) className += ' check-square';
 
-    const showRank = displayedIsFlipped ? rank === 8 : rank === 1;
-    const showFile = displayedIsFlipped ? file === 1 : file === 8;
+    // Mostrar coordenadas en los bordes del tablero
+    // Files (a-h) en la fila inferior (rank 1) o superior (rank 8) según flipped
+    // Ranks (1-8) en la columna izquierda (file 1) o derecha (file 8) según flipped
+    const showRank = true; // Mostrar todos los ranks en la columna izquierda/derecha
+    const showFile = true; // Mostrar todos los files en la fila inferior/superior
+
+    // Solo mostrar en los bordes correctos
+    const isLeftBorder = displayedIsFlipped ? file === 8 : file === 1;
+    const isBottomBorder = displayedIsFlipped ? rank === 8 : rank === 1;
 
     const pieceLabel = (type: string): string => {
       const labels: Record<string, string> = {
@@ -177,8 +184,8 @@ export const Board: React.FC<BoardProps> = ({ board, onSquareClick, validMoves, 
           </span>
         )}
         {isValidMove && !piece && <span className="valid-move-dot"></span>}
-        {showRank && <span className="board-coordinates coord-rank">{rank}</span>}
-        {showFile && <span className="board-coordinates coord-file">{PositionUtils.numberToFile(file)}</span>}
+        {showRank && isLeftBorder && <span className="board-coordinates coord-rank">{rank}</span>}
+        {showFile && isBottomBorder && <span className="board-coordinates coord-file">{PositionUtils.numberToFile(file)}</span>}
       </div>
     );
   };
