@@ -236,9 +236,9 @@ export class TurnManager {
       const chosen: PieceType = promotionType === 'king' || promotionType === 'pawn'
         ? 'queen'
         : promotionType;
-      // Marcar como peón coronado (para +2 y otras mecánicas)
-      if (piece.type === 'pawn') {
-        piece.isPromotedPawn = true;
+      // Guardar el tipo original antes de coronar (para +2)
+      if (!piece.originalType) {
+        piece.originalType = piece.type;
       }
       piece.type = chosen;
       promoted = chosen;

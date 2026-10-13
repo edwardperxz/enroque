@@ -35,7 +35,7 @@ export class CaptureTracker {
 
   /**
    * Revive las `count` piezas capturadas más recientes (carta +2).
-   * Si una pieza es un peón coronado, vuelve como peón (no como la pieza en la que se convirtió).
+   * Si una pieza fue coronada, vuelve como peón (tipo original).
    * Si una pieza no tiene hueco razonable, se queda capturada.
    * Si hay menos de `count` piezas, devuelve solo las disponibles.
    */
@@ -47,9 +47,9 @@ export class CaptureTracker {
     while (restored.length < count && captured.length > 0) {
       const piece = captured.pop()!;
 
-      // Si la pieza es un peón coronado, restaurar como peón
-      const pieceToRestore = piece.isPromotedPawn
-        ? { ...piece, type: 'pawn' as PieceType, isPromotedPawn: false }
+      // Si la pieza fue coronada, restaurar como peón (tipo original)
+      const pieceToRestore = piece.originalType && piece.originalType !== piece.type
+        ? { ...piece, type: piece.originalType }
         : piece;
 
       const startPos = this.findValidStartPosition(pieceToRestore, board);
