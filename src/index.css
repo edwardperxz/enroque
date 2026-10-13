@@ -1530,72 +1530,76 @@ button.accent:hover:not(:disabled) {
   flex-shrink: 0;
 }
 
-/* Escalar la carta ucv dentro de mini-card-slot */
+/* Escalar la carta ucv dentro de mini-card-slot - tamaño mínimo */
 .mini-card-slot .ucv {
-  width: 40px;
-  height: 59px;
-  border-width: 2px;
-  box-shadow: 0 4px 0 var(--color-outline);
+  width: 28px;
+  height: 41px;
+  border-width: 1.5px;
+  box-shadow: 0 3px 0 var(--color-outline);
+  border-radius: 4px;
 }
 
 .mini-card-slot .ucv-face {
-  width: 26px;
-  height: 39px;
-  font-size: 18px;
-  border-width: 1.5px;
+  width: 18px;
+  height: 27px;
+  font-size: 13px;
+  border-width: 1px;
+  border-radius: 50% / 42%;
 }
 
 .mini-card-slot .ucv-corner {
-  font-size: 9px;
+  font-size: 7px;
 }
 
 .mini-card-slot .ucv-corner-tl {
-  left: 4px;
-  top: 3px;
+  left: 3px;
+  top: 2px;
 }
 
 .mini-card-slot .ucv-corner-br {
-  right: 4px;
-  bottom: 3px;
+  right: 3px;
+  bottom: 2px;
 }
 
 .mini-card-slot .ucv-icon {
-  width: 18px;
-  height: 18px;
+  width: 14px;
+  height: 14px;
 }
 
 .mini-card-slot .ucv-wild-logo {
-  width: 28px;
-  height: 28px;
+  width: 20px;
+  height: 20px;
 }
 
 /* También escalar current-card-compact si está dentro de mini-card-slot */
 .mini-card-slot .current-card-compact .ucv {
-  width: 40px;
-  height: 59px;
-  border-width: 2px;
-  box-shadow: 0 4px 0 var(--color-outline);
+  width: 28px;
+  height: 41px;
+  border-width: 1.5px;
+  box-shadow: 0 3px 0 var(--color-outline);
+  border-radius: 4px;
 }
 
 .mini-card-slot .current-card-compact .ucv-face {
-  width: 26px;
-  height: 39px;
-  font-size: 18px;
-  border-width: 1.5px;
+  width: 18px;
+  height: 27px;
+  font-size: 13px;
+  border-width: 1px;
+  border-radius: 50% / 42%;
 }
 
 .mini-card-slot .current-card-compact .ucv-corner {
-  font-size: 9px;
+  font-size: 7px;
 }
 
 .mini-card-slot .current-card-compact .ucv-icon {
-  width: 18px;
-  height: 18px;
+  width: 14px;
+  height: 14px;
 }
 
 .mini-card-slot .current-card-compact .ucv-wild-logo {
-  width: 28px;
-  height: 28px;
+  width: 20px;
+  height: 20px;
 }
 
 .mini-turn-info {
