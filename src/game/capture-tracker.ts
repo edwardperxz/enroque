@@ -35,7 +35,9 @@ export class CaptureTracker {
 
   /**
    * Revive las `count` piezas capturadas más recientes (carta +2).
+   * Si una pieza es un peón coronado, vuelve como peón (no como la pieza en la que se convirtió).
    * Si una pieza no tiene hueco razonable, se queda capturada.
+   * Si hay menos de `count` piezas, devuelve solo las disponibles.
    */
   restorePieces(color: PieceColor, count: number, board: ChessBoard): Piece[] {
     const captured = this.capturedPieces.get(color) || [];
@@ -44,12 +46,18 @@ export class CaptureTracker {
 
     while (restored.length < count && captured.length > 0) {
       const piece = captured.pop()!;
-      const startPos = this.findValidStartPosition(piece, board);
+
+      // Si la pieza es un peón coronado, restaurar como peón
+      const pieceToRestore = piece.isPromotedPawn
+        ? { ...piece, type: 'pawn' as PieceType, isPromotedPawn: false }
+        : piece;
+
+      const startPos = this.findValidStartPosition(pieceToRestore, board);
       if (startPos) {
-        piece.position = startPos;
-        piece.hasMoved = true;
-        board.setPiece(piece, startPos);
-        restored.push(piece);
+        pieceToRestore.position = startPos;
+        pieceToRestore.hasMoved = true;
+        board.setPiece(pieceToRestore, startPos);
+        restored.push(pieceToRestore);
       } else {
         skipped.push(piece);
       }

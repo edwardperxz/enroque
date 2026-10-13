@@ -125,10 +125,12 @@ export class TurnManager {
           description: 'Skip: ¡Pierdes el turno!'
         };
 
-      // +2 revive las dos últimas piezas que te comieron, y el turno termina.
+      // +2 revive las dos últimas piezas que comió el rival, y el turno termina.
       case 'draw-two': {
+        // El rival es el oponente del jugador actual
+        const rivalColor = gameState.currentPlayer === 'white' ? 'black' : 'white';
         const restored = gameState.captureTracker.restorePieces(
-          gameState.currentPlayer,
+          rivalColor,
           DRAW_TWO_RESTORE,
           gameState.board
         );
@@ -139,8 +141,8 @@ export class TurnManager {
           moves: 0,
           restoredPieces: restored,
           description: restored.length > 0
-            ? `+2: ¡Recuperas ${restored.length} pieza${restored.length > 1 ? 's' : ''}! Pierdes el turno.`
-            : '+2: no tenías piezas comidas. Pierdes el turno.'
+            ? `+2: ¡Recuperas ${restored.length} pieza${restored.length > 1 ? 's' : ''} del rival! Pierdes el turno.`
+            : '+2: el rival no tenía piezas comidas. Pierdes el turno.'
         };
       }
 
@@ -234,6 +236,10 @@ export class TurnManager {
       const chosen: PieceType = promotionType === 'king' || promotionType === 'pawn'
         ? 'queen'
         : promotionType;
+      // Marcar como peón coronado (para +2 y otras mecánicas)
+      if (piece.type === 'pawn') {
+        piece.isPromotedPawn = true;
+      }
       piece.type = chosen;
       promoted = chosen;
     }

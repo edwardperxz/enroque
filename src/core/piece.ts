@@ -10,6 +10,7 @@ export interface Piece {
   position: Position | null;
   hasMoved: boolean;
   originalColor: PieceColor;  // Para rastrear color original después de flip
+  isPromotedPawn?: boolean;   // true si esta pieza es un peón coronado
 }
 
 export class PieceFactory {
