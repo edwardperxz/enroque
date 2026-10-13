@@ -1530,30 +1530,72 @@ button.accent:hover:not(:disabled) {
   flex-shrink: 0;
 }
 
-.mini-card-slot .current-card-compact {
-  padding: 0;
-  border-width: 1.5px;
-}
-
+/* Escalar la carta ucv dentro de mini-card-slot */
 .mini-card-slot .ucv {
-  width: 22px;
-  height: 32px;
-  border-width: 1.5px;
+  width: 40px;
+  height: 59px;
+  border-width: 2px;
+  box-shadow: 0 4px 0 var(--color-outline);
 }
 
 .mini-card-slot .ucv-face {
-  width: 16px;
-  height: 24px;
-  font-size: 12px;
+  width: 26px;
+  height: 39px;
+  font-size: 18px;
+  border-width: 1.5px;
 }
 
 .mini-card-slot .ucv-corner {
-  font-size: 7px;
+  font-size: 9px;
+}
+
+.mini-card-slot .ucv-corner-tl {
+  left: 4px;
+  top: 3px;
+}
+
+.mini-card-slot .ucv-corner-br {
+  right: 4px;
+  bottom: 3px;
 }
 
 .mini-card-slot .ucv-icon {
-  width: 12px;
-  height: 12px;
+  width: 18px;
+  height: 18px;
+}
+
+.mini-card-slot .ucv-wild-logo {
+  width: 28px;
+  height: 28px;
+}
+
+/* También escalar current-card-compact si está dentro de mini-card-slot */
+.mini-card-slot .current-card-compact .ucv {
+  width: 40px;
+  height: 59px;
+  border-width: 2px;
+  box-shadow: 0 4px 0 var(--color-outline);
+}
+
+.mini-card-slot .current-card-compact .ucv-face {
+  width: 26px;
+  height: 39px;
+  font-size: 18px;
+  border-width: 1.5px;
+}
+
+.mini-card-slot .current-card-compact .ucv-corner {
+  font-size: 9px;
+}
+
+.mini-card-slot .current-card-compact .ucv-icon {
+  width: 18px;
+  height: 18px;
+}
+
+.mini-card-slot .current-card-compact .ucv-wild-logo {
+  width: 28px;
+  height: 28px;
 }
 
 .mini-turn-info {
@@ -3283,25 +3325,109 @@ button.accent:hover:not(:disabled) {
   display: flex;
   align-items: center;
   gap: var(--space-3);
-  background: var(--color-night-panel);
-  padding: var(--space-4);
-  border: var(--icon-stroke-sm) solid var(--color-outline);
-  border-radius: var(--radius-lg);
+  background: transparent;
+  padding: 0;
+  border: none;
   justify-content: center;
-  min-height: 44px;
+}
+
+/* Escalar la carta ucv dentro de current-card-compact */
+.current-card-compact .ucv {
+  width: 60px;
+  height: 89px;
+  border-width: 3px;
+  box-shadow: 0 6px 0 var(--color-outline);
+}
+
+.current-card-compact .ucv-face {
+  width: 38px;
+  height: 57px;
+  font-size: 28px;
+  border-width: 2px;
+}
+
+.current-card-compact .ucv-corner {
+  font-size: 12px;
+}
+
+.current-card-compact .ucv-corner-tl {
+  left: 6px;
+  top: 4px;
+}
+
+.current-card-compact .ucv-corner-br {
+  right: 6px;
+  bottom: 4px;
+}
+
+.current-card-compact .ucv-icon {
+  width: 26px;
+  height: 26px;
+}
+
+.current-card-compact .ucv-wild-logo {
+  width: 40px;
+  height: 40px;
 }
 
 /* En móvil: la carta y el mazo se apilan en fila compacta */
 @media (max-width: 384px) {
-  .current-card-compact {
-    padding: var(--space-3);
+  .current-card-compact .ucv {
+    width: 50px;
+    height: 74px;
+    border-width: 2.5px;
+    box-shadow: 0 5px 0 var(--color-outline);
+  }
+
+  .current-card-compact .ucv-face {
+    width: 32px;
+    height: 48px;
+    font-size: 24px;
+    border-width: 1.5px;
+  }
+
+  .current-card-compact .ucv-corner {
+    font-size: 10px;
+  }
+
+  .current-card-compact .ucv-icon {
+    width: 22px;
+    height: 22px;
+  }
+
+  .current-card-compact .ucv-wild-logo {
+    width: 34px;
+    height: 34px;
   }
 }
 
 @media (max-width: 240px) {
-  .current-card-compact {
-    padding: var(--space-2);
-    gap: var(--space-2);
+  .current-card-compact .ucv {
+    width: 44px;
+    height: 65px;
+    border-width: 2px;
+    box-shadow: 0 4px 0 var(--color-outline);
+  }
+
+  .current-card-compact .ucv-face {
+    width: 28px;
+    height: 42px;
+    font-size: 20px;
+    border-width: 1.5px;
+  }
+
+  .current-card-compact .ucv-corner {
+    font-size: 9px;
+  }
+
+  .current-card-compact .ucv-icon {
+    width: 20px;
+    height: 20px;
+  }
+
+  .current-card-compact .ucv-wild-logo {
+    width: 30px;
+    height: 30px;
   }
 }
 
