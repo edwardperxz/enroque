@@ -1,4 +1,5 @@
 import jwt from 'jsonwebtoken';
+import { randomUUID } from 'crypto';
 import { ACCESS_TOKEN_EXPIRY, REFRESH_TOKEN_EXPIRY, REFRESH_TOKEN_DAYS } from '../config/constants.js';
 
 const JWT_SECRET: string = process.env.JWT_SECRET as string;
@@ -25,7 +26,9 @@ export function generateAccessToken(payload: TokenPayload): string {
  * Genera un refresh token JWT
  */
 export function generateRefreshToken(payload: { userId: string }): string {
-  return jwt.sign(payload, JWT_SECRET, { expiresIn: REFRESH_TOKEN_EXPIRY });
+  // jwtid único: dos sesiones creadas en el mismo segundo no deben producir el
+  // mismo token (Session.refreshToken es UNIQUE en la BD).
+  return jwt.sign({ userId: payload.userId }, JWT_SECRET, { expiresIn: REFRESH_TOKEN_EXPIRY, jwtid: randomUUID() });
 }
 
 /**
@@ -36,7 +39,7 @@ export function verifyAccessToken(token: string): TokenPayload {
     const decoded = jwt.verify(token, JWT_SECRET) as TokenPayload;
     return decoded;
   } catch (error) {
-    throw new Error('Token inválido o expirado');
+    throw new Error('Token inválido o expirado', { cause: error });
   }
 }
 
@@ -48,7 +51,7 @@ export function verifyRefreshToken(token: string): { userId: string } {
     const decoded = jwt.verify(token, JWT_SECRET) as { userId: string };
     return decoded;
   } catch (error) {
-    throw new Error('Refresh token inválido o expirado');
+    throw new Error('Refresh token inválido o expirado', { cause: error });
   }
 }
 

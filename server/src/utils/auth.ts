@@ -3,6 +3,7 @@ import { verifyAccessToken, TokenPayload } from './jwt.js';
 
 // Extender Request para incluir el usuario autenticado
 declare global {
+  // eslint-disable-next-line @typescript-eslint/no-namespace -- augmentación de tipos de Express
   namespace Express {
     interface Request {
       user?: TokenPayload;

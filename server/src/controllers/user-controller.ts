@@ -136,7 +136,7 @@ export const updateMyProfile = async (req: Request, res: Response) => {
     // Validar datos de entrada con Zod
     const validation = updateProfileSchema.safeParse(req.body);
     if (!validation.success) {
-      return res.status(HTTP_STATUS.BAD_REQUEST).json(errorResponse('Datos inválidos', validation.error.errors));
+      return res.status(HTTP_STATUS.BAD_REQUEST).json(errorResponse('Datos inválidos', validation.error.issues));
     }
 
     const { username, email } = validation.data;
@@ -518,7 +518,7 @@ export const getGameAnalysis = async (req: Request, res: Response) => {
     const qualityCounts: Record<string, number> = { BOOK: 0, GOOD: 0, REGULAR: 0, MISTAKE: 0 };
     const captures: any[] = [];
     const checks: any[] = [];
-    let totalMoves = moves.length;
+    const totalMoves = moves.length;
 
     moves.forEach((move) => {
       const quality = move.quality || 'REGULAR';

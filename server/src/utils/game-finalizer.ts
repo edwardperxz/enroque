@@ -41,12 +41,12 @@ export async function finalizeGame(
     // Obtener ratings actuales de ambos jugadores
     const player1 = await prisma.user.findUnique({
       where: { id: room.player1UserId },
-      select: { rating: true }
+      select: { rating: true, ratingPeak: true }
     });
 
     const player2 = await prisma.user.findUnique({
       where: { id: room.player2UserId },
-      select: { rating: true }
+      select: { rating: true, ratingPeak: true }
     });
 
     if (!player1 || !player2) {
@@ -94,7 +94,7 @@ export async function finalizeGame(
       where: { id: room.player1UserId },
       data: {
         rating: newRating1,
-        ratingPeak: Math.max(player1.rating, newRating1), // Actualizar peak si es necesario
+        ratingPeak: Math.max(player1.ratingPeak, player1.rating, newRating1), // El pico histórico nunca baja
         gamesPlayed: { increment: 1 },
         gamesWon: winnerId === room.player1UserId ? { increment: 1 } : undefined,
         gamesLost: winnerId === room.player2UserId ? { increment: 1 } : undefined,
@@ -105,7 +105,7 @@ export async function finalizeGame(
       where: { id: room.player2UserId },
       data: {
         rating: newRating2,
-        ratingPeak: Math.max(player2.rating, newRating2), // Actualizar peak si es necesario
+        ratingPeak: Math.max(player2.ratingPeak, player2.rating, newRating2), // El pico histórico nunca baja
         gamesPlayed: { increment: 1 },
         gamesWon: winnerId === room.player2UserId ? { increment: 1 } : undefined,
         gamesLost: winnerId === room.player1UserId ? { increment: 1 } : undefined,

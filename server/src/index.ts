@@ -47,6 +47,9 @@ if (process.env.NODE_ENV === 'production') {
 
   // Redirect HTTP a HTTPS en producción
   app.use((req, res, next) => {
+    // El healthcheck de la plataforma llega por HTTP interno sin X-Forwarded-Proto:
+    // redirigirlo haría fallar el despliegue.
+    if (req.path.startsWith('/api/health')) return next();
     if (req.protocol === 'http') {
       return res.redirect(301, `https://${req.hostname}${req.originalUrl}`);
     }
@@ -183,10 +186,10 @@ app.use(helmet({
     directives: {
       defaultSrc: ["'self'"],
       scriptSrc: ["'self'", "'unsafe-inline'", "'unsafe-eval'"],
-      styleSrc: ["'self'", "'unsafe-inline'"],
+      styleSrc: ["'self'", "'unsafe-inline'", "https://fonts.googleapis.com"],
       imgSrc: ["'self'", "data:", "https:"],
       connectSrc: ["'self'", "ws:", "wss:"],
-      fontSrc: ["'self'", "data:"],
+      fontSrc: ["'self'", "data:", "https://fonts.gstatic.com"],
       objectSrc: ["'none'"],
       mediaSrc: ["'self'"],
       frameSrc: ["'none'"],
@@ -222,8 +225,22 @@ const authLimiter = rateLimit({
   standardHeaders: true,
   legacyHeaders: false,
   message: { error: 'Demasiados intentos de autenticación, intenta de nuevo en 15 minutos' },
+  // Solo cuentan los intentos fallidos: un login correcto no consume cupo.
+  skipSuccessfulRequests: true,
 });
-app.use('/api/auth', authLimiter);
+// Solo login (fuerza bruta). /refresh y /me se llaman en cada carga
+// de página y no deben agotar este límite.
+app.use('/api/auth/login', authLimiter);
+
+// Registro: cuenta todas las peticiones para frenar la creación masiva de cuentas.
+const registerLimiter = rateLimit({
+  windowMs: 60 * 60 * 1000,
+  max: process.env.NODE_ENV === 'production' ? 10 : 200,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { error: 'Demasiados registros desde esta IP, intenta de nuevo más tarde' },
+});
+app.use('/api/auth/register', registerLimiter);
 
 // Rutas API
 app.use('/api/auth', authRoutes);
@@ -234,17 +251,6 @@ app.use('/api/matchmaking', matchmakingRoutes);
 app.use('/api/achievements', achievementRoutes);
 app.use('/api/notifications', notificationRoutes);
 app.use('/api/tournaments', tournamentRoutes);
-
-// Servir frontend estático en producción
-if (process.env.NODE_ENV === 'production') {
-  const distPath = path.join(__dirname, '../../dist');
-  app.use(express.static(distPath));
-
-  // SPA fallback: todas las rutas no-API van al index.html
-  app.get('*', (req, res) => {
-    res.sendFile(path.join(distPath, 'index.html'));
-  });
-}
 
 // Health check
 app.get('/api/health', async (req, res) => {
@@ -289,10 +295,34 @@ app.get('/api/health/detailed', async (req, res) => {
       status: 'error',
       timestamp: new Date().toISOString(),
       database: 'disconnected',
-      error: String(error),
+      error: process.env.NODE_ENV === 'production' ? 'Database unavailable' : String(error),
     });
   }
 });
+
+// 404 JSON para rutas API inexistentes (antes del fallback SPA)
+app.use('/api', (req, res) => {
+  res.status(404).json({ success: false, error: 'Ruta no encontrada' });
+});
+
+// Servir frontend estático en producción (después de todas las rutas API)
+if (process.env.NODE_ENV === 'production') {
+  const distPath = path.join(__dirname, '../../dist');
+  app.use('/assets', express.static(path.join(distPath, 'assets'), { immutable: true, maxAge: '1y' }));
+  app.use(express.static(distPath, { index: false, maxAge: '1h' }));
+
+  // SPA fallback: rutas de la app (sin extensión) van al index.html. Un archivo
+  // inexistente (p. ej. /assets/hash-antiguo.js tras un redespliegue) responde 404
+  // en lugar de HTML, para no romper la carga de scripts ni de modelos.
+  app.get('*', (req, res) => {
+    if (path.extname(req.path)) {
+      res.status(404).end();
+      return;
+    }
+    res.setHeader('Cache-Control', 'no-cache');
+    res.sendFile(path.join(distPath, 'index.html'));
+  });
+}
 
 // Manejo de errores global
 app.use((err: any, req: express.Request, res: express.Response, next: express.NextFunction) => {

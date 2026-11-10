@@ -23,7 +23,7 @@ export async function sendFriendRequest(req: Request, res: Response): Promise<vo
 
     const validation = sendRequestSchema.safeParse(req.body);
     if (!validation.success) {
-      res.status(HTTP_STATUS.BAD_REQUEST).json(errorResponse('Datos inválidos', validation.error.errors));
+      res.status(HTTP_STATUS.BAD_REQUEST).json(errorResponse('Datos inválidos', validation.error.issues));
       return;
     }
 

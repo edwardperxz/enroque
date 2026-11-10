@@ -17,12 +17,12 @@ router.get('/me', requireAuth, getMyProfile);
 router.put('/me', requireAuth, updateMyProfile);
 router.get('/me/history', requireAuth, getMatchHistory);
 router.get('/rankings', getRankings);
+// Online users (antes de '/:id' para que no lo capture el parámetro)
+router.get('/online', getOnlineUsers);
 router.get('/:id', getPublicProfile);
 
 // Game analysis (public — anyone can view analysis of a completed game)
 router.get('/game/:id/analysis', getGameAnalysis);
 
-// Online users
-router.get('/online', getOnlineUsers);
 
 export default router;

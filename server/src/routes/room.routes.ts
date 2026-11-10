@@ -219,30 +219,6 @@ router.post('/join', async (req, res, next) => {
   }
 });
 
-// Obtener información de una sala
-router.get('/:roomCode', async (req, res, next) => {
-  try {
-    const { roomCode } = req.params;
-
-    const room = await prisma.gameRoom.findUnique({
-      where: { roomCode },
-      include: {
-        moves: {
-          orderBy: { moveNumber: 'asc' }
-        }
-      }
-    });
-
-    if (!room) {
-      return res.status(HTTP_STATUS.NOT_FOUND).json(errorResponse('Sala no encontrada'));
-    }
-
-    res.json(room);
-  } catch (error) {
-    res.status(HTTP_STATUS.INTERNAL_ERROR).json(errorResponse("Error interno del servidor"));
-  }
-});
-
 // Obtener lista de salas disponibles
 router.get('/available', async (req, res, next) => {
   try {
@@ -262,6 +238,30 @@ router.get('/available', async (req, res, next) => {
     });
 
     res.json(rooms);
+  } catch (error) {
+    res.status(HTTP_STATUS.INTERNAL_ERROR).json(errorResponse("Error interno del servidor"));
+  }
+});
+
+// Obtener información de una sala
+router.get('/:roomCode', async (req, res, next) => {
+  try {
+    const { roomCode } = req.params;
+
+    const room = await prisma.gameRoom.findUnique({
+      where: { roomCode },
+      include: {
+        moves: {
+          orderBy: { moveNumber: 'asc' }
+        }
+      }
+    });
+
+    if (!room) {
+      return res.status(HTTP_STATUS.NOT_FOUND).json(errorResponse('Sala no encontrada'));
+    }
+
+    res.json(room);
   } catch (error) {
     res.status(HTTP_STATUS.INTERNAL_ERROR).json(errorResponse("Error interno del servidor"));
   }

@@ -45,7 +45,7 @@ export async function register(req: Request, res: Response): Promise<void> {
     // Validar datos de entrada
     const validation = registerSchema.safeParse(req.body);
     if (!validation.success) {
-      res.status(HTTP_STATUS.BAD_REQUEST).json(errorResponse('Datos inválidos', validation.error.errors));
+      res.status(HTTP_STATUS.BAD_REQUEST).json(errorResponse('Datos inválidos', validation.error.issues));
       return;
     }
 
@@ -125,7 +125,7 @@ export async function login(req: Request, res: Response): Promise<void> {
     // Validar datos de entrada
     const validation = loginSchema.safeParse(req.body);
     if (!validation.success) {
-      res.status(HTTP_STATUS.BAD_REQUEST).json(errorResponse('Datos inválidos', validation.error.errors));
+      res.status(HTTP_STATUS.BAD_REQUEST).json(errorResponse('Datos inválidos', validation.error.issues));
       return;
     }
 
@@ -342,7 +342,7 @@ export async function updateProfile(req: Request, res: Response): Promise<void> 
     // Validar datos de entrada
     const validation = updateProfileSchema.safeParse(req.body);
     if (!validation.success) {
-      res.status(HTTP_STATUS.BAD_REQUEST).json(errorResponse('Datos inválidos', validation.error.errors));
+      res.status(HTTP_STATUS.BAD_REQUEST).json(errorResponse('Datos inválidos', validation.error.issues));
       return;
     }
 
