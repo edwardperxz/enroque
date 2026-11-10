@@ -1,0 +1,1078 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ENROQUE - Chess + Card Game Showcase</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@600;700;800;900&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --color-card-red: #E6262C;
+            --color-card-blue: #0376B7;
+            --color-card-yellow: #FED906;
+            --color-card-green: #04946A;
+            --color-card-wild: #845EV7;
+
+            --color-night: #1E1B33;
+            --color-night-panel: #30304A;
+            --color-night-raised: #34344E;
+            --color-night-border: #453F6E;
+            --color-outline: #1B1830;
+
+            --color-cream: #FCEDD6;
+            --color-cream-dark: #E7D5B4;
+            --color-white: #FFFFFF;
+
+            --color-text-on-dark: #FFFFFF;
+            --color-text-secondary: #B8B3D6;
+            --color-text-muted: #8B87AB;
+
+            --board-light: #FCEDD6;
+            --board-dark: #5B54A6;
+
+            --shadow-cartoon: 0 5px 0 #1B1830;
+            --shadow-cartoon-lg: 0 8px 0 #1B1830;
+            --shadow-float: 0 10px 24px rgba(27, 24, 48, 0.35);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Nunito', sans-serif;
+            background: var(--color-night);
+            color: var(--color-text-on-dark);
+            overflow-x: hidden;
+            line-height: 1.6;
+        }
+
+        h1, h2, h3, h4, h5, h6, .display-font {
+            font-family: 'Lilita One', cursive;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        body::before {
+            content: '';
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background:
+                radial-gradient(circle at 20% 15%, rgba(230, 38, 44, 0.14), transparent 40%),
+                radial-gradient(circle at 80% 20%, rgba(3, 118, 183, 0.16), transparent 40%),
+                radial-gradient(circle at 50% 90%, rgba(132, 94, 247, 0.10), transparent 40%);
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 0 40px;
+            position: relative;
+            z-index: 1;
+        }
+
+        /* HERO SECTION */
+        .hero {
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            padding: 80px 24px;
+            position: relative;
+        }
+
+        .hero-content {
+            max-width: 1000px;
+        }
+
+        .logo-container {
+            margin-bottom: 48px;
+            animation: float 3s ease-in-out infinite;
+        }
+
+        @keyframes float {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-20px); }
+        }
+
+        .logo-svg {
+            width: 240px;
+            height: 240px;
+            margin: 0 auto;
+        }
+
+        .wordmark {
+            font-size: 120px;
+            color: var(--color-card-yellow);
+            text-shadow:
+                5px 5px 0 var(--color-outline),
+                10px 10px 0 rgba(27, 24, 48, 0.3);
+            margin-bottom: 32px;
+            letter-spacing: 3px;
+            line-height: 1;
+        }
+
+        .tagline {
+            font-size: 42px;
+            color: var(--color-cream);
+            margin-bottom: 24px;
+            font-weight: 800;
+            text-shadow: 2px 2px 0 var(--color-outline);
+        }
+
+        .subtitle {
+            font-size: 24px;
+            color: var(--color-text-secondary);
+            margin-bottom: 64px;
+            max-width: 700px;
+            margin-left: auto;
+            margin-right: auto;
+        }
+
+        .cta-button {
+            display: inline-block;
+            padding: 24px 64px;
+            background: var(--color-card-red);
+            color: var(--color-white);
+            font-family: 'Lilita One', cursive;
+            font-size: 32px;
+            text-transform: uppercase;
+            text-decoration: none;
+            border: 5px solid var(--color-outline);
+            border-radius: 24px;
+            box-shadow: var(--shadow-cartoon-lg);
+            transition: all 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+            cursor: pointer;
+        }
+
+        .cta-button:hover {
+            transform: translateY(-6px);
+            box-shadow: 0 14px 0 var(--color-outline);
+        }
+
+        .cta-button:active {
+            transform: translateY(3px);
+            box-shadow: 0 4px 0 var(--color-outline);
+        }
+
+        .url-badge {
+            display: inline-block;
+            margin-top: 48px;
+            padding: 16px 48px;
+            background: var(--color-night-panel);
+            border: 4px solid var(--color-night-border);
+            border-radius: 999px;
+            font-size: 24px;
+            color: var(--color-card-yellow);
+            font-weight: 700;
+            box-shadow: var(--shadow-cartoon);
+        }
+
+        /* SECTION STYLES */
+        section {
+            padding: 160px 0;
+            position: relative;
+        }
+
+        .section-title {
+            font-size: 80px;
+            text-align: center;
+            margin-bottom: 24px;
+            color: var(--color-card-yellow);
+            text-shadow: 4px 4px 0 var(--color-outline);
+            line-height: 1.1;
+        }
+
+        .section-subtitle {
+            text-align: center;
+            font-size: 28px;
+            color: var(--color-text-secondary);
+            margin-bottom: 100px;
+            font-weight: 700;
+        }
+
+        /* GAMEPLAY SECTION */
+        .gameplay-demo {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 80px;
+            align-items: center;
+            margin-top: 100px;
+        }
+
+        .chess-board {
+            display: grid;
+            grid-template-columns: repeat(8, 70px);
+            grid-template-rows: repeat(8, 70px);
+            border: 8px solid var(--color-outline);
+            border-radius: 24px;
+            box-shadow: var(--shadow-cartoon-lg), var(--shadow-float);
+            overflow: hidden;
+            background: var(--color-night-panel);
+        }
+
+        .square {
+            width: 70px;
+            height: 70px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 42px;
+            position: relative;
+            transition: all 0.3s;
+        }
+
+        .square.light {
+            background: var(--board-light);
+        }
+
+        .square.dark {
+            background: var(--board-dark);
+        }
+
+        .square.selected {
+            background: var(--color-card-yellow) !important;
+            box-shadow: inset 0 0 30px rgba(254, 217, 6, 0.6);
+            animation: pulse-glow 2s ease-in-out infinite;
+        }
+
+        @keyframes pulse-glow {
+            0%, 100% { box-shadow: inset 0 0 30px rgba(254, 217, 6, 0.6); }
+            50% { box-shadow: inset 0 0 40px rgba(254, 217, 6, 0.9); }
+        }
+
+        .square.valid-move::after {
+            content: '';
+            width: 24px;
+            height: 24px;
+            background: var(--color-card-green);
+            border-radius: 50%;
+            position: absolute;
+            box-shadow: 0 0 15px rgba(4, 148, 106, 0.6);
+            animation: pulse-dot 1.5s ease-in-out infinite;
+        }
+
+        @keyframes pulse-dot {
+            0%, 100% { transform: scale(1); opacity: 1; }
+            50% { transform: scale(1.2); opacity: 0.7; }
+        }
+
+        .piece {
+            filter: drop-shadow(2px 3px 4px rgba(27, 24, 48, 0.4));
+            cursor: pointer;
+            transition: transform 0.2s;
+            z-index: 2;
+        }
+
+        .piece:hover {
+            transform: scale(1.15) translateY(-6px);
+        }
+
+        .piece.white {
+            color: var(--color-cream);
+            text-shadow: 0 0 3px var(--color-outline);
+        }
+
+        .piece.black {
+            color: var(--color-night-panel);
+            text-shadow: 0 0 3px var(--color-outline);
+        }
+
+        .gameplay-info {
+            background: var(--color-night-panel);
+            border: 5px solid var(--color-night-border);
+            border-radius: 24px;
+            padding: 48px;
+            box-shadow: var(--shadow-cartoon-lg);
+        }
+
+        .gameplay-info h3 {
+            font-size: 56px;
+            color: var(--color-card-yellow);
+            margin-bottom: 32px;
+            text-shadow: 3px 3px 0 var(--color-outline);
+        }
+
+        .gameplay-info p {
+            font-size: 20px;
+            color: var(--color-text-secondary);
+            margin-bottom: 24px;
+            line-height: 1.8;
+        }
+
+        .highlight-box {
+            background: var(--color-night-raised);
+            border: 3px solid var(--color-night-border);
+            border-radius: 16px;
+            padding: 24px;
+            margin: 24px 0;
+        }
+
+        .highlight-box h4 {
+            font-size: 24px;
+            color: var(--color-card-green);
+            margin-bottom: 12px;
+        }
+
+        /* CARDS SECTION */
+        .cards-showcase {
+            display: flex;
+            justify-content: center;
+            gap: 60px;
+            flex-wrap: wrap;
+            margin-top: 100px;
+        }
+
+        .card-demo {
+            text-align: center;
+            max-width: 280px;
+        }
+
+        .game-card {
+            width: 200px;
+            height: 296px;
+            margin: 0 auto 32px;
+            border-radius: 20px;
+            border: 8px solid var(--color-outline);
+            box-shadow: var(--shadow-cartoon-lg);
+            position: relative;
+            transition: all 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+            cursor: pointer;
+            overflow: hidden;
+        }
+
+        .game-card:hover {
+            transform: translateY(-20px) rotate(-6deg);
+            box-shadow: 0 28px 0 var(--color-outline);
+        }
+
+        .game-card.red { background: var(--color-card-red); }
+        .game-card.blue { background: var(--color-card-blue); }
+        .game-card.green { background: var(--color-card-green); }
+        .game-card.yellow { background: var(--color-card-yellow); }
+        .game-card.wild {
+            background: conic-gradient(
+                from 20deg,
+                var(--color-card-red) 0-25%,
+                var(--color-card-yellow) 0-50%,
+                var(--color-card-green) 0-75%,
+                var(--color-card-blue) 0
+            );
+        }
+
+        .card-face {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%) rotate(-14deg);
+            width: 140px;
+            height: 210px;
+            background: var(--color-white);
+            border-radius: 50% / 42%;
+            border: 5px solid var(--color-outline);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-family: 'Lilita One', cursive;
+            font-size: 96px;
+            color: var(--color-outline);
+            box-shadow: inset 0 0 20px rgba(27, 24, 48, 0.1);
+        }
+
+        .game-card.yellow .card-face {
+            color: var(--color-outline);
+        }
+
+        .card-symbol {
+            font-size: 64px;
+        }
+
+        .card-title {
+            font-size: 32px;
+            color: var(--color-card-yellow);
+            margin-bottom: 16px;
+            text-shadow: 2px 2px 0 var(--color-outline);
+        }
+
+        .card-description {
+            font-size: 18px;
+            color: var(--color-text-secondary);
+            line-height: 1.7;
+        }
+
+        /* MECHANICS SECTION */
+        .mechanics-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 48px;
+            margin-top: 100px;
+        }
+
+        .mechanic-card {
+            background: var(--color-night-panel);
+            border: 5px solid var(--color-night-border);
+            border-radius: 24px;
+            padding: 48px;
+            box-shadow: var(--shadow-cartoon-lg);
+            transition: all 0.3s;
+        }
+
+        .mechanic-card:hover {
+            transform: translateY(-10px);
+            border-color: var(--color-card-yellow);
+        }
+
+        .mechanic-icon {
+            font-size: 80px;
+            margin-bottom: 24px;
+            display: block;
+        }
+
+        .mechanic-title {
+            font-size: 36px;
+            color: var(--color-card-yellow);
+            margin-bottom: 20px;
+        }
+
+        .mechanic-description {
+            font-size: 20px;
+            color: var(--color-text-secondary);
+            line-height: 1.8;
+        }
+
+        /* FEATURES SECTION */
+        .features-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(350px, 1fr));
+            gap: 48px;
+            margin-top: 100px;
+        }
+
+        .feature-card {
+            background: var(--color-night-panel);
+            border: 5px solid var(--color-night-border);
+            border-radius: 24px;
+            padding: 48px;
+            box-shadow: var(--shadow-cartoon-lg);
+            transition: all 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+
+        .feature-card:hover {
+            transform: translateY(-12px);
+            border-color: var(--color-card-yellow);
+        }
+
+        .feature-icon {
+            font-size: 80px;
+            margin-bottom: 32px;
+            display: block;
+        }
+
+        .feature-title {
+            font-size: 36px;
+            color: var(--color-card-yellow);
+            margin-bottom: 20px;
+        }
+
+        .feature-description {
+            font-size: 20px;
+            color: var(--color-text-secondary);
+            line-height: 1.8;
+        }
+
+        /* AI SECTION */
+        .ai-showcase {
+            background: var(--color-night-panel);
+            border: 5px solid var(--color-night-border);
+            border-radius: 32px;
+            padding: 80px;
+            margin-top: 100px;
+            box-shadow: var(--shadow-cartoon-lg);
+        }
+
+        .ai-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 48px;
+            margin-top: 60px;
+        }
+
+        .ai-stat {
+            text-align: center;
+        }
+
+        .ai-number {
+            font-size: 72px;
+            color: var(--color-card-green);
+            font-family: 'Lilita One', cursive;
+            margin-bottom: 12px;
+        }
+
+        .ai-label {
+            font-size: 20px;
+            color: var(--color-text-secondary);
+            font-weight: 700;
+        }
+
+        /* TECH STACK SECTION */
+        .tech-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 40px;
+            margin-top: 100px;
+        }
+
+        .tech-item {
+            background: var(--color-night-raised);
+            border: 4px solid var(--color-night-border);
+            border-radius: 20px;
+            padding: 40px;
+            text-align: center;
+            box-shadow: var(--shadow-cartoon);
+            transition: all 0.3s;
+        }
+
+        .tech-item:hover {
+            transform: scale(1.08);
+            border-color: var(--color-card-blue);
+        }
+
+        .tech-icon {
+            font-size: 64px;
+            margin-bottom: 20px;
+        }
+
+        .tech-name {
+            font-size: 24px;
+            color: var(--color-cream);
+            font-weight: 700;
+        }
+
+        /* CTA SECTION */
+        .cta-section {
+            text-align: center;
+            padding: 200px 24px;
+            background: linear-gradient(135deg, var(--color-night-panel) 0%, var(--color-night) 100%);
+            border-top: 5px solid var(--color-night-border);
+            border-bottom: 5px solid var(--color-night-border);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .cta-section::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background:
+                radial-gradient(circle at 30% 40%, rgba(230, 38, 44, 0.2), transparent 50%),
+                radial-gradient(circle at 70% 60%, rgba(3, 118, 183, 0.2), transparent 50%);
+            pointer-events: none;
+        }
+
+        .cta-title {
+            font-size: 96px;
+            color: var(--color-card-yellow);
+            margin-bottom: 32px;
+            text-shadow: 5px 5px 0 var(--color-outline);
+            position: relative;
+        }
+
+        .cta-text {
+            font-size: 36px;
+            color: var(--color-cream);
+            margin-bottom: 64px;
+            font-weight: 700;
+            position: relative;
+        }
+
+        .url-highlight {
+            display: inline-block;
+            padding: 32px 80px;
+            background: var(--color-card-yellow);
+            color: var(--color-outline);
+            font-family: 'Lilita One', cursive;
+            font-size: 64px;
+            border: 8px solid var(--color-outline);
+            border-radius: 32px;
+            box-shadow: var(--shadow-cartoon-lg);
+            margin-bottom: 40px;
+            position: relative;
+            animation: bounce 2s ease-in-out infinite;
+        }
+
+        @keyframes bounce {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-10px); }
+        }
+
+        .coming-soon {
+            display: block;
+            margin-top: 32px;
+            font-size: 32px;
+            color: var(--color-card-red);
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 3px;
+            position: relative;
+        }
+
+        /* FOOTER */
+        footer {
+            background: var(--color-night-panel);
+            border-top: 5px solid var(--color-night-border);
+            padding: 60px 24px;
+            text-align: center;
+        }
+
+        .footer-text {
+            font-size: 18px;
+            color: var(--color-text-muted);
+            margin-bottom: 20px;
+        }
+
+        .footer-links {
+            display: flex;
+            justify-content: center;
+            gap: 40px;
+            flex-wrap: wrap;
+            margin-bottom: 32px;
+        }
+
+        .footer-link {
+            color: var(--color-card-blue);
+            text-decoration: none;
+            font-weight: 700;
+            font-size: 18px;
+            transition: color 0.3s;
+        }
+
+        .footer-link:hover {
+            color: var(--color-card-yellow);
+        }
+
+        /* RESPONSIVE */
+        @media (max-width: 1024px) {
+            .wordmark { font-size: 80px; }
+            .tagline { font-size: 32px; }
+            .section-title { font-size: 56px; }
+            .gameplay-demo {
+                grid-template-columns: 1fr;
+            }
+            .mechanics-grid {
+                grid-template-columns: 1fr;
+            }
+            .ai-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        @media (max-width: 768px) {
+            .wordmark { font-size: 56px; }
+            .tagline { font-size: 24px; }
+            .section-title { font-size: 48px; }
+            .chess-board {
+                grid-template-columns: repeat(8, 50px);
+                grid-template-rows: repeat(8, 50px);
+            }
+            .square {
+                width: 50px;
+                height: 50px;
+                font-size: 32px;
+            }
+            .game-card {
+                width: 160px;
+                height: 237px;
+            }
+            .cards-showcase {
+                gap: 40px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- HERO SECTION -->
+    <section class="hero">
+        <div class="hero-content">
+            <div class="logo-container">
+                <div class="logo-svg">
+                    <svg viewBox="0 0 200 200" fill="none" xmlns="http://www.w3.org/2000/svg">
+                        <circle cx="100" cy="100" r="90" fill="#FCEDD6" stroke="#1B1830" stroke-width="8"/>
+                        <text x="100" y="130" font-size="100" text-anchor="middle" fill="#E6262C" font-family="Lilita One">♞</text>
+                    </svg>
+                </div>
+            </div>
+            <h1 class="wordmark">ENROQUE</h1>
+            <p class="tagline">Ajedrez + Cartas = Caos Divertido</p>
+            <p class="subtitle">Un juego web multijugador donde las cartas deciden tus movimientos de ajedrez. Estrategia, impredecibilidad y momentos épicos.</p>
+            <a href="#" class="cta-button">¡Jugar Ahora!</a>
+            <div class="url-badge">🌐 enroque.lat</div>
+        </div>
+    </section>
+
+    <!-- GAMEPLAY SECTION -->
+    <section>
+        <div class="container">
+            <h2 class="section-title">El Tablero</h2>
+            <p class="section-subtitle">Ajedrez clásico con un giro impredecible</p>
+
+            <div class="gameplay-demo">
+                <div class="chess-board">
+                    <!-- Row 1 (Black pieces) -->
+                    <div class="square dark"><span class="piece black">♜</span></div>
+                    <div class="square light"><span class="piece black">♞</span></div>
+                    <div class="square dark"><span class="piece black">♝</span></div>
+                    <div class="square light"><span class="piece black">♛</span></div>
+                    <div class="square dark"><span class="piece black">♚</span></div>
+                    <div class="square light"><span class="piece black">♝</span></div>
+                    <div class="square dark"><span class="piece black">♞</span></div>
+                    <div class="square light"><span class="piece black">♜</span></div>
+
+                    <!-- Row 2 (Black pawns) -->
+                    <div class="square light"><span class="piece black">♟</span></div>
+                    <div class="square dark"><span class="piece black">♟</span></div>
+                    <div class="square light"><span class="piece black">♟</span></div>
+                    <div class="square dark"><span class="piece black">♟</span></div>
+                    <div class="square light"><span class="piece black">♟</span></div>
+                    <div class="square dark"><span class="piece black">♟</span></div>
+                    <div class="square light"><span class="piece black">♟</span></div>
+                    <div class="square dark"><span class="piece black">♟</span></div>
+
+                    <!-- Rows 3-6 (Empty with indicators) -->
+                    <div class="square dark"></div>
+                    <div class="square light"></div>
+                    <div class="square dark"></div>
+                    <div class="square light selected"></div>
+                    <div class="square dark valid-move"></div>
+                    <div class="square light"></div>
+                    <div class="square dark"></div>
+                    <div class="square light"></div>
+
+                    <div class="square light"></div>
+                    <div class="square dark"></div>
+                    <div class="square light"></div>
+                    <div class="square dark"></div>
+                    <div class="square light"></div>
+                    <div class="square dark"></div>
+                    <div class="square light"></div>
+                    <div class="square dark"></div>
+
+                    <div class="square dark"></div>
+                    <div class="square light"></div>
+                    <div class="square dark valid-move"></div>
+                    <div class="square light"></div>
+                    <div class="square dark"></div>
+                    <div class="square light"></div>
+                    <div class="square dark"></div>
+                    <div class="square light"></div>
+
+                    <div class="square light"></div>
+                    <div class="square dark"></div>
+                    <div class="square light"></div>
+                    <div class="square dark"></div>
+                    <div class="square light"></div>
+                    <div class="square dark"></div>
+                    <div class="square light"></div>
+                    <div class="square dark"></div>
+
+                    <!-- Row 7 (White pawns) -->
+                    <div class="square dark"><span class="piece white">♙</span></div>
+                    <div class="square light"><span class="piece white">♙</span></div>
+                    <div class="square dark"><span class="piece white">♙</span></div>
+                    <div class="square light"><span class="piece white">♙</span></div>
+                    <div class="square dark"><span class="piece white">♙</span></div>
+                    <div class="square light"><span class="piece white">♙</span></div>
+                    <div class="square dark"><span class="piece white">♙</span></div>
+                    <div class="square light"><span class="piece white">♙</span></div>
+
+                    <!-- Row 8 (White pieces) -->
+                    <div class="square light"><span class="piece white">♖</span></div>
+                    <div class="square dark"><span class="piece white">♘</span></div>
+                    <div class="square light"><span class="piece white">♗</span></div>
+                    <div class="square dark"><span class="piece white">♕</span></div>
+                    <div class="square light"><span class="piece white">♔</span></div>
+                    <div class="square dark"><span class="piece white">♗</span></div>
+                    <div class="square light"><span class="piece white">♘</span></div>
+                    <div class="square dark"><span class="piece white">♖</span></div>
+                </div>
+
+                <div class="gameplay-info">
+                    <h3>Tablero de Ajedrez</h3>
+                    <p>Las piezas se mueven como en el ajedrez clásico, pero cada turno robas una carta que determina cuántos movimientos tienes.</p>
+
+                    <div class="highlight-box">
+                        <h4>🟡 Casilla Seleccionada</h4>
+                        <p style="margin: 0;">La pieza que vas a mover este turno</p>
+                    </div>
+
+                    <div class="highlight-box">
+                        <h4>🟢 Punto Verde</h4>
+                        <p style="margin: 0;">Movimiento válido para tu pieza</p>
+                    </div>
+
+                    <div class="highlight-box">
+                        <h4>🔴 Anillo Rojo</h4>
+                        <p style="margin: 0;">Captura posible de pieza enemiga</p>
+                    </div>
+
+                    <p style="margin-top: 32px;"><strong style="color: var(--color-card-yellow);">Regla especial:</strong> El rey puede moverse a través de jaque. ¡Ganas capturando el rey enemigo, no con jaque mate!</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- CARDS SECTION -->
+    <section>
+        <div class="container">
+            <h2 class="section-title">Las Cartas</h2>
+            <p class="section-subtitle">Cada carta cambia las reglas del juego</p>
+
+            <div class="cards-showcase">
+                <div class="card-demo">
+                    <div class="game-card red">
+                        <div class="card-face">5</div>
+                    </div>
+                    <h3 class="card-title">Cartas de Número</h3>
+                    <p class="card-description">Obtienes X movimientos de ajedrez. Mueve una pieza X veces o distribuye entre varias piezas. ¡5 movimientos seguidos = caos total!</p>
+                </div>
+
+                <div class="card-demo">
+                    <div class="game-card blue">
+                        <div class="card-face">
+                            <span class="card-symbol">🔄</span>
+                        </div>
+                    </div>
+                    <h3 class="card-title">Reverse</h3>
+                    <p class="card-description">El tablero gira 180°. Intercambias piezas con tu oponente. ¡Ahora juegas con SUS piezas!</p>
+                </div>
+
+                <div class="card-demo">
+                    <div class="game-card green">
+                        <div class="card-face">
+                            <span class="card-symbol">⏭️</span>
+                        </div>
+                    </div>
+                    <h3 class="card-title">Skip</h3>
+                    <p class="card-description">Tu oponente pierde su próximo turno. ¡Momento perfecto para contraatacar o escapar!</p>
+                </div>
+
+                <div class="card-demo">
+                    <div class="game-card wild">
+                        <div class="card-face">
+                            <span class="card-symbol">⭐</span>
+                        </div>
+                    </div>
+                    <h3 class="card-title">Wild</h3>
+                    <p class="card-description">Elige: salva tu rey del peligro o restaura una pieza capturada al tablero. ¡Mecánica de comeback épico!</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- MECHANICS SECTION -->
+    <section>
+        <div class="container">
+            <h2 class="section-title">Mecánicas Únicas</h2>
+            <p class="section-subtitle">Lo que hace especial a ENROQUE</p>
+
+            <div class="mechanics-grid">
+                <div class="mechanic-card">
+                    <span class="mechanic-icon">🎴</span>
+                    <h3 class="mechanic-title">Turnos Variables</h3>
+                    <p class="mechanic-description">No siempre tienes el mismo número de movimientos. Una carta puede darte 1 movimiento o hasta 8. ¡Adáptate o pierde!</p>
+                </div>
+
+                <div class="mechanic-card">
+                    <span class="mechanic-icon">🔄</span>
+                    <h3 class="mechanic-title">Reverse Card</h3>
+                    <p class="mechanic-description">¿Vas ganando con blancas? ¡Reverse! Ahora controlas las piezas negras. Cambia tu perspectiva completamente.</p>
+                </div>
+
+                <div class="mechanic-card">
+                    <span class="mechanic-icon">⏭️</span>
+                    <h3 class="mechanic-title">Skip Card</h3>
+                    <p class="mechanic-description">Salta el turno de tu oponente. Perfecto para cuando estás en ventaja o necesitas respirar.</p>
+                </div>
+
+                <div class="mechanic-card">
+                    <span class="mechanic-icon">⭐</span>
+                    <h3 class="mechanic-title">Wild Card</h3>
+                    <p class="mechanic-description">¿Tu rey en peligro? ¡Salva! ¿Perdiste tu reina? ¡Restaura! La carta más poderosa del juego.</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- FEATURES SECTION -->
+    <section>
+        <div class="container">
+            <h2 class="section-title">Características</h2>
+            <p class="section-subtitle">Todo lo que necesitas para jugar</p>
+
+            <div class="features-grid">
+                <div class="feature-card">
+                    <span class="feature-icon">👥</span>
+                    <h3 class="feature-title">Multijugador en Tiempo Real</h3>
+                    <p class="feature-description">Juega con amigos o desconocidos en partidas en vivo. Sin descargas, directo en tu navegador. Latencia ultra-baja con WebSockets.</p>
+                </div>
+
+                <div class="feature-card">
+                    <span class="feature-icon">🏆</span>
+                    <h3 class="feature-title">Sistema ELO</h3>
+                    <p class="feature-description">Sube en el ranking global. Compite por el primer puesto y demuestra tu estrategia. Cada victoria cuenta.</p>
+                </div>
+
+                <div class="feature-card">
+                    <span class="feature-icon">🤖</span>
+                    <h3 class="feature-title">IA Neural Avanzada</h3>
+                    <p class="feature-description">Red neuronal entrenada desde cero con self-play y MCTS. Dificultad adaptable con sistema de piedad para todos los niveles.</p>
+                </div>
+
+                <div class="feature-card">
+                    <span class="feature-icon">🔒</span>
+                    <h3 class="feature-title">Salas Privadas</h3>
+                    <p class="feature-description">Crea salas con código para jugar solo con tus amigos. Perfecto para torneos caseros y prácticas.</p>
+                </div>
+
+                <div class="feature-card">
+                    <span class="feature-icon">📊</span>
+                    <h3 class="feature-title">Estadísticas Completas</h3>
+                    <p class="feature-description">Historial completo de partidas. Analiza tu progreso, revisa tus movimientos y mejora tu estrategia.</p>
+                </div>
+
+                <div class="feature-card">
+                    <span class="feature-icon">🌍</span>
+                    <h3 class="feature-title">Multilenguaje</h3>
+                    <p class="feature-description">Disponible en Español e Inglés. Interfaz completamente localizada. Más idiomas próximamente.</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- AI SECTION -->
+    <section>
+        <div class="container">
+            <h2 class="section-title">IA Neural</h2>
+            <p class="section-subtitle">Inteligencia artificial entrenada desde cero</p>
+
+            <div class="ai-showcase">
+                <h3 style="font-size: 48px; color: var(--color-card-green); text-align: center; margin-bottom: 24px;">Red Neuronal Personalizada</h3>
+                <p style="font-size: 22px; color: var(--color-text-secondary); text-align: center; max-width: 800px; margin: 0 auto 60px;">
+                    Implementada en TypeScript puro sin librerías externas. Entrenada mediante self-play con Monte Carlo Tree Search (MCTS). Sistema de piedad configurable para ajustar la dificultad.
+                </p>
+
+                <div class="ai-grid">
+                    <div class="ai-stat">
+                        <div class="ai-number">800</div>
+                        <div class="ai-label">Neuronas de Entrada</div>
+                    </div>
+
+                    <div class="ai-stat">
+                        <div class="ai-number">3</div>
+                        <div class="ai-label">Capas Ocultas</div>
+                    </div>
+
+                    <div class="ai-stat">
+                        <div class="ai-number">4K</div>
+                        <div class="ai-label">Neuronas de Salida</div>
+                    </div>
+                </div>
+
+                <div style="margin-top: 60px; text-align: center;">
+                    <p style="font-size: 20px; color: var(--color-text-secondary);">
+                        <strong style="color: var(--color-card-yellow);">Arquitectura:</strong> [256, 128, 64] neurons per layer<br>
+                        <strong style="color: var(--color-card-yellow);">Entrenamiento:</strong> Self-play + MCTS<br>
+                        <strong style="color: var(--color-card-yellow);">Característica:</strong> Mercy system (dificultad adaptable)
+                    </p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- TECH STACK SECTION -->
+    <section>
+        <div class="container">
+            <h2 class="section-title">Tecnología</h2>
+            <p class="section-subtitle">Construido con las mejores herramientas</p>
+
+            <div class="tech-grid">
+                <div class="tech-item">
+                    <div class="tech-icon">⚛️</div>
+                    <div class="tech-name">React 18</div>
+                </div>
+
+                <div class="tech-item">
+                    <div class="tech-icon">📘</div>
+                    <div class="tech-name">TypeScript</div>
+                </div>
+
+                <div class="tech-item">
+                    <div class="tech-icon">⚡</div>
+                    <div class="tech-name">Vite</div>
+                </div>
+
+                <div class="tech-item">
+                    <div class="tech-icon">🔌</div>
+                    <div class="tech-name">Socket.IO</div>
+                </div>
+
+                <div class="tech-item">
+                    <div class="tech-icon">🟢</div>
+                    <div class="tech-name">Node.js</div>
+                </div>
+
+                <div class="tech-item">
+                    <div class="tech-icon">🗄️</div>
+                    <div class="tech-name">PostgreSQL</div>
+                </div>
+
+                <div class="tech-item">
+                    <div class="tech-icon">🧠</div>
+                    <div class="tech-name">Neural Network</div>
+                </div>
+
+                <div class="tech-item">
+                    <div class="tech-icon">🎯</div>
+                    <div class="tech-name">MCTS AI</div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- CTA SECTION -->
+    <section class="cta-section">
+        <div class="container">
+            <h2 class="cta-title">¡Listo para Jugar?</h2>
+            <p class="cta-text">Únete a la revolución del ajedrez</p>
+            <div class="url-highlight">enroque.lat</div>
+            <span class="coming-soon">Próximamente</span>
+        </div>
+    </section>
+
+    <!-- FOOTER -->
+    <footer>
+        <div class="container">
+            <p class="footer-text">ENROQUE - Ajedrez + Cartas = Caos Divertido</p>
+            <div class="footer-links">
+                <a href="#" class="footer-link">Jugar</a>
+                <a href="#" class="footer-link">Reglas</a>
+                <a href="#" class="footer-link">Rankings</a>
+                <a href="#" class="footer-link">Contacto</a>
+            </div>
+            <p class="footer-text">© 2026 ENROQUE. Todos los derechos reservados.</p>
+        </div>
+    </footer>
+</body>
+</html>

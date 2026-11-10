@@ -76,18 +76,15 @@ const CardCorner: React.FC<{ cardType: string; value?: string | number }> = ({ c
   }
 };
 
-/** Renderiza una carta fiel al brandbook: color plano, óvalo blanco, esquinas. */
+/** Renderiza una carta fiel al brandbook: color plano, óvalo blanco. */
 const GameCardVisual: React.FC<{ card: GameCard; isDrawing: boolean }> = ({ card, isDrawing }) => {
   const isSpecial = card.type !== 'number';
   const isWild = card.type === 'wild';
   const face = getCardFace(card);
-  const corner = <CardCorner cardType={card.type} value={card.type === 'number' ? card.value : undefined} />;
 
   return (
     <div className={`ucv ${isWild ? 'wild' : card.color} ${isSpecial ? 'ucv-special' : ''} ${isDrawing ? 'ucv-drawing' : ''}`}>
-      <span className="ucv-corner ucv-corner-tl">{corner}</span>
       {face}
-      <span className="ucv-corner ucv-corner-br">{corner}</span>
     </div>
   );
 };
