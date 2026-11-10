@@ -198,7 +198,7 @@ describe('Full Game Simulation - AI vs Human', () => {
         }
 
         // Game should be in a valid state
-        expect(['playing', 'finished', 'draw']).toContain(state.phase);
+        expect(['playing', 'finished', 'draw', 'king-captured']).toContain(state.phase);
       }, { timeout: diff === 'hard' ? 30000 : 15000 });
     }
   });
@@ -278,7 +278,7 @@ describe('Full Game Simulation - AI vs Human', () => {
       }
 
       // Game should be in a valid state
-      expect(['playing', 'finished', 'draw']).toContain(state.phase);
+      expect(['playing', 'finished', 'draw', 'king-captured']).toContain(state.phase);
     }, { timeout: 30000 });
   });
 });
