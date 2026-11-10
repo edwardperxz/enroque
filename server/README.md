@@ -77,7 +77,7 @@ bash scripts/migrate-prod.sh
 ### Variables de entorno
 
 ```env
-DATABASE_URL="postgresql://postgres:postgres@localhost:5432/chessuno?schema=public"
+DATABASE_URL="postgresql://postgres:postgres@localhost:5432/enroque?schema=public"
 ```
 
 Ver `.env.example` para todas las variables.

@@ -8,7 +8,7 @@ set -e
 
 BACKUP_DIR="./backups"
 TIMESTAMP=$(date +%Y%m%d_%H%M%S)
-BACKUP_FILE="$BACKUP_DIR/chessuno_backup_$TIMESTAMP.sql"
+BACKUP_FILE="$BACKUP_DIR/enroque_backup_$TIMESTAMP.sql"
 
 # Crear directorio de backups si no existe
 mkdir -p "$BACKUP_DIR"

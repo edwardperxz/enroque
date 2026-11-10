@@ -186,11 +186,12 @@ export class NeuralAIPlayer {
         value = -30;
         break;
 
-      case 'draw-two':
+      case 'draw-two': {
         // +2 restaura piezas pero pierde turno
         const capturedCount = gameState.captureTracker.getCapturedPieces(gameState.currentPlayer).length;
         value = capturedCount >= 2 ? 60 : 20;
         break;
+      }
 
       case 'number':
         // Más movimientos = más valor

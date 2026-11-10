@@ -9,6 +9,21 @@ export default defineConfig(({ mode }) => {
 
   return {
     plugins: [react()],
+    // En producción se eliminan los console.log/debug de depuración (se conservan warn/error).
+    esbuild: mode === 'production' ? { pure: ['console.log', 'console.debug'] } : undefined,
+    build: {
+      sourcemap: false,
+      rollupOptions: {
+        output: {
+          manualChunks: {
+            react: ['react', 'react-dom', 'react-router-dom'],
+            i18n: ['i18next', 'react-i18next'],
+            network: ['axios', 'socket.io-client'],
+            icons: ['@phosphor-icons/react'],
+          },
+        },
+      },
+    },
     server: {
       port: serverPort,
       strictPort: true,

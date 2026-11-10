@@ -117,7 +117,7 @@ export class CaptureTracker {
         return [{ file: 'd', rank: rank as Rank }];
       case 'king':
         return [{ file: 'e', rank: rank as Rank }];
-      case 'pawn':
+      case 'pawn': {
         const positions: Position[] = [];
         for (let file = 1; file <= 8; file++) {
           positions.push({
@@ -126,6 +126,7 @@ export class CaptureTracker {
           });
         }
         return positions;
+      }
       default:
         return [];
     }

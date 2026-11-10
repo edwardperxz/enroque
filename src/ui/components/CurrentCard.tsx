@@ -58,24 +58,6 @@ const getCardLabel = (card: GameCard | null, t: (key: string) => string): string
   }
 };
 
-/** Corner symbol renderer */
-const CardCorner: React.FC<{ cardType: string; value?: string | number }> = ({ cardType, value }) => {
-  switch (cardType) {
-    case 'number':
-      return <span>{value}</span>;
-    case 'skip':
-      return <span>⊘</span>;
-    case 'reverse':
-      return <span>⟲</span>;
-    case 'draw-two':
-      return <span>+2</span>;
-    case 'wild':
-      return <span>★</span>;
-    default:
-      return <span>{value ?? ''}</span>;
-  }
-};
-
 /** Renderiza una carta fiel al brandbook: color plano, óvalo blanco. */
 const GameCardVisual: React.FC<{ card: GameCard; isDrawing: boolean }> = ({ card, isDrawing }) => {
   const isSpecial = card.type !== 'number';

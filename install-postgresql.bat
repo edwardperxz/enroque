@@ -13,7 +13,7 @@ echo    - Puerto: 5432
 echo    - Password: postgres
 echo.
 echo 3. Abre pgAdmin o SQL Shell y ejecuta:
-echo    CREATE DATABASE chessuno;
+echo    CREATE DATABASE enroque;
 echo.
 echo 4. Luego en esta terminal:
 echo    cd server

@@ -1,276 +1,91 @@
-# ENROQUE 🎮♟️
+# ENROQUE ♟️🃏
 
-Un portal web multi-usuario que combina ajedrez con un sistema de cartas numéricas y mecánicas únicas y emocionantes. Juega contra amigos o rivales de todo el mundo en tiempo real.
+Ajedrez con un mazo de cartas. Cada turno robas una carta y ella decide cuántos movimientos haces, si cambias de bando, si pierdes el turno o si recuperas piezas. Juega en tiempo real contra amigos, contra rivales por emparejamiento ELO o contra la IA.
 
-## 🚀 Características
+## Cómo se juega
 
-### Portal Multi-Usuario
-- ✅ **Sistema de autenticación** completo (registro/login)
-- ✅ **Perfiles de usuario** con estadísticas (ELO, victorias, derrotas)
-- ✅ **Lobby de partidas** para crear y unirse a juegos
-- ✅ **Multiplayer en tiempo real** con WebSockets
-- ✅ **Rankings globales** con sistema ELO
-- ✅ **Historial de partidas** para analizar tu progreso
+- **Cartas numéricas (1–5):** tantos movimientos de ajedrez como indique el número.
+- **Reverse:** los jugadores intercambian de bando. Sigues tú, pero mandas sobre el otro ejército (con su escudo y sus piezas comidas) y juegas 1 movimiento.
+- **Skip:** pierdes tu turno sin mover.
+- **+2:** recuperas tus 2 últimas piezas comidas y pierdes el turno.
+- **Wild:** se guarda como escudo del rey. Si te comen el rey, gastas el Wild para revivirlo y eliminar al atacante. Cada jugador empieza con uno guardado y solo hay 2 en el mazo.
 
-### Mecánicas del Juego
+El resto es ajedrez normal: el jaque importa (no puedes dejar a tu rey en jaque), y existen jaque mate, ahogado, enroque, captura al paso y coronación. Se gana por jaque mate o capturando el rey de un rival sin escudo. Si se agotan el mazo y el descarte, la partida termina en tablas.
 
-1. **Cartas numéricas (1-8)**: El número indica cuántos movimientos de ajedrez puedes hacer en ese turno
-2. **Reverse**: Voltea el tablero completo y cambias de color (tus piezas ahora son las del oponente y viceversa)
-3. **Skip/Bloqueo**: El oponente pierde su siguiente turno
-4. **Wild**: Se guarda como comodín especial para rescate de rey o restauración de piezas
+## Funcionalidades
 
-### Flujo de Turno
+- Cuentas con sesión persistente (access token + refresh token en cookie httpOnly).
+- Partidas privadas por código, emparejamiento por rating y modo espectador.
+- IA con 4 niveles (fácil, medio, difícil, experto).
+- Rankings ELO, historial, análisis post-partida, logros, amigos, notificaciones y torneos.
+- Chat en partida, efectos de sonido, interfaz en español e inglés y diseño responsive.
 
-1. Robar una carta al inicio del turno
-2. Ejecutar efecto de la carta (movimientos, voltear tablero, bloquear oponente, etc.)
-3. Mover piezas de ajedrez (si tienes movimientos disponibles)
-4. Pasar turno al oponente
+## Stack
 
-### Reglas de Ajedrez
+| Capa | Tecnologías |
+| --- | --- |
+| Frontend | React 18, TypeScript, Vite 5, React Router 7, i18next, Socket.IO client, Phosphor Icons |
+| Backend | Node.js (≥ 20.6), Express 4, Socket.IO 4, Prisma 5, PostgreSQL, Zod, JWT, bcrypt, Helmet |
+| Tests | Vitest (motor de juego e IA) y scripts de humo (`scripts/smoke-*.{ts,mjs}`) |
 
-- Tablero estándar con piezas estándar
-- Todas las piezas mantienen sus movimientos normales
-- El rey puede moverse a través de jaque (excepción especial)
-- Capturar el rey = victoria
+## Puesta en marcha local
 
-## 🛠️ Instalación
-
-### Requisitos Previos
-- Node.js 18+
-- npm o yarn
-
-### Instalación del Frontend
+Requisitos: Node.js 20.6 o superior y PostgreSQL 16 (o Docker).
 
 ```bash
-# Instalar dependencias del frontend
-npm install
+# 1. Base de datos (opcional si ya tienes PostgreSQL)
+docker compose up -d postgres
 
-# Iniciar servidor de desarrollo
-npm run dev
-```
-
-El frontend correrá en `http://localhost:5173`
-
-### Instalación del Backend
-
-```bash
-# Ir al directorio del servidor
+# 2. Backend
 cd server
-
-# Instalar dependencias
+cp .env.example .env          # ajusta DATABASE_URL y genera JWT_SECRET (openssl rand -hex 32)
 npm install
+npx prisma migrate deploy
+npm run dev                    # http://localhost:3000
 
-# Generar cliente de Prisma
-npx prisma generate
-
-# Ejecutar migraciones de base de datos
-npx prisma migrate dev
-
-# Iniciar servidor de desarrollo
-npm run dev
+# 3. Frontend (en otra terminal, desde la raíz)
+cp .env.example .env
+npm install
+npm run dev                    # http://localhost:5173 (proxy de /api y /socket.io al backend)
 ```
 
-El backend correrá en `http://localhost:3000`
-
-### Variables de Entorno
-
-**Frontend** (`.env`):
-```env
-VITE_API_URL=http://localhost:3000/api
-```
-
-**Backend** (`server/.env`):
-```env
-PORT=3000
-CLIENT_URL=http://localhost:5173
-DATABASE_URL="file:./dev.db"
-JWT_SECRET="your-secret-key-change-in-production"
-```
-
-## 📁 Estructura del Proyecto
-
-```
-enroque/
-├── src/                          # Frontend (React)
-│   ├── core/                     # Lógica del juego (agnóstica de UI)
-│   │   ├── board.ts              # Tablero de ajedrez
-│   │   ├── piece.ts              # Piezas y tipos
-│   │   ├── position.ts           # Coordenadas
-│   │   └── game-state.ts         # Estado global
-│   ├── chess/                    # Validación de ajedrez
-│   │   └── move-validator.ts
-│   ├── cards/                    # Sistema de cartas
-│   │   ├── card.ts               # Tipos de cartas
-│   │   ├── deck.ts               # Gestión del mazo
-│   │   └── hand.ts               # Mano del jugador
-│   ├── game/                     # Gestión de turnos y reglas
-│   │   ├── turn-manager.ts
-│   │   ├── board-flipper.ts
-│   │   └── capture-tracker.ts
-│   ├── ui/                       # Componentes React
-│   │   ├── components/           # Componentes del juego
-│   │   │   ├── Board.tsx
-│   │   │   ├── CurrentCard.tsx
-│   │   │   ├── GameInfo.tsx
-│   │   │   └── SavedWild.tsx
-│   │   └── pages/                # Páginas del portal
-│   │       ├── HomePage.tsx
-│   │       ├── LoginPage.tsx
-│   │       ├── RegisterPage.tsx
-│   │       └── LobbyPage.tsx
-│   ├── store/                    # Estado global (Zustand)
-│   │   └── authStore.ts
-│   ├── services/                 # Servicios API
-│   │   ├── api.ts
-│   │   └── authService.ts
-│   ├── types/                    # Tipos TypeScript
-│   │   ├── user.ts
-│   │   └── game.ts
-│   ├── router.tsx                # Configuración de rutas
-│   ├── main.tsx
-│   └── index.css                 # Estilos con paleta de colores
-│
-├── server/                       # Backend (Node.js + Express)
-│   ├── src/
-│   │   ├── index.ts              # Entry point + Socket.IO
-│   │   ├── routes/               # Rutas API
-│   │   │   ├── auth.routes.ts
-│   │   │   ├── user.routes.ts
-│   │   │   ├── game.routes.ts
-│   │   │   └── lobby.routes.ts
-│   │   ├── middleware/           # Middleware Express
-│   │   │   └── auth.middleware.ts
-│   │   └── prisma/
-│   │       └── schema.prisma     # Esquema de base de datos
-│   ├── prisma/
-│   │   └── schema.prisma
-│   ├── .env
-│   └── package.json
-│
-├── .env                          # Variables de entorno del frontend
-├── package.json
-└── README.md
-```
-
-## 🎨 Paleta de Colores
-
-El proyecto usa una paleta de colores profesional y memorable:
-
-- **Primario**: #2C3E50 (azul petróleo)
-- **Secundario**: #3498DB (azul brillante)
-- **Acento**: #F39C12 (mostaza/dorado)
-- **Fondo**: #FFFFFF (blanco)
-- **Texto**: #2C3E50 (azul oscuro)
-- **Éxito**: #27AE60 (verde)
-- **Error**: #E74C3C (rojo)
-- **Advertencia**: #D35400 (naranja)
-
-## 🔌 API Endpoints
-
-### Autenticación
-- `POST /api/auth/register` - Registro de usuario
-- `POST /api/auth/login` - Login
-- `POST /api/auth/logout` - Logout
-
-### Usuarios
-- `GET /api/users/me` - Perfil actual
-- `GET /api/users/:id` - Perfil público
-- `PUT /api/users/me` - Actualizar perfil
-- `GET /api/users/rankings/top` - Top jugadores por ELO
-
-### Partidas
-- `POST /api/games` - Crear partida
-- `POST /api/games/:id/join` - Unirse a partida
-- `GET /api/games/:id` - Estado de partida
-- `POST /api/games/:id/move` - Registrar movimiento
-- `POST /api/games/:id/resign` - Rendirse
-
-### Lobby
-- `GET /api/lobby/games` - Partidas disponibles
-- `GET /api/lobby/stats` - Estadísticas generales
-
-## 📡 WebSocket Events
-
-- `game:join` - Unirse a sala de partida
-- `game:leave` - Salir de sala de partida
-- `game:move` - Mover pieza
-- `game:play-card` - Jugar carta del juego
-- `game:state` - Sincronizar estado
-- `game:chat` - Mensaje de chat
-
-## 🧪 Desarrollo
+## Scripts y verificación
 
 ```bash
-# Frontend
-npm run dev              # http://localhost:5173
+# Frontend (raíz)
+npm run build        # typecheck + build de producción
+npm run lint
+npx vitest run       # tests del motor y de la IA
 
-# Backend
-cd server && npm run dev # http://localhost:3000
+# Backend (server/)
+npm run build
+npm run lint
 
-# Base de datos (Prisma Studio)
-cd server && npx prisma studio  # http://localhost:5555
+# Pruebas de humo (con el backend levantado y la BD migrada)
+npx tsx scripts/smoke-rules.ts     # reglas del motor
+node scripts/smoke-api.mjs         # API REST autenticada
+node scripts/smoke-socket.mjs      # sincronización por WebSocket
 ```
 
-## 📦 Tecnologías
+## Despliegue
 
-### Frontend
-- **React** 18.2.0
-- **TypeScript** 5.3.3
-- **Vite** 5.0.12
-- **React Router** v6
-- **Zustand** (estado global)
-- **Axios** (HTTP client)
-- **Socket.IO Client**
+`railway.json` construye el frontend, copia `dist/` al servidor y arranca con `prisma migrate deploy && npm start`. En producción Express sirve la SPA y la API en el mismo origen; el healthcheck es `GET /api/health`.
 
-### Backend
-- **Node.js** + **Express**
-- **TypeScript**
-- **Socket.IO** (WebSockets)
-- **Prisma ORM**
-- **SQLite** (desarrollo) / PostgreSQL (producción)
-- **JWT** + **bcrypt** (autenticación)
+Variables necesarias en producción: `NODE_ENV=production`, `DATABASE_URL`, `JWT_SECRET` (fuerte y distinto al de desarrollo), `CLIENT_URL` y, si hay varios orígenes, `CORS_ALLOWED_ORIGINS`.
 
-## ✅ Características Implementadas
+## Estructura
 
-### Portal
-- ✅ Sistema de autenticación completo
-- ✅ Perfiles de usuario
-- ✅ Lobby de partidas
-- ✅ Rankings globales
-- ✅ Base de datos con Prisma
+```
+src/            Frontend: core/ (tablero, piezas, estado), chess/ (validación), cards/ (mazo),
+                game/ (turnos, Reverse, capturas), ai/, ui/ (páginas, layouts, componentes),
+                services/ (API, sockets, sonido), i18n/ (es, en), index.css
+server/         Backend: src/ (Express + Socket.IO), prisma/ (esquema y migraciones)
+brand/          Identidad visual: tokens.css (fuente de verdad de la paleta), logos y brandbook
+scripts/        Pruebas de humo y utilidades de entrenamiento de la IA
+```
 
-### Juego
-- ✅ Núcleo del juego con lógica pura
-- ✅ Sistema de cartas modificado
-- ✅ Validación de movimientos de ajedrez
-- ✅ Gestión de turnos con múltiples movimientos
-- ✅ Volteo de tablero con Reverse
-- ✅ Bloqueo de turnos con Skip
-- ✅ Wild guardado para rescate
-- ✅ Interfaz web interactiva
-- ✅ Diseño responsive
-- ✅ Animaciones de cartas
-- ✅ Paleta de colores profesional
+La paleta, tipografías (Lilita One + Nunito), radios y sombras están definidos en `brand/tokens.css`; `src/index.css` solo consume esos tokens.
 
-## 🚧 Próximas Características
+## Licencia
 
-- [ ] Integración completa del juego con multiplayer en tiempo real
-- [ ] Sistema de matchmaking automático
-- [ ] Chat en partida
-- [ ] Animaciones mejoradas con Framer Motion
-- [ ] Sonidos y efectos
-- [ ] Análisis post-partida
-- [ ] Torneos
-- [ ] Logros / Achievements
-- [ ] Modo espectador
-- [ ] Internacionalización (i18n)
-- [ ] IA para modo un jugador
-- [ ] PWA / Offline
-
-## 📝 Licencia
-
-MIT
-
-## 👥 Contribuciones
-
-Las contribuciones son bienvenidas. Por favor, abre un issue o pull request.
+MIT — ver [LICENSE](LICENSE).
