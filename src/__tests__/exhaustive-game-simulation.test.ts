@@ -281,12 +281,12 @@ describe('Chess Mechanics', () => {
 });
 
 describe('Deck & Draw', () => {
-  it('fallback when empty', () => {
+  it('empty deck and discard ends the game in a draw', () => {
     const gm = new GameManager(); const tm = new TurnManager(); const gs = gm.getState();
     while (gs.deck.draw()) {} while (gs.deck.getDiscardPile().length > 0) gs.deck.getDiscardPile().pop();
     tm.startTurn(gs);
-    expect(gs.movesRemaining).toBe(1);
-    expect(gs.phase).toBe('playing');
+    expect(gs.movesRemaining).toBe(0);
+    expect(gs.phase).toBe('draw');
   });
 
   it('recycle discard', () => {

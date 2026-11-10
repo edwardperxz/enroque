@@ -30,13 +30,13 @@ console.log('\nMazo');
   const cards = deck.getAllCards();
   const count = (fn: (c: any) => boolean) => cards.filter(fn).length;
 
-  check('56 cartas en total', cards.length === 56, `(hay ${cards.length})`);
-  check('40 numéricas', count(c => c.type === 'number') === 40);
+  check('42 cartas en total', cards.length === 42, `(hay ${cards.length})`);
+  check('28 numéricas', count(c => c.type === 'number') === 28);
   check('solo números 1-5', cards.every(c => c.type !== 'number' || (c.value! >= 1 && c.value! <= 5)));
   check('4 Skip', count(c => c.type === 'skip') === 4);
   check('4 Reverse', count(c => c.type === 'reverse') === 4);
   check('4 +2', count(c => c.type === 'draw-two') === 4);
-  check('4 Wild', count(c => c.type === 'wild') === 4);
+  check('2 Wild (cada jugador empieza con 1 guardado)', count(c => c.type === 'wild') === 2);
 }
 
 // ------------------------------------------------------------ coronación
@@ -220,6 +220,7 @@ console.log('\nCaptura del rey');
   state.board.pieces.clear();
   state.board.setPiece(PieceFactory.create('queen', 'white', sq('d1')), sq('d1'));
   state.board.setPiece(PieceFactory.create('king', 'black', sq('d8')), sq('d8'));
+  state.players.get('black')!.savedWild = null; // los jugadores empiezan con escudo
   state.movesRemaining = 1;
 
   const kill = tm.makeMove(state, sq('d1'), sq('d8'));
@@ -262,9 +263,10 @@ console.log('\nMazo agotado');
   state.deck.setDiscardPile([]);
   const r = tm.startTurn(state);
 
-  check('no se bloquea la partida', state.movesRemaining === 1);
+  check('la partida termina en tablas', state.phase === 'draw' && state.movesRemaining === 0);
   check('lo explica al jugador', /no quedan cartas/i.test(r.reason || ''));
 }
 
 console.log(failures === 0 ? '\nTodo correcto.\n' : `\n${failures} comprobaciones fallidas.\n`);
+if (failures > 0) process.exit(1);
 process.exit(failures === 0 ? 0 : 1);

@@ -149,6 +149,13 @@ describe('AI Game Flow - Turn Management', () => {
         return;
       }
 
+      // Reverse: el jugador pasa a mandar sobre el otro ejército y juega 1 movimiento
+      if (state.currentCard?.type === 'reverse') {
+        expect(state.currentPlayer).toBe('black');
+        expect(state.movesRemaining).toBe(1);
+        return;
+      }
+
       // For any other card, white should still be current player with moves
       expect(state.currentPlayer).toBe('white');
       expect(state.movesRemaining).toBeGreaterThan(0);
@@ -309,9 +316,11 @@ describe('AI Game Flow - Turn Management', () => {
         state.deck.getDiscardPile().pop();
       }
 
-      // Should still be able to start turn with fallback moves
-      tm.startTurn(state);
-      expect(state.phase).toBe('playing');
+      // Mazo y descarte vacíos: la partida termina en tablas (commit b9ee2bc)
+      const result = tm.startTurn(state);
+      expect(result.skipped).toBe(true);
+      expect(state.phase).toBe('draw');
+      expect(state.movesRemaining).toBe(0);
     });
   });
 });

@@ -39,7 +39,8 @@ export function useAIPlayer(difficulty: Difficulty = 'medium') {
           console.log(`[useAIPlayer] ℹ️ No hay modelo en localStorage. Cargando modelo pre-entrenado...`);
           try {
             const response = await fetch(`/models/difficulties/nn-${difficulty}.json`);
-            if (response.ok) {
+            const isJson = (response.headers.get('content-type') || '').includes('json');
+            if (response.ok && isJson) {
               const preTrainedWeights = await response.text();
               await aiPlayerRef.current.loadWeights(preTrainedWeights);
               console.log(`[useAIPlayer] ✅ Modelo pre-entrenado ${difficulty.toUpperCase()} cargado`);
