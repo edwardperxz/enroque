@@ -72,6 +72,20 @@ function getStoredLanguage(): string | undefined {
   }
 }
 
+/** Idioma del navegador si es uno soportado (es/en); si no, undefined. */
+function getBrowserLanguage(): string | undefined {
+  try {
+    const langs = navigator.languages?.length ? navigator.languages : [navigator.language];
+    for (const l of langs) {
+      const base = l?.toLowerCase().split('-')[0];
+      if (base === 'es' || base === 'en') return base;
+    }
+  } catch {
+    // navigator no disponible (SSR/tests)
+  }
+  return undefined;
+}
+
 i18n.use(initReactI18next).init({
   resources: {
     en: {
@@ -121,7 +135,7 @@ i18n.use(initReactI18next).init({
       about: esAbout,
     },
   },
-  lng: getStoredLanguage() ?? 'en', // Idioma principal: inglés
+  lng: getStoredLanguage() ?? getBrowserLanguage() ?? 'en', // Preferencia guardada → navegador → inglés
   fallbackLng: 'en',
   defaultNS: 'common',
   ns: NS,
@@ -135,5 +149,6 @@ i18n.use(initReactI18next).init({
 i18n.on('languageChanged', (lng) => {
   document.documentElement.lang = lng;
 });
+document.documentElement.lang = i18n.language;
 
 export default i18n;

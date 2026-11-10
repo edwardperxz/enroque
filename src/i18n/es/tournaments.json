@@ -12,7 +12,8 @@
     "singleElimination": "Eliminación Simple",
     "players": "Jugadores",
     "creating": "Creando...",
-    "create": "Crear"
+    "create": "Crear",
+    "roundRobin": "Todos contra todos"
   },
   "empty": "No hay torneos activos",
   "emptyAction": "¡Crea uno y desafía a tus amigos!",
@@ -40,6 +41,8 @@
     "eliminated": "Eliminado",
     "play": "Jugar",
     "goToMatch": "Ir a la partida",
-    "anonymous": "Anónimo"
-  }
+    "anonymous": "Anónimo",
+    "enrolled": "Estás inscrito en este torneo"
+  },
+  "by": "Por {{name}}"
 }

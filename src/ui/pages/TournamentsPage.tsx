@@ -56,8 +56,8 @@ export function TournamentsPage() {
   };
 
   const formatLabels: Record<string, string> = {
-    SINGLE_ELIMINATION: 'Eliminacin Simple',
-    ROUND_ROBIN: 'Todos contra Todos',
+    SINGLE_ELIMINATION: t('tournaments:form.singleElimination'),
+    ROUND_ROBIN: t('tournaments:form.roundRobin'),
   };
 
   if (loading) {
@@ -162,9 +162,9 @@ export function TournamentsPage() {
                 <div className="tournament-card-header">
                   <h3 className="tournament-card-title">{tournament.name}</h3>
                   <span className={`tournament-status status-${tournament.status.toLowerCase()}`}>
-                    {tournament.status === 'REGISTRATION' && <><ClipboardText size={16} weight="fill" /> Inscripcin</>}
-                    {tournament.status === 'IN_PROGRESS' && <><Sword size={16} weight="fill" /> En Curso</>}
-                    {tournament.status === 'FINISHED' && <><Trophy size={16} weight="fill" /> Finalizado</>}
+                    {tournament.status === 'REGISTRATION' && <><ClipboardText size={16} weight="fill" /> {t('tournaments:status.registration')}</>}
+                    {tournament.status === 'IN_PROGRESS' && <><Sword size={16} weight="fill" /> {t('tournaments:status.ongoing')}</>}
+                    {tournament.status === 'FINISHED' && <><Trophy size={16} weight="fill" /> {t('tournaments:status.finished')}</>}
                     {!['REGISTRATION', 'IN_PROGRESS', 'FINISHED'].includes(tournament.status) && tournament.status}
                   </span>
                 </div>
@@ -183,7 +183,7 @@ export function TournamentsPage() {
                 </div>
                 <div className="tournament-card-footer">
                   <span className="tournament-creator">
-                    Por {tournament.creator?.username || 'Annimo'}
+                    {t('tournaments:by', { name: tournament.creator?.username || t('tournaments:bracket.anonymous') })}
                   </span>
                   <span className="tournament-action">
                     {tournament.status === 'REGISTRATION' ? t('tournaments:actions.join') : t('tournaments:actions.view')}

@@ -20,6 +20,7 @@ import { Difficulty } from '../../ai/types';
 import type { GameCard } from '../../cards/card';
 import { GameChat } from '../components/GameChat';
 import { LanguageToggle } from '../components/LanguageToggle';
+import { SafeHTML } from '../components/SafeHTML';
 import { ChartBar } from '@phosphor-icons/react';
 import {
   RoomData,
@@ -161,9 +162,11 @@ export const GamePage: React.FC = () => {
   const myNameInRoom = room
     ? (seatIsPlayer1 ? room.player1Name : room.player2Name) || playerName
     : playerName;
-  const opponentNameInRoom = room
-    ? (seatIsPlayer1 ? room.player2Name : room.player1Name) || 'Esperando...'
-    : 'Esperando...';
+  const opponentNameInRoom = isVsAI
+    ? `${t('game:aiOpponent')} · ${t(`ai:difficulty.${aiDifficulty}`)}`
+    : room
+      ? (seatIsPlayer1 ? room.player2Name : room.player1Name) || t('game:header.waiting')
+      : t('game:header.waiting');
 
   /** Color que manejo ahora mismo: se invierte con cada Reverse. */
   const colorFor = useCallback(
@@ -591,7 +594,7 @@ export const GamePage: React.FC = () => {
           setMessage('¡Jaque!');
           soundManager.play('check');
         } else if (moveResult.promoted) {
-          setMessage(`¡Coronacin! ${getPieceLabel(t, moveResult.promoted)}`);
+          setMessage(`${t('game:promotion')} ${getPieceLabel(t, moveResult.promoted)}`);
         }
 
         setGameState({ ...gs });
@@ -974,7 +977,9 @@ export const GamePage: React.FC = () => {
             if (cardState.currentCard && !currentState.currentCard) {
               currentState.currentCard = cardState.currentCard;
             }
-          } catch (e) {}
+          } catch {
+            // cardState corrupto: se conserva la carta local
+          }
         }
       }
 
@@ -1144,7 +1149,7 @@ export const GamePage: React.FC = () => {
       const result = turnManager.makeMove(currentState, from, to, promotionType);
 
       if (!result.success) {
-        setMessage(result.reason || 'Movimiento invlido');
+        setMessage(result.reason || t('game:invalidMove'));
         soundManager.play('block');
         return;
       }
@@ -1173,7 +1178,7 @@ export const GamePage: React.FC = () => {
         setMessage('¡Jaque!');
         soundManager.play('check');
       } else if (result.promoted) {
-        setMessage(`¡Coronacin! ${getPieceLabel(t, result.promoted)}`);
+        setMessage(`${t('game:promotion')} ${getPieceLabel(t, result.promoted)}`);
       } else {
         setMessage('');
       }
@@ -1436,7 +1441,7 @@ export const GamePage: React.FC = () => {
       <div className="game-loading fade-in">
         <img src="/logo-principal.svg" alt="" className="loading-icon" />
         <img src="/wordmark.svg" alt="ENROQUE" className="wordmark-img loading-wordmark" />
-        <div className="loading-text">Conectando...</div>
+        <div className="loading-text">{t('game:connecting')}</div>
       </div>
     );
   }
@@ -1446,7 +1451,7 @@ export const GamePage: React.FC = () => {
       <div className="game-loading fade-in">
         <img src="/logo-principal.svg" alt="" className="loading-icon" />
         <img src="/wordmark.svg" alt="ENROQUE" className="wordmark-img loading-wordmark" />
-        <div className="loading-text">Sincronizando partida...</div>
+        <div className="loading-text">{t('game:syncing')}</div>
       </div>
     );
   }
@@ -1469,7 +1474,7 @@ export const GamePage: React.FC = () => {
             setMenuOpen(!menuOpen);
             setTimeout(() => setMenuAnimating(false), 300);
           }}
-          aria-label="Men"
+          aria-label={t('game:header.menu')}
           aria-expanded={menuOpen}
         >
           <span className="hamburger-line"></span>
@@ -1550,7 +1555,7 @@ export const GamePage: React.FC = () => {
           {gameState?.phase === 'playing' && !waitingForPlayer && (
             <div className="hgi-turn-info">
               {isMyTurn ? (
-                <span className="hgi-turn-label active">Tu turno</span>
+                <span className="hgi-turn-label active">{t('game:header.yourTurn')}</span>
               ) : (
                 <span className="hgi-turn-label">{t('game:header.shareCode')}</span>
               )}
@@ -1567,14 +1572,14 @@ export const GamePage: React.FC = () => {
 
           {waitingForPlayer && (
             <div className="hgi-turn-info">
-              <span className="hgi-turn-label">Compartir código</span>
+              <span className="hgi-turn-label">{t('game:header.shareCode')}</span>
             </div>
           )}
 
           <div className={`hgi-player ${waitingForPlayer ? '' : (isMyTurn ? 'hgi-active' : '')}`}>
             <div className={`hgi-dot ${myColor}-bar`} />
             <span className="hgi-name">{myNameInRoom}</span>
-            {!waitingForPlayer && isMyTurn && <span className="hgi-turn-badge">Tu turno</span>}
+            {!waitingForPlayer && isMyTurn && <span className="hgi-turn-badge">{t('game:header.yourTurn')}</span>}
           </div>
         </div>
       </header>
@@ -1802,6 +1807,11 @@ export const GamePage: React.FC = () => {
                   {gameState?.phase === 'playing' && gameState?.movesRemaining === 0 && !waitingForPlayer && (
                     <div
                       onClick={gameState.currentPlayer === myColor ? handleDrawCard : undefined}
+                      onKeyDown={(e) => { if ((e.key === 'Enter' || e.key === ' ') && gameState.currentPlayer === myColor) { e.preventDefault(); handleDrawCard(); } }}
+                      role="button"
+                      tabIndex={gameState.currentPlayer === myColor ? 0 : -1}
+                      aria-disabled={gameState.currentPlayer !== myColor}
+                      aria-label={t('game:drawCard')}
                       className={`draw-deck ${gameState.currentPlayer === myColor && !waitingForPlayer ? 'clickable' : 'disabled'}`}
                     >
                       <div className="draw-deck-inner">
@@ -1824,6 +1834,11 @@ export const GamePage: React.FC = () => {
                 <div className="card-draw-section">
                   <div
                     onClick={gameState.currentPlayer === myColor ? handleDrawCard : undefined}
+                    onKeyDown={(e) => { if ((e.key === 'Enter' || e.key === ' ') && gameState.currentPlayer === myColor) { e.preventDefault(); handleDrawCard(); } }}
+                    role="button"
+                    tabIndex={gameState.currentPlayer === myColor ? 0 : -1}
+                    aria-disabled={gameState.currentPlayer !== myColor}
+                    aria-label={t('game:drawCard')}
                     className={`draw-deck ${gameState.currentPlayer === myColor && !waitingForPlayer ? 'clickable' : 'disabled'}`}
                   >
                     <div className="draw-deck-inner">
@@ -1873,7 +1888,7 @@ export const GamePage: React.FC = () => {
                   </div>
                 )}
                 {gameState?.phase === 'king-captured' && (
-                  <div className="status-chip danger">Rey capturado!</div>
+                  <div className="status-chip danger">{t('game:playerBar.kingCaptured')}</div>
                 )}
                 {gameState?.check && (
                   <div className="status-chip check">Jaque!</div>
@@ -1885,7 +1900,7 @@ export const GamePage: React.FC = () => {
             {gameState?.capturedPieces && (
               <div className="captured-pieces-row">
                 <div className="captured-group">
-                  <span className="captured-label">Tus capturas</span>
+                  <span className="captured-label">{t('game:playerBar.yourCaptures')}</span>
                   <div className="captured-list">
                     {(gameState.capturedPieces[opponentColor] || []).length > 0
                       ? (gameState.capturedPieces[opponentColor] || []).map((p: any, i: number) => (
@@ -1932,7 +1947,7 @@ export const GamePage: React.FC = () => {
                         <span className="move-number">{move.turnNumber}.</span>
                         <span className="move-piece">{move.piece}</span>
                         <span className="move-squares">{move.from}→{move.to}</span>
-                        {move.captured && <span className="move-capture" title={`Captur ${move.captured}`}>X</span>}
+                        {move.captured && <span className="move-capture" title={`× ${move.captured}`}>X</span>}
                       </div>
                     ))}
                   </div>
@@ -1953,12 +1968,12 @@ export const GamePage: React.FC = () => {
         </div>
       </main>
 
-      {/* Coronacin: elegir pieza */}
+      {/* Coronación: elegir pieza */}
       {pendingPromotion && (
         <div className="modal-overlay fade-in">
-          <div className="modal-card">
-            <h2 className="modal-title">Coronacin!</h2>
-            <p className="modal-text">Tu peon lleg al final. Elige en qu se convierte.</p>
+          <div className="modal-card" role="dialog" aria-modal="true" aria-labelledby="modal-promotion-title">
+            <h2 className="modal-title" id="modal-promotion-title">{t('game:modals.promotionTitle')}</h2>
+            <p className="modal-text">{t('game:modals.promotionText')}</p>
             <div className="promotion-options">
               {PROMOTION_CHOICES.map((type) => {
                 const previewPiece = PieceFactory.create(type, myColor, { file: 'a', rank: 1 });
@@ -1980,20 +1995,18 @@ export const GamePage: React.FC = () => {
         </div>
       )}
 
-      {/* Confirmacin de rendicin */}
+      {/* Confirmación de rendición */}
       {showResignConfirm && (
         <div className="modal-overlay fade-in" onClick={() => setShowResignConfirm(false)}>
-          <div className="modal-card modal-danger" onClick={(e) => e.stopPropagation()}>
-            <h2 className="modal-title">Rendirte?</h2>
-            <p className="modal-text">
-              Si te rindes, la partida ser tuya para el rival. Esta accin no se puede deshacer.
-            </p>
+          <div className="modal-card modal-danger" role="dialog" aria-modal="true" aria-labelledby="modal-resign-title" onClick={(e) => e.stopPropagation()}>
+            <h2 className="modal-title" id="modal-resign-title">{t('game:modals.resignTitle')}</h2>
+            <p className="modal-text">{t('game:modals.resignText')}</p>
             <div className="modal-actions">
               <button className="modal-btn" onClick={() => setShowResignConfirm(false)}>
-                Seguir jugando
+                {t('game:modals.keepPlaying')}
               </button>
               <button className="modal-btn modal-btn-primary" onClick={handleResign}>
-                Rendirme
+                {t('game:modals.resignButton')}
               </button>
             </div>
           </div>
@@ -2003,14 +2016,11 @@ export const GamePage: React.FC = () => {
       {/* Rey capturado: rescate con el Wild */}
       {isKingCaptured && kingCaptureVictim === myColor && (
         <div className="modal-overlay fade-in">
-          <div className="modal-card modal-danger">
-            <h2 className="modal-title">Te comieron el rey!</h2>
-            <p className="modal-text">
-              Tienes un Wild guardado. Usalo para resucitar a tu rey y eliminar
-              a la pieza que lo captur.
-            </p>
+          <div className="modal-card modal-danger" role="dialog" aria-modal="true" aria-labelledby="modal-kinglost-title">
+            <h2 className="modal-title" id="modal-kinglost-title">{t('game:modals.kingLostTitle')}</h2>
+            <p className="modal-text">{t('game:modals.kingLostText')}</p>
             <button className="modal-btn modal-btn-primary" onClick={handleRescueKing}>
-              Rescatar rey
+              {t('game:modals.rescueKing')}
             </button>
           </div>
         </div>
@@ -2018,11 +2028,9 @@ export const GamePage: React.FC = () => {
 
       {isKingCaptured && kingCaptureVictim !== myColor && (
         <div className="modal-overlay fade-in">
-          <div className="modal-card">
-            <h2 className="modal-title">Comiste el rey!</h2>
-            <p className="modal-text">
-              El rival tiene un Wild guardado y est decidiendo si rescata a su rey.
-            </p>
+          <div className="modal-card" role="dialog" aria-modal="true" aria-labelledby="modal-kingtaken-title">
+            <h2 className="modal-title" id="modal-kingtaken-title">{t('game:modals.kingTakenTitle')}</h2>
+            <p className="modal-text">{t('game:modals.kingTakenText')}</p>
             <div className="modal-spinner"></div>
           </div>
         </div>
@@ -2031,53 +2039,49 @@ export const GamePage: React.FC = () => {
       {/* Fin de partida */}
       {isFinished && (
         <div className="modal-overlay fade-in">
-          <div className={`modal-card ${iWon ? 'modal-win' : 'modal-danger'}`}>
+          <div className={`modal-card ${iWon ? 'modal-win' : 'modal-danger'}`} role="dialog" aria-modal="true" aria-labelledby="modal-finished-title">
             <img src="/logo-principal.svg" alt="" className="modal-logo" />
-            <h2 className="modal-title">{iWon ? 'Victoria!' : 'Derrota'}</h2>
+            <h2 className="modal-title" id="modal-finished-title">{iWon ? t('game:modals.victory') : t('game:modals.defeat')}</h2>
             <p className="modal-text">
-              {iWon
-                ? 'Capturaste el rey rival y no tena escudo. La partida es tuya.'
-                : 'Te comieron el rey y no tenas ningn Wild guardado.'}
+              {iWon ? t('game:modals.victoryText') : t('game:modals.defeatText')}
             </p>
             <div className="modal-actions">
               <button
                 className="modal-btn modal-btn-secondary"
                 onClick={() => { soundManager.play('button-click'); navigate(`/analysis/${gameId}`); }}
               >
-                <ChartBar size={18} weight="fill" /> Analizar partida
+                <ChartBar size={18} weight="fill" /> {t('game:modals.analyze')}
               </button>
               <button
                 className="modal-btn modal-btn-primary"
                 onClick={() => { soundManager.play('button-click'); navigate('/'); }}
               >
-                Volver al inicio
+                {t('game:modals.backHome')}
               </button>
             </div>
           </div>
         </div>
       )}
 
-      {/* Tablas (stalemate o draw) */}
+      {/* Tablas (ahogado o mazo agotado) */}
       {gameState?.phase === 'draw' && (
         <div className="modal-overlay fade-in">
-          <div className="modal-card">
+          <div className="modal-card" role="dialog" aria-modal="true" aria-labelledby="modal-draw-title">
             <img src="/logo-principal.svg" alt="" className="modal-logo" />
-            <h2 className="modal-title">Tablas!</h2>
-            <p className="modal-text">
-              No hay movimientos legales y nadie est en jaque. La partida termina en empate.
-            </p>
+            <h2 className="modal-title" id="modal-draw-title">{t('game:modals.drawTitle')}</h2>
+            <p className="modal-text">{t('game:modals.drawText')}</p>
             <div className="modal-actions">
               <button
                 className="modal-btn modal-btn-secondary"
                 onClick={() => { soundManager.play('button-click'); navigate(`/analysis/${gameId}`); }}
               >
-                <ChartBar size={18} weight="fill" /> Analizar partida
+                <ChartBar size={18} weight="fill" /> {t('game:modals.analyze')}
               </button>
               <button
                 className="modal-btn modal-btn-primary"
                 onClick={() => { soundManager.play('button-click'); navigate('/'); }}
               >
-                Volver al inicio
+                {t('game:modals.backHome')}
               </button>
             </div>
           </div>
@@ -2087,41 +2091,14 @@ export const GamePage: React.FC = () => {
       {/* Reglas de la variante */}
       {showRules && (
         <div className="modal-overlay fade-in" onClick={() => setShowRules(false)}>
-          <div className="modal-card modal-rules" onClick={(e) => e.stopPropagation()}>
-            <h2 className="modal-title">Cómo se juega</h2>
+          <div className="modal-card modal-rules" role="dialog" aria-modal="true" aria-labelledby="modal-rules-title" onClick={(e) => e.stopPropagation()}>
+            <h2 className="modal-title" id="modal-rules-title">{t('game:modals.howToPlay')}</h2>
             <ul className="rules-list">
-              <li>
-                <strong>El jaque s importa.</strong> No puedes dejar a tu rey en jaque,
-                ni moverlo a una casilla atacada. Si no tienes movimientos legales y
-                ests en jaque, es jaque mate y pierdes.
-              </li>
-              <li>
-                <strong>Tambin se gana capturando el rey.</strong> Si comes el rey rival
-                y no tiene Wild guardado, la partida es tuya.
-              </li>
-              <li>
-                <strong>La carta manda.</strong> Cada turno sacas una carta del juego y ella
-                decide cuntos movimientos de ajedrez haces.
-              </li>
-              <li><strong>1 a 5:</strong> tantos movimientos como indique el nmero.</li>
-              <li>
-                <strong>Reverse:</strong> los dos jugadores intercambian de bando.
-                Sigues t, pero ya mandas sobre el otro ejrcito (con su escudo y
-                sus piezas comidas) y juegas 1 movimiento.
-              </li>
-              <li><strong>Skip:</strong> pierdes tu turno sin mover.</li>
-              <li><strong>+2:</strong> recuperas tus 2 ltimas piezas comidas y pierdes el turno.</li>
-              <li>
-                <strong>Wild:</strong> se guarda como escudo del rey (solo uno a la vez).
-                Si te comen el rey, puedes gastarlo para revivirlo y matar al atacante.
-                Sin escudo, pierdes la partida.
-              </li>
-              <li>
-                El resto son reglas de ajedrez normales: coronacin, enroque y captura
-                al paso funcionan como siempre.
-              </li>
+              {(t('game:modals.rules', { returnObjects: true }) as string[]).map((rule, i) => (
+                <SafeHTML key={i} html={rule} as="li" />
+              ))}
             </ul>
-            <button className="modal-btn" onClick={() => setShowRules(false)}>Entendido</button>
+            <button className="modal-btn" onClick={() => setShowRules(false)}>{t('game:modals.gotIt')}</button>
           </div>
         </div>
       )}

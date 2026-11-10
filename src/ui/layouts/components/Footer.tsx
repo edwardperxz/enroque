@@ -19,10 +19,10 @@ export const Footer: React.FC = () => {
         <div className="footer-section">
           <h4>{t('layout:footer.sections.play')}</h4>
           <ul>
-            <li><Link to="/dashboard">{t('layout:footer.play.createGame')}</Link></li>
+            <li><Link to="/rooms/create">{t('layout:footer.play.createGame')}</Link></li>
             <li><Link to="/dashboard">{t('layout:footer.play.joinGame')}</Link></li>
-            <li><Link to="/dashboard">{t('layout:footer.play.searchOnline')}</Link></li>
-            <li><Link to="/dashboard">{t('layout:footer.play.playVsAI')}</Link></li>
+            <li><Link to="/matchmaking">{t('layout:footer.play.searchOnline')}</Link></li>
+            <li><Link to="/play-ai">{t('layout:footer.play.playVsAI')}</Link></li>
           </ul>
         </div>
 

@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { Suspense, lazy } from 'react';
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 
 // Layouts
@@ -6,37 +6,46 @@ import { MainLayout } from './ui/layouts/MainLayout';
 import { AuthLayout } from './ui/layouts/AuthLayout';
 import { GameLayout } from './ui/layouts/GameLayout';
 
-// Páginas
-import { LandingPage } from './ui/pages/LandingPage';
-import { LoginPage } from './ui/pages/LoginPage';
-import { RegisterPage } from './ui/pages/RegisterPage';
-import { DashboardPage } from './ui/pages/DashboardPage';
-import { GamePage } from './ui/pages/GamePage';
-import { RulesPage } from './ui/pages/RulesPage';
-import { ProfilePage } from './ui/pages/ProfilePage';
-import { RankingsPage } from './ui/pages/RankingsPage';
-import { HistoryPage } from './ui/pages/HistoryPage';
-import { FriendsPage } from './ui/pages/FriendsPage';
-import { SettingsPage } from './ui/pages/SettingsPage';
-import { AboutPage } from './ui/pages/AboutPage';
-import { PlayAIPage } from './ui/pages/PlayAIPage';
-import { CreateRoomPage } from './ui/pages/CreateRoomPage';
-import { WaitingRoomPage } from './ui/pages/WaitingRoomPage';
-import { MatchmakingPage } from './ui/pages/MatchmakingPage';
-import { PostGameAnalysis } from './ui/pages/PostGameAnalysisPage';
-import { AchievementsPage } from './ui/pages/AchievementsPage';
-import { SpectatePage } from './ui/pages/SpectatePage';
-import { TournamentsPage } from './ui/pages/TournamentsPage';
-import { TournamentBracketPage } from './ui/pages/TournamentBracketPage';
-
 // Componentes
 import { ProtectedRoute } from './components/ProtectedRoute';
 import { ScrollToTop } from './components/ScrollToTop';
+
+// Páginas (Landing y auth se cargan de inmediato; el resto bajo demanda)
+import { LandingPage } from './ui/pages/LandingPage';
+import { LoginPage } from './ui/pages/LoginPage';
+import { RegisterPage } from './ui/pages/RegisterPage';
+const DashboardPage = lazy(() => import('./ui/pages/DashboardPage').then((m) => ({ default: m.DashboardPage })));
+const GamePage = lazy(() => import('./ui/pages/GamePage').then((m) => ({ default: m.GamePage })));
+const RulesPage = lazy(() => import('./ui/pages/RulesPage').then((m) => ({ default: m.RulesPage })));
+const ProfilePage = lazy(() => import('./ui/pages/ProfilePage').then((m) => ({ default: m.ProfilePage })));
+const RankingsPage = lazy(() => import('./ui/pages/RankingsPage').then((m) => ({ default: m.RankingsPage })));
+const HistoryPage = lazy(() => import('./ui/pages/HistoryPage').then((m) => ({ default: m.HistoryPage })));
+const FriendsPage = lazy(() => import('./ui/pages/FriendsPage').then((m) => ({ default: m.FriendsPage })));
+const SettingsPage = lazy(() => import('./ui/pages/SettingsPage').then((m) => ({ default: m.SettingsPage })));
+const AboutPage = lazy(() => import('./ui/pages/AboutPage').then((m) => ({ default: m.AboutPage })));
+const PlayAIPage = lazy(() => import('./ui/pages/PlayAIPage').then((m) => ({ default: m.PlayAIPage })));
+const CreateRoomPage = lazy(() => import('./ui/pages/CreateRoomPage').then((m) => ({ default: m.CreateRoomPage })));
+const WaitingRoomPage = lazy(() => import('./ui/pages/WaitingRoomPage').then((m) => ({ default: m.WaitingRoomPage })));
+const MatchmakingPage = lazy(() => import('./ui/pages/MatchmakingPage').then((m) => ({ default: m.MatchmakingPage })));
+const PostGameAnalysis = lazy(() => import('./ui/pages/PostGameAnalysisPage').then((m) => ({ default: m.PostGameAnalysis })));
+const AchievementsPage = lazy(() => import('./ui/pages/AchievementsPage').then((m) => ({ default: m.AchievementsPage })));
+const SpectatePage = lazy(() => import('./ui/pages/SpectatePage').then((m) => ({ default: m.SpectatePage })));
+const TournamentsPage = lazy(() => import('./ui/pages/TournamentsPage').then((m) => ({ default: m.TournamentsPage })));
+const TournamentBracketPage = lazy(() => import('./ui/pages/TournamentBracketPage').then((m) => ({ default: m.TournamentBracketPage })));
+
+const RouteFallback: React.FC = () => (
+  <div className="route-fallback" role="status" aria-live="polite">
+    <img src="/logo-principal.svg" alt="" className="route-fallback-logo" />
+    <span className="visually-hidden">Cargando…</span>
+  </div>
+);
+
 
 export const Router: React.FC = () => {
   return (
     <BrowserRouter>
       <ScrollToTop />
+      <Suspense fallback={<RouteFallback />}>
       <Routes>
         {/* Ruta raíz - Landing Page (pública) */}
         <Route path="/" element={<LandingPage />} />
@@ -118,6 +127,7 @@ export const Router: React.FC = () => {
         {/* Catch-all - redirigir a home */}
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
+      </Suspense>
     </BrowserRouter>
   );
 };

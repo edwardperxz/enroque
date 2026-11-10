@@ -136,5 +136,41 @@
   "cantMoveOpponentPieces": "No puedes mover piezas del oponente",
   "noMovesLeft": "No quedan movimientos",
   "resolveCaptureFirst": "Resuelve la captura del rey primero",
-  "gameEnded": "El juego ha terminado"
+  "gameEnded": "El juego ha terminado",
+  "modals": {
+    "promotionTitle": "¡Coronación!",
+    "promotionText": "Tu peón llegó al final. Elige en qué se convierte.",
+    "resignTitle": "¿Rendirte?",
+    "resignText": "Si te rindes, la victoria será para el rival. Esta acción no se puede deshacer.",
+    "keepPlaying": "Seguir jugando",
+    "resignButton": "Rendirme",
+    "kingLostTitle": "¡Te comieron el rey!",
+    "kingLostText": "Tienes un Wild guardado. Úsalo para resucitar a tu rey y eliminar a la pieza que lo capturó.",
+    "rescueKing": "Rescatar rey",
+    "kingTakenTitle": "¡Comiste el rey!",
+    "kingTakenText": "El rival tiene un Wild guardado y está decidiendo si rescata a su rey.",
+    "victory": "¡Victoria!",
+    "defeat": "Derrota",
+    "victoryText": "Capturaste el rey rival y no tenía escudo. La partida es tuya.",
+    "defeatText": "Te comieron el rey y no tenías ningún Wild guardado.",
+    "drawTitle": "¡Tablas!",
+    "drawText": "La partida termina en empate: no quedan jugadas legales sin jaque o se agotó el mazo.",
+    "analyze": "Analizar partida",
+    "backHome": "Volver al inicio",
+    "gotIt": "Entendido",
+    "howToPlay": "Cómo se juega",
+    "rules": [
+      "<strong>El jaque sí importa.</strong> No puedes dejar a tu rey en jaque ni moverlo a una casilla atacada. Si no tienes movimientos legales y estás en jaque, es jaque mate y pierdes.",
+      "<strong>También se gana capturando el rey.</strong> Si comes el rey rival y no tiene Wild guardado, la partida es tuya.",
+      "<strong>La carta manda.</strong> Cada turno sacas una carta y ella decide cuántos movimientos de ajedrez haces.",
+      "<strong>1 a 5:</strong> tantos movimientos como indique el número.",
+      "<strong>Reverse:</strong> los dos jugadores intercambian de bando. Sigues tú, pero ya mandas sobre el otro ejército (con su escudo y sus piezas comidas) y juegas 1 movimiento.",
+      "<strong>Skip:</strong> pierdes tu turno sin mover.",
+      "<strong>+2:</strong> recuperas tus 2 últimas piezas comidas y pierdes el turno.",
+      "<strong>Wild:</strong> se guarda como escudo del rey (solo uno a la vez). Si te comen el rey, puedes gastarlo para revivirlo y eliminar al atacante. Sin escudo, pierdes la partida.",
+      "El resto son reglas de ajedrez normales: coronación, enroque y captura al paso funcionan como siempre."
+    ]
+  },
+  "drawCard": "Robar carta",
+  "aiOpponent": "IA"
 }

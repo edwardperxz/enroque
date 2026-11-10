@@ -18,5 +18,7 @@
     "initialPosition": "Posición inicial"
   },
   "playAgain": "Jugar otra partida",
-  "backToHistory": "Volver al historial"
+  "backToHistory": "Volver al historial",
+  "loadError": "No se pudo cargar el análisis",
+  "notFound": "No se encontró el análisis"
 }

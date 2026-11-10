@@ -13,5 +13,10 @@
   "moves": "Jugadas",
   "white": "Blancas",
   "black": "Negras",
-  "check": "¡Jaque!"
+  "check": "¡Jaque!",
+  "notFound": "Partida no encontrada",
+  "notInProgress": "La partida no está en curso",
+  "joinError": "Error al unirse como espectador",
+  "codeLabel": "Espectando — Código: {{code}}",
+  "drawResult": "La partida terminó en empate"
 }

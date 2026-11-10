@@ -32,14 +32,16 @@ const CATEGORY_ICONS: Record<string, React.ElementType> = {
   special: Star,
 };
 
-const CATEGORY_LABELS: Record<string, string> = {
-  combat: 'Combate',
-  rating: 'Rating',
-  streak: 'Rachas',
-  special: 'Especial',
+/** Claves i18n de categoría (achievements:categories.*) */
+const CATEGORY_KEYS: Record<string, string> = {
+  combat: 'combat',
+  rating: 'rating',
+  streak: 'streaks',
+  special: 'special',
 };
 
 const AchievementCard: React.FC<{ achievement: Achievement }> = ({ achievement }) => {
+  const { t, i18n } = useTranslation();
   const percent = Math.min(100, Math.round((achievement.progress / achievement.threshold) * 100));
 
   return (
@@ -62,7 +64,7 @@ const AchievementCard: React.FC<{ achievement: Achievement }> = ({ achievement }
         )}
         {achievement.unlocked && achievement.unlockedAt && (
           <span className="achievement-unlocked-date">
-            Desbloqueado el {new Date(achievement.unlockedAt).toLocaleDateString('es-ES')}
+            {t('achievements:unlockedOn', { date: new Date(achievement.unlockedAt).toLocaleDateString(i18n.language) })}
           </span>
         )}
       </div>
@@ -86,10 +88,10 @@ export const AchievementsPage: React.FC = () => {
   const loadAchievements = async () => {
     try {
       setLoading(true);
-      const res = await api.get('/users/me/achievements');
+      const res = await api.get('/achievements/me/achievements');
       setData(res.data);
     } catch (err: any) {
-      setError('No se pudieron cargar los logros');
+      setError(t('achievements:error'));
     } finally {
       setLoading(false);
     }
@@ -123,7 +125,7 @@ export const AchievementsPage: React.FC = () => {
         <div className="achievements-header">
           <h1><Trophy size={32} weight="fill" className="page-title-icon" /> {t('achievements:title')}</h1>
           <p className="achievements-subtitle">
-            {data?.unlockedCount ?? 0} / {data?.totalCount ?? 0} desbloqueados
+            {data?.unlockedCount ?? 0} / {data?.totalCount ?? 0} {t('achievements:unlocked')}
           </p>
           <div className="achievements-progress">
             <div
@@ -165,7 +167,7 @@ export const AchievementsPage: React.FC = () => {
                 <div key={category} className="achievement-category">
                   <h3 className="achievement-category-title">
                     {IconComp && <IconComp size={18} weight="fill" style={{ marginRight: '6px', verticalAlign: 'middle' }} />}
-                    {CATEGORY_LABELS[category] || category}
+                    {CATEGORY_KEYS[category] ? t(`achievements:categories.${CATEGORY_KEYS[category]}`) : category}
                   </h3>
                   <div className="achievement-cards">
                     {achievements.map(a => (

@@ -73,7 +73,7 @@ export const PostGameAnalysis: React.FC = () => {
       setLoading(true);
       const res = await fetch(`/api/users/game/${gameId}/analysis`);
       if (!res.ok) {
-        throw new Error('No se pudo cargar el anlisis');
+        throw new Error(t('analysis:loadError'));
       }
       const data = await res.json();
       setAnalysis(data);
@@ -148,7 +148,7 @@ export const PostGameAnalysis: React.FC = () => {
         <div className="analysis-container">
           <BackButton to="/history" />
           <div className="dashboard-error" role="alert">
-            <span>{error || 'No se encontr el anlisis'}</span>
+            <span>{error || t('analysis:notFound')}</span>
           </div>
         </div>
       </div>
@@ -298,7 +298,7 @@ export const PostGameAnalysis: React.FC = () => {
                 <span className="move-list-color">{m.playerColor}</span>
                 <span className="move-list-piece">{m.pieceType || '?'}</span>
                 <span className="move-list-squares">{m.from || '?'}→{m.to}</span>
-                {m.captured && <span className="move-list-capture" title={`Captur ${m.captured}`}><X size={14} weight="bold" /> {m.captured}</span>}
+                {m.captured && <span className="move-list-capture" title={`× ${m.captured}`}><X size={14} weight="bold" /> {m.captured}</span>}
                 {m.quality && (
                   <span
                     className="move-list-quality"

@@ -13,5 +13,10 @@
   "moves": "Moves",
   "white": "White",
   "black": "Black",
-  "check": "Check!"
+  "check": "Check!",
+  "notFound": "Match not found",
+  "notInProgress": "This match is not in progress",
+  "joinError": "Couldn't join as spectator",
+  "codeLabel": "Spectating — Code: {{code}}",
+  "drawResult": "The match ended in a draw"
 }

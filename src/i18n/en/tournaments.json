@@ -12,7 +12,8 @@
     "singleElimination": "Single Elimination",
     "players": "Players",
     "creating": "Creating...",
-    "create": "Create"
+    "create": "Create",
+    "roundRobin": "Round robin"
   },
   "empty": "No active tournaments",
   "emptyAction": "Create one and challenge your friends!",
@@ -40,6 +41,8 @@
     "eliminated": "Eliminated",
     "play": "Play",
     "goToMatch": "Go to match",
-    "anonymous": "Anonymous"
-  }
+    "anonymous": "Anonymous",
+    "enrolled": "You're registered in this tournament"
+  },
+  "by": "By {{name}}"
 }

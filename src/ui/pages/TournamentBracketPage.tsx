@@ -146,8 +146,8 @@ export function TournamentBracketPage() {
             <span className="stat-label">{t('tournaments:bracket.participants')}</span>
           </div>
           <div className="info-stat">
-            <span className="stat-value">{tournament.format === 'SINGLE_ELIMINATION' ? 'Eliminacin Simple' : 'Todos vs Todos'}</span>
-            <span className="stat-label">Formato</span>
+            <span className="stat-value">{tournament.format === 'SINGLE_ELIMINATION' ? t('tournaments:form.singleElimination') : t('tournaments:form.roundRobin')}</span>
+            <span className="stat-label">{t('tournaments:form.format')}</span>
           </div>
         </div>
 
@@ -160,7 +160,7 @@ export function TournamentBracketPage() {
               </button>
             )}
             {isParticipant && (
-              <p className="participant-msg"><CheckCircle size={18} weight="fill" /> Est inscrito en este torneo</p>
+              <p className="participant-msg"><CheckCircle size={18} weight="fill" /> {t('tournaments:bracket.enrolled')}</p>
             )}
             {isCreator && (
               <button className="btn-start" onClick={handleStart} disabled={playerCount < 2}>

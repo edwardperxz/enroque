@@ -92,7 +92,7 @@ export const ProfilePage: React.FC = () => {
         <div className="profile-header">
           <div className="profile-avatar" aria-hidden="true">{getInitial(profile.username)}</div>
           <h1 className="profile-name">{profile.username}</h1>
-          <p className="profile-subtitle">{t('profile:rating', { rating: profile.rating, peak: profile.ratingPeak })}</p>
+          <p className="profile-subtitle">{t('profile:rating', { rating: profile.rating, peak: Math.max(profile.ratingPeak ?? 0, profile.rating) })}</p>
         </div>
 
         {/* Estadísticas principales */}

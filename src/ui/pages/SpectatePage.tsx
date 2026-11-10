@@ -69,7 +69,7 @@ export const SpectatePage: React.FC = () => {
       // First get room info via API
       const res = await fetch(`/api/rooms/${roomCode}`);
       if (!res.ok) {
-        setError('Partida no encontrada');
+        setError(t('spectate:notFound'));
         setLoading(false);
         return;
       }
@@ -77,7 +77,7 @@ export const SpectatePage: React.FC = () => {
       const roomData = await res.json();
 
       if (roomData.status !== 'PLAYING') {
-        setError('La partida no est en curso');
+        setError(t('spectate:notInProgress'));
         setLoading(false);
         return;
       }
@@ -132,7 +132,7 @@ export const SpectatePage: React.FC = () => {
       socketService.connect(localStorage.getItem('accessToken') || undefined);
       setRoom(roomData);
     } catch (err: any) {
-      setError('Error al unirse como espectador');
+      setError(t('spectate:joinError'));
       setLoading(false);
     }
   };
@@ -198,7 +198,7 @@ export const SpectatePage: React.FC = () => {
   if (loading) {
     return (
       <div className="spectate-page">
-        <div className="loading-state">{t('spectate:loading', { defaultValue: 'Conectando como espectador...' })}</div>
+        <div className="loading-state">{t('spectate:connecting')}</div>
       </div>
     );
   }
@@ -226,7 +226,7 @@ export const SpectatePage: React.FC = () => {
           <BackButton to="/dashboard" />
           <div className="spectate-badge">
             <Eye size={14} weight="fill" />
-            Espectando — Cdigo: {room.roomCode}
+            {t('spectate:codeLabel', { code: room.roomCode })}
             {spectatorCount > 0 && (
               <span className="spectator-count"><Eye size={14} weight="fill" /> {spectatorCount}</span>
             )}
@@ -319,15 +319,15 @@ export const SpectatePage: React.FC = () => {
               <img src="/logo-principal.svg" alt="" className="modal-logo" />
               <h2 className="modal-title">{t('game:gameOver', { defaultValue: 'Partida finalizada' })}</h2>
               <p className="modal-text">
-                {gameState?.winner === 'white' ? `Ganan las blancas (${room.player1Name})` :
-                 gameState?.winner === 'black' ? `Ganan las negras (${room.player2Name || '?'})` :
-                 'La partida termin en empate'}
+                {gameState?.winner === 'white' ? `${t('spectate:whiteWins')} (${room.player1Name})` :
+                 gameState?.winner === 'black' ? `${t('spectate:blackWins')} (${room.player2Name || '?'})` :
+                 t('spectate:drawResult')}
               </p>
               <button
                 className="modal-btn modal-btn-primary"
                 onClick={() => { soundManager.play('button-click'); navigate('/dashboard'); }}
               >
-                {t('rankings:backToDashboard')}
+                {t('spectate:backToDashboard')}
               </button>
             </div>
           </div>

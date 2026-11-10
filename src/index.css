@@ -17940,15 +17940,15 @@ body.theme-light .main-layout-footer {
   .settings-container,
   .about-container,
   .rules-container {
-    max-width: 340px !important;
+    max-width: 720px !important;
   }
 
   .dashboard-page {
-    max-width: 450px !important;
+    max-width: 960px !important;
   }
 
   .friends-container {
-    max-width: 425px !important;
+    max-width: 760px !important;
   }
 }
 
@@ -17961,16 +17961,16 @@ body.theme-light .main-layout-footer {
   .settings-container,
   .about-container,
   .rules-container {
-    max-width: 300px !important;
+    max-width: 640px !important;
     padding: var(--space-5) !important;
   }
 
   .dashboard-page {
-    max-width: 400px !important;
+    max-width: 880px !important;
   }
 
   .friends-container {
-    max-width: 375px !important;
+    max-width: 680px !important;
   }
 
   /* Reducir títulos */
@@ -18311,4 +18311,253 @@ body.theme-light .main-layout-footer {
   .info-tooltip {
     width: 65px;
   }
+}
+
+/* ============================================================
+   CARGA DE RUTAS (Suspense fallback) + utilidades a11y
+   ============================================================ */
+.route-fallback {
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: grid;
+  place-items: center;
+  background: var(--color-night);
+}
+
+.route-fallback-logo {
+  width: clamp(64px, 14vw, 112px);
+  height: auto;
+  filter: drop-shadow(0 6px 0 var(--color-outline));
+  animation: route-fallback-bounce 900ms var(--ease-bounce) infinite alternate;
+}
+
+@keyframes route-fallback-bounce {
+  from { transform: translateY(0) scale(1); }
+  to   { transform: translateY(-10px) scale(1.04); }
+}
+
+.visually-hidden {
+  position: absolute !important;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* ============================================================
+   PULIDO DE LANZAMIENTO (v1.0)
+   Ajustes consolidados de ritmo vertical, rejillas y responsive.
+   Solo usa tokens de brand/tokens.css — no introduce colores nuevos.
+   ============================================================ */
+
+/* ---------- Auth: tarjeta legible en teléfonos (antes 200px de ancho) ---------- */
+@media (max-width: 384px) {
+  .auth-container {
+    max-width: 100%;
+  }
+
+  .auth-wordmark {
+    width: 160px;
+  }
+
+  /* Objetivo táctil mínimo de 44px para mostrar/ocultar contraseña */
+  .password-toggle {
+    min-width: 44px;
+    min-height: 44px;
+    width: 44px;
+    height: 44px;
+    margin-right: 2px;
+  }
+
+  .password-field input {
+    padding-right: 48px;
+  }
+}
+
+/* Enlaces bajo la tarjeta de auth: sobre fondo night, el rojo pierde contraste */
+.auth-footer-link {
+  color: var(--color-card-yellow);
+}
+
+.auth-footer-link:hover {
+  color: var(--color-cream);
+}
+
+/* ---------- Selector de idioma accesible en móvil fuera del MainLayout ---------- */
+@media (max-width: 512px) {
+  .landing-page + .lang-toggle,
+  .auth-layout > .lang-toggle {
+    display: flex;
+    bottom: calc(var(--space-4) + env(safe-area-inset-bottom, 0px));
+    right: var(--space-4);
+    padding: var(--space-2) var(--space-3);
+  }
+}
+
+/* ---------- Landing: subtítulo de sección sin solaparse con el título ---------- */
+.section-title + .section-subtitle,
+.badges-section .section-subtitle {
+  margin-top: calc(-1 * var(--space-3));
+  margin-bottom: var(--space-6);
+}
+
+/* ---------- Landing: rejillas y ritmo vertical en tablet/escritorio ---------- */
+@media (min-width: 768px) {
+  .features-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .badges-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .hero-buttons {
+    flex-wrap: nowrap;
+  }
+
+  .hero-buttons .btn-red,
+  .hero-buttons .btn-blue {
+    flex: 1 1 0;
+    min-width: 0;
+    max-width: 240px;
+    padding-left: var(--space-5);
+    padding-right: var(--space-5);
+    white-space: nowrap;
+    text-align: center;
+  }
+}
+
+@media (min-width: 1024px) {
+  /* 6 features → 2 filas de 3 (sin fila huérfana) */
+  .features-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .badges-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  .modes-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 1280px) {
+  .section-title {
+    font-size: var(--text-display);
+    margin-bottom: var(--space-7);
+  }
+
+  .features-section,
+  .modes-section,
+  .howto-section,
+  .badges-section {
+    padding: var(--space-8) var(--space-4) var(--space-10);
+  }
+
+  .features-section + .modes-section,
+  .modes-section + .howto-section {
+    margin-top: 0;
+  }
+
+  .features-grid,
+  .badges-grid,
+  .modes-grid {
+    gap: var(--space-5);
+  }
+
+  .feature-card,
+  .badge-card {
+    padding: var(--space-6) var(--space-5);
+  }
+
+  .mode-card {
+    padding: var(--space-6);
+  }
+
+  .feature-icon,
+  .badge-icon {
+    margin-bottom: var(--space-4);
+  }
+
+  .feature-card h3,
+  .badge-card h3 {
+    font-size: var(--text-lg);
+    margin-bottom: var(--space-2);
+  }
+
+  .cta-section {
+    padding: var(--space-9) var(--space-6);
+  }
+}
+
+/* ---------- Foco visible coherente (teclado) ---------- */
+.feature-card:focus-within,
+.mode-card:focus-within,
+.badge-card:focus-within {
+  outline: 3px solid var(--color-card-yellow);
+  outline-offset: 3px;
+}
+
+/* "¿No tienes cuenta? Regístrate": el flex colapsaba el espacio entre texto y enlace */
+.auth-switch {
+  flex-wrap: wrap;
+  gap: 0 0.35em;
+}
+
+/* ---------- Dashboard en escritorio: acciones en rejilla 2×2 y saludo legible ---------- */
+@media (min-width: 1024px) {
+  .dashboard-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-5);
+  }
+
+  .dashboard-header h1 {
+    font-size: var(--text-2xl);
+  }
+
+  .dashboard-card {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+
+  .dashboard-card .btn-full,
+  .dashboard-card .join-form {
+    margin-top: auto;
+    width: 100%;
+  }
+
+  .quick-links-grid {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+}
+
+/* ---------- Modales: cabecera y acciones siempre visibles, el contenido hace scroll ---------- */
+.modal-card {
+  max-height: 88dvh;
+}
+
+.modal-card.modal-rules {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.modal-card.modal-rules .rules-list {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding-right: var(--space-2);
+}
+
+.modal-card.modal-rules > .modal-btn {
+  flex: 0 0 auto;
+  margin-top: var(--space-4);
+  align-self: center;
 }

@@ -136,5 +136,41 @@
   "cantMoveOpponentPieces": "You can't move opponent's pieces",
   "noMovesLeft": "No moves remaining",
   "resolveCaptureFirst": "Resolve the king capture first",
-  "gameEnded": "The game has ended"
+  "gameEnded": "The game has ended",
+  "modals": {
+    "promotionTitle": "Promotion!",
+    "promotionText": "Your pawn reached the last rank. Choose what it becomes.",
+    "resignTitle": "Resign?",
+    "resignText": "If you resign, the win goes to your opponent. This can't be undone.",
+    "keepPlaying": "Keep playing",
+    "resignButton": "Resign",
+    "kingLostTitle": "Your king was captured!",
+    "kingLostText": "You have a Wild saved. Use it to bring your king back and remove the piece that captured it.",
+    "rescueKing": "Rescue king",
+    "kingTakenTitle": "You captured the king!",
+    "kingTakenText": "Your opponent has a Wild saved and is deciding whether to rescue their king.",
+    "victory": "Victory!",
+    "defeat": "Defeat",
+    "victoryText": "You captured the enemy king and they had no shield. The match is yours.",
+    "defeatText": "Your king was captured and you had no Wild saved.",
+    "drawTitle": "Draw!",
+    "drawText": "The match ends in a draw: no legal moves without check, or the deck ran out.",
+    "analyze": "Analyze match",
+    "backHome": "Back to home",
+    "gotIt": "Got it",
+    "howToPlay": "How to play",
+    "rules": [
+      "<strong>Check matters.</strong> You can't leave your king in check or move it to an attacked square. No legal moves while in check means checkmate — you lose.",
+      "<strong>You can also win by capturing the king.</strong> If you take the enemy king and they have no Wild saved, the match is yours.",
+      "<strong>The card rules.</strong> Each turn you draw a card and it decides how many chess moves you make.",
+      "<strong>1 to 5:</strong> as many moves as the number says.",
+      "<strong>Reverse:</strong> both players switch sides. It's still your turn, but now you command the other army (with its shield and captured pieces) and play 1 move.",
+      "<strong>Skip:</strong> you lose your turn without moving.",
+      "<strong>+2:</strong> you get back your last 2 captured pieces and lose your turn.",
+      "<strong>Wild:</strong> saved as your king's shield (only one at a time). If your king is captured, spend it to revive the king and remove the attacker. Without a shield, you lose.",
+      "Everything else is normal chess: promotion, castling and en passant work as usual."
+    ]
+  },
+  "drawCard": "Draw a card",
+  "aiOpponent": "AI"
 }
