@@ -37,5 +37,8 @@
     "ongoing": "Unfinished match"
   },
   "ratingLabel": "Rating",
-  "unrated": "Unchanged (private)"
+  "unrated": "Unchanged (private)",
+  "aiUnrated": "Vs AI · unrated",
+  "aiTemporary": "Temporary analysis: games against the AI are not saved. It is cleared when you start another.",
+  "aiExpired": "This game against the AI is no longer available: it is only kept on this device until you start another one."
 }

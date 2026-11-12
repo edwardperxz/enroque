@@ -37,5 +37,8 @@
     "ongoing": "Partida sin terminar"
   },
   "ratingLabel": "Rating",
-  "unrated": "Sin cambios (privada)"
+  "unrated": "Sin cambios (privada)",
+  "aiUnrated": "Contra la IA · sin rating",
+  "aiTemporary": "Análisis temporal: las partidas contra la IA no se guardan. Se borra al empezar otra.",
+  "aiExpired": "Esta partida contra la IA ya no está disponible: solo se guarda en este dispositivo hasta que empiezas otra."
 }

@@ -13,6 +13,7 @@ import BackButton from '../components/BackButton';
 import { PageHeader } from '../components/PageHeader';
 import { PlayerStrip } from '../components/PlayerStrip';
 import { MoveEntry, isSpecialMove } from '../components/MoveEntry';
+import { buildAIAnalysis, isAIGameId } from '../../services/aiGameStore';
 import './game/game.css';
 
 interface AnalysisMove {
@@ -41,6 +42,10 @@ interface AnalysisData {
     player1: number; player2: number | null;
     player1Rating: number; player2Rating: number | null;
   } | null;
+  /** Partida contra la IA: análisis calculado en el dispositivo, sin guardar. */
+  local?: boolean;
+  /** En partidas contra la IA, el color con el que empezó el jugador. */
+  you?: 'white' | 'black';
 }
 
 const QUALITY_KEYS = ['BOOK', 'GOOD', 'REGULAR', 'MISTAKE'] as const;
@@ -162,6 +167,18 @@ export const PostGameAnalysis: React.FC = () => {
   const loadAnalysis = async (gameId: string) => {
     try {
       setLoading(true);
+      setError('');
+      // Contra la IA no hay nada en el servidor: el análisis se calcula aquí, al momento.
+      if (isAIGameId(gameId)) {
+        const local = buildAIAnalysis(gameId, {
+          me: user?.username || localStorage.getItem('playerName') || t('game:you'),
+          ai: (d) => `${t('game:aiOpponent')} · ${t(`ai:difficulty.${d}`)}`,
+        });
+        if (!local) throw new Error(t('analysis:aiExpired'));
+        setAnalysis(local as AnalysisData);
+        setReplayMoveIndex(-1);
+        return;
+      }
       const res = await fetch(`/api/users/game/${gameId}/analysis`);
       if (!res.ok) {
         throw new Error(t('analysis:loadError'));
@@ -231,7 +248,7 @@ export const PostGameAnalysis: React.FC = () => {
     return (
       <div className="analysis-page">
         <div className="analysis-container">
-          <BackButton to="/history" />
+          <BackButton to={id && isAIGameId(id) ? '/play-ai' : '/history'} />
           <div className="dashboard-error" role="alert">
             <span>{error || t('analysis:notFound')}</span>
           </div>
@@ -244,8 +261,10 @@ export const PostGameAnalysis: React.FC = () => {
 
   // Resultado contado a quien lo mira: Victoria / Derrota si jugó, o quién ganó si no.
   const winnerName = analysis.winnerName ?? (result === 'white' ? players.white : result === 'black' ? players.black : null);
-  const me = user?.username;
+  // Contra la IA siempre jugó quien mira (la partida solo existe en su dispositivo).
+  const me = analysis.local && analysis.you ? players[analysis.you] : user?.username;
   const iPlayed = !!me && (me === players.white || me === players.black);
+  const backTo = analysis.local ? '/play-ai' : '/history';
   let resultTone: 'win' | 'loss' | 'draw' | 'neutral' | 'ongoing';
   let resultLabel: string;
   let ResultIcon: React.ElementType;
@@ -286,7 +305,7 @@ export const PostGameAnalysis: React.FC = () => {
   return (
     <div className="analysis-page gp-embedded">
       <div className="gp-embedded-head">
-        <BackButton to="/history" />
+        <BackButton to={backTo} />
       </div>
 
       <div className="an-top">
@@ -306,6 +325,9 @@ export const PostGameAnalysis: React.FC = () => {
           <div className="an-stat"><span>{t('analysis:duration')}</span><strong>{formatDuration(duration)}</strong></div>
           <div className="an-stat"><span>{t('analysis:moves')}</span><strong>{totalMoves}</strong></div>
           <div className="an-stat"><span>{t('analysis:captures')}</span><strong>{analysis.keyMoments.captures.length}</strong></div>
+          {analysis.local && (
+            <div className="an-stat"><span>{t('analysis:ratingLabel')}</span><strong>{t('analysis:aiUnrated')}</strong></div>
+          )}
           {unrated && (
             <div className="an-stat"><span>{t('analysis:ratingLabel')}</span><strong>{t('analysis:unrated')}</strong></div>
           )}
@@ -418,10 +440,11 @@ export const PostGameAnalysis: React.FC = () => {
           <button
             type="button"
             className="an-cta"
-            onClick={() => { soundManager.play('button-click'); navigate('/dashboard'); }}
+            onClick={() => { soundManager.play('button-click'); navigate(analysis.local ? '/play-ai' : '/dashboard'); }}
           >
             {t('analysis:playAgain')}
           </button>
+          {analysis.local && <p className="an-hint">{t('analysis:aiTemporary')}</p>}
         </aside>
       </div>
     </div>

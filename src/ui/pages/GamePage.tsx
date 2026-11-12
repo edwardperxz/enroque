@@ -15,6 +15,7 @@ import { Position } from '../../core/position';
 import { ChessBoard } from '../../core/board';
 import { PieceFactory, PieceType } from '../../core/piece';
 import { soundManager } from '../../services/soundManager';
+import { recordAIResult } from '../../services/aiGameStore';
 import { useAIPlayer } from '../../hooks/useAIPlayer';
 import { Difficulty } from '../../ai/types';
 import type { GameCard } from '../../cards/card';
@@ -787,6 +788,11 @@ export const GamePage: React.FC = () => {
   useEffect(() => {
     if (gameState?.phase === 'draw') {
       soundManager.play('draw');
+      // Contra la IA: la partida queda solo en este dispositivo para el análisis.
+      if (isVsAI && gameId) {
+        saveAIGame(gameState);
+        recordAIResult(gameId, 'draw');
+      }
     }
   }, [gameState?.phase]);
 
@@ -794,10 +800,11 @@ export const GamePage: React.FC = () => {
   const prevPhaseRef = useRef<string | undefined>(undefined);
   useEffect(() => {
     if (gameState?.phase === 'finished' && prevPhaseRef.current !== 'finished') {
-      if (gameState && gameState?.winner === colorFor(gameState)) {
-        soundManager.play('victory');
-      } else {
-        soundManager.play('defeat');
+      const won = !!gameState && gameState?.winner === colorFor(gameState);
+      soundManager.play(won ? 'victory' : 'defeat');
+      if (isVsAI && gameId && gameState) {
+        saveAIGame(gameState);
+        recordAIResult(gameId, won ? 'win' : 'loss');
       }
     }
     prevPhaseRef.current = gameState?.phase;

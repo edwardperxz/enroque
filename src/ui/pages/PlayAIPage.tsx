@@ -10,6 +10,7 @@ import { useNavigate } from 'react-router-dom';
 import { DifficultySelector, DIFFICULTY_OPTIONS } from '../components/DifficultySelector';
 import { Difficulty } from '../../ai/types';
 import { soundManager } from '../../services/soundManager';
+import { pruneAIGames, readAIStats } from '../../services/aiGameStore';
 import { Robot, Trophy, Target, Handshake, GameController, Play, Shuffle } from '@phosphor-icons/react';
 import BackButton from '../components/BackButton';
 import { PageHeader } from '../components/PageHeader';
@@ -63,14 +64,7 @@ export const PlayAIPage: React.FC = () => {
   const [colorChoice, setColorChoice] = useState<ColorChoice>('white');
   const [starting, setStarting] = useState(false);
 
-  const [stats] = useState<Stats>(() => {
-    try {
-      const saved = localStorage.getItem('ai-stats');
-      return saved ? JSON.parse(saved) : { wins: 0, losses: 0, draws: 0, totalGames: 0 };
-    } catch {
-      return { wins: 0, losses: 0, draws: 0, totalGames: 0 };
-    }
-  });
+  const [stats] = useState<Stats>(() => readAIStats());
 
   const level = DIFFICULTY_OPTIONS.find((o) => o.value === difficulty)!;
   const LevelIcon = level.icon;
@@ -88,6 +82,8 @@ export const PlayAIPage: React.FC = () => {
     soundManager.play('button-click');
     setStarting(true);
     const gameId = `ai-${Date.now()}`;
+    // Las partidas contra la IA no se guardan: al empezar otra, la anterior se borra.
+    pruneAIGames();
     const playerColor: 'white' | 'black' =
       colorChoice === 'random' ? (Math.random() > 0.5 ? 'white' : 'black') : colorChoice;
     const aiColor = playerColor === 'white' ? 'black' : 'white';
