@@ -1,14 +1,24 @@
 {
   "title": "Buscar Partida Online",
-  "subtitle": "Te emparejaremos con un oponente...",
+  "subtitle": "Te emparejamos con un rival de tu nivel en segundos.",
   "findOpponent": "Buscar Oponente",
-  "searching": "Buscando oponente...",
-  "timeElapsed": "Tiempo:",
-  "playersInQueue": "Jugadores en cola:",
+  "searching": "Buscando rival…",
+  "timeElapsed": "Tiempo de búsqueda",
+  "playersInQueue": "En cola",
   "cancelSearch": "Cancelar búsqueda",
-  "matchFound": "¡Partida Encontrada!",
+  "matchFound": "¡Rival encontrado!",
   "accept": "Aceptar",
   "decline": "Rechazar",
-  "entering": "Entrando...",
-  "expandedRange": "Rango de búsqueda ampliado"
+  "entering": "Entrando a la sala…",
+  "expandedRange": "Ampliamos el rango de búsqueda para encontrarte rival antes.",
+  "searchingSub": "Estamos barajando la cola para encontrarte a alguien de tu nivel.",
+  "yourRating": "Tu rating",
+  "retry": "Reintentar",
+  "tipsTitle": "Mientras esperas",
+  "tips": [
+    "Un Wild guardado protege a tu rey una vez: úsalo con cabeza.",
+    "La carta Reverse te hace cambiar de bando. ¡Mira bien el tablero!",
+    "Con +2 recuperas piezas capturadas, pero pierdes el turno.",
+    "Skip te deja sin turno: a veces conviene no arriesgar."
+  ]
 }

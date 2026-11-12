@@ -4,7 +4,10 @@ import { useNavigate } from 'react-router-dom';
 import { soundManager } from '../../services/soundManager';
 import api from '../../services/api';
 import { Target, TrendUp, Fire, Star, Check, Trophy, LockKey } from '@phosphor-icons/react';
+import { PageHeader } from '../components/PageHeader';
 import BackButton from '../components/BackButton';
+import { AchievementMedal, achievementArt } from '../components/AchievementMedal';
+import './achievements.css';
 
 interface Achievement {
   id: string;
@@ -44,15 +47,15 @@ const AchievementCard: React.FC<{ achievement: Achievement }> = ({ achievement }
   const { t, i18n } = useTranslation();
   const percent = Math.min(100, Math.round((achievement.progress / achievement.threshold) * 100));
 
+  const { color } = achievementArt(achievement.key, achievement.category);
+
+  // Medallón como las insignias de la portada (sin emojis)
   return (
-    <div className={`achievement-card ${achievement.unlocked ? 'achievement-unlocked' : ''}`}>
-      <div className="achievement-icon">
-        <span className="achievement-emoji">{achievement.icon}</span>
-        {achievement.unlocked && <Check size={16} weight="bold" className="achievement-check" />}
-      </div>
+    <div className={`achievement-card ach-badge dsh-c-${color} ${achievement.unlocked ? 'achievement-unlocked' : 'is-locked'}`}>
+      <AchievementMedal achievementKey={achievement.key} category={achievement.category} unlocked={achievement.unlocked} />
       <div className="achievement-info">
-        <h4 className="achievement-name">{achievement.name}</h4>
-        <p className="achievement-desc">{achievement.description}</p>
+        <h4 className="achievement-name">{t(`achievements:items.${achievement.key}.name`, { defaultValue: achievement.name })}</h4>
+        <p className="achievement-desc">{t(`achievements:items.${achievement.key}.desc`, { defaultValue: achievement.description })}</p>
         {!achievement.unlocked && (
           <div className="achievement-progress-bar">
             <div
@@ -123,10 +126,13 @@ export const AchievementsPage: React.FC = () => {
         )}
 
         <div className="achievements-header">
-          <h1><Trophy size={32} weight="fill" className="page-title-icon" /> {t('achievements:title')}</h1>
-          <p className="achievements-subtitle">
-            {data?.unlockedCount ?? 0} / {data?.totalCount ?? 0} {t('achievements:unlocked')}
-          </p>
+          <PageHeader
+            icon={Trophy}
+            color="yellow"
+            kicker={t('common:pageKicker.achievements')}
+            title={t('achievements:title')}
+            subtitle={`${data?.unlockedCount ?? 0} / ${data?.totalCount ?? 0} ${t('achievements:unlocked')}`}
+          />
           <div className="achievements-progress">
             <div
               className="achievements-progress-fill"

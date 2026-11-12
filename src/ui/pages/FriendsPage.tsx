@@ -4,6 +4,8 @@ import friendService, { FriendUser, FriendshipRequest } from '../../services/fri
 import FriendInviteModal from '../components/FriendInviteModal';
 import { soundManager } from '../../services/soundManager';
 import { Users, Envelope, MagnifyingGlass } from '@phosphor-icons/react';
+import { PageHeader } from '../components/PageHeader';
+import BackButton from '../components/BackButton';
 
 type TabType = 'friends' | 'requests' | 'search';
 
@@ -121,13 +123,9 @@ export const FriendsPage: React.FC = () => {
   };
 
   return (
-    <div className="dashboard-page">
-      <div className="dashboard-header">
-        <div className="friends-header-icon">
-          <Users size={48} weight="fill" />
-        </div>
-        <h1>{t('friends:title')}</h1>
-      </div>
+    <div className="dashboard-page friends-page">
+      <BackButton />
+      <PageHeader icon={Users} color="green" kicker={t('common:pageKicker.friends')} title={t('friends:title')} />
 
       {error && (
         <div className="dashboard-error" role="alert">

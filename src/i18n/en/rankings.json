@@ -11,5 +11,6 @@
   "emptyAction": "The first match sets things in motion.",
   "cta": "Play now",
   "back": "Back",
-  "yourRank": "Your rank"
+  "yourRank": "Your rank",
+  "loadError": "Couldn't load the rankings."
 }

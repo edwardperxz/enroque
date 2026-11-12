@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { Eye, EyeSlash } from '@phosphor-icons/react';
+import { useTranslation } from 'react-i18next';
 
 interface PasswordFieldProps {
   id: string;
@@ -28,6 +29,7 @@ export const PasswordField: React.FC<PasswordFieldProps> = ({
   onTogglePassword,
   'aria-label': ariaLabel,
 }) => {
+  const { t } = useTranslation();
   const [internalShow, setInternalShow] = useState(false);
   const isShowing = onTogglePassword ? showPassword : internalShow;
   const handleToggle = onTogglePassword || (() => setInternalShow(prev => !prev));
@@ -50,7 +52,7 @@ export const PasswordField: React.FC<PasswordFieldProps> = ({
         type="button"
         className="password-toggle"
         onClick={handleToggle}
-        aria-label={isShowing ? 'Ocultar contraseña' : 'Mostrar contraseña'}
+        aria-label={isShowing ? t('auth:password.hide') : t('auth:password.show')}
         tabIndex={-1}
         disabled={disabled}
       >

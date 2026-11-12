@@ -22,7 +22,11 @@
   "start": "Iniciar",
   "close": "Cerrar",
   "accessibility": {
-    "skipToContent": "Saltar al contenido principal"
+    "skipToContent": "Saltar al contenido principal",
+    "board": "Tablero de ajedrez",
+    "squarePiece": "{{square}}: {{piece}}, {{color}}",
+    "squareEmpty": "{{square}}: vacía",
+    "validMove": "movimiento posible"
   },
   "pieces": {
     "king": "Rey",
@@ -83,5 +87,23 @@
     "skip": "⊘ Skip",
     "plus2Revive": "+2 Revivir",
     "wild": "★ Wild"
+  },
+  "pageKicker": {
+    "history": "Tus partidas",
+    "profile": "Ficha de jugador",
+    "rankings": "Clasificación global",
+    "rules": "Cómo se juega",
+    "about": "Sobre ENROQUE",
+    "settings": "Preferencias",
+    "achievements": "Vitrina de logros",
+    "tournaments": "Competición",
+    "friends": "Comunidad",
+    "analysis": "Repaso de partida",
+    "playAi": "Entrenamiento",
+    "matchmaking": "Partida online",
+    "createRoom": "Sala privada",
+    "waiting": "Sala de espera",
+    "spectate": "Modo espectador",
+    "bracket": "Cuadro del torneo"
   }
 }

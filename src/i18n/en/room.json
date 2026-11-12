@@ -12,7 +12,8 @@
     "enterRoom": "Enter Room",
     "createRoom": "Create Room",
     "creating": "Creating...",
-    "backToDashboard": "Back to Dashboard"
+    "backToDashboard": "Back to Dashboard",
+    "subtitle": "Pick your color and we'll give you a code to invite a friend."
   },
   "waiting": {
     "title": "Waiting Room",
@@ -27,7 +28,9 @@
     "white": "White",
     "black": "Black",
     "joining": "Joining the room...",
-    "waitForCreator": "Wait for the creator to start the game."
+    "waitForCreator": "Wait for the creator to start the game.",
+    "codeLabel": "Room code",
+    "codeHint": "Send it to your opponent: they enter it under “Join game” on their home screen."
   },
   "errors": {
     "enterName": "Enter your name",

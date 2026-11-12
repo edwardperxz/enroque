@@ -4,6 +4,8 @@ import { useNavigate } from 'react-router-dom';
 import { soundManager } from '../../services/soundManager';
 import { GameCardsGrid, aboutGameCards } from '../components/GameCardsGrid';
 import { SafeHTML } from '../components/SafeHTML';
+import { PageHeader } from '../components/PageHeader';
+import { Info } from '@phosphor-icons/react';
 import BackButton from '../components/BackButton';
 
 export const AboutPage: React.FC = () => {
@@ -19,10 +21,7 @@ export const AboutPage: React.FC = () => {
       <div className="about-container">
         <BackButton />
 
-        <div className="about-header">
-          <img src="/wordmark.svg" alt="ENROQUE" className="about-wordmark" aria-hidden="true" />
-          <h1 className="about-title">{t('title')}</h1>
-        </div>
+        <PageHeader icon={Info} color="blue" kicker={t('common:pageKicker.about')} title={t('title')} />
 
         <div className="about-content">
           <section className="about-section">

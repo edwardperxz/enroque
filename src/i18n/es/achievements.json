@@ -15,5 +15,63 @@
     "special": "Especial"
   },
   "unlockedOn": "Desbloqueado el {{date}}",
-  "error": "No se pudieron cargar los logros"
+  "error": "No se pudieron cargar los logros",
+  "items": {
+    "first_game": {
+      "name": "Primera partida",
+      "desc": "Juega tu primera partida"
+    },
+    "first_win": {
+      "name": "Primera victoria",
+      "desc": "Gana tu primera partida"
+    },
+    "five_wins": {
+      "name": "Racha ganadora",
+      "desc": "Gana 5 partidas"
+    },
+    "ten_wins": {
+      "name": "Veterano",
+      "desc": "Gana 10 partidas"
+    },
+    "twenty_five_wins": {
+      "name": "Campeón",
+      "desc": "Gana 25 partidas"
+    },
+    "fifty_games": {
+      "name": "Jugador dedicado",
+      "desc": "Juega 50 partidas"
+    },
+    "hundred_games": {
+      "name": "Leyenda",
+      "desc": "Juega 100 partidas"
+    },
+    "rating_1300": {
+      "name": "Subiendo",
+      "desc": "Alcanza 1300 de rating"
+    },
+    "rating_1500": {
+      "name": "Competidor",
+      "desc": "Alcanza 1500 de rating"
+    },
+    "rating_1800": {
+      "name": "Maestro",
+      "desc": "Alcanza 1800 de rating"
+    },
+    "king_hunter": {
+      "name": "Cazador de reyes",
+      "desc": "Captura 10 reyes"
+    },
+    "perfect_game": {
+      "name": "Partida perfecta",
+      "desc": "Gana una partida sin cometer errores"
+    },
+    "first_friend": {
+      "name": "Socializador",
+      "desc": "Agrega a tu primer amigo"
+    },
+    "five_friends": {
+      "name": "Popular",
+      "desc": "Ten 5 amigos"
+    }
+  }
 }

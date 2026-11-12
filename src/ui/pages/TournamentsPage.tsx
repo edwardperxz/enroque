@@ -5,6 +5,8 @@ import { tournamentService, Tournament } from '../../services/tournamentService'
 import { useAuth } from '../../contexts/AuthContext';
 import { soundManager } from '../../services/soundManager';
 import { ClipboardText, Sword, Trophy, Users, GameController } from '@phosphor-icons/react';
+import { PageHeader } from '../components/PageHeader';
+import BackButton from '../components/BackButton';
 
 export function TournamentsPage() {
   const { t } = useTranslation();
@@ -64,6 +66,7 @@ export function TournamentsPage() {
     return (
       <div className="tournaments-page">
         <div className="tournaments-container">
+          <BackButton />
           <h1 className="tournaments-title">{t('tournaments:title')}</h1>
           <p className="loading-text">{t('common:loading')}</p>
         </div>
@@ -74,9 +77,13 @@ export function TournamentsPage() {
   return (
     <div className="tournaments-page">
       <div className="tournaments-container">
-        <div className="tournaments-header">
-          <h1 className="tournaments-title"><Trophy size={28} weight="fill" /> {t('tournaments:title')}</h1>
-          {user && (
+        <BackButton />
+        <PageHeader
+          icon={Trophy}
+          color="red"
+          kicker={t('common:pageKicker.tournaments')}
+          title={t('tournaments:title')}
+          actions={user && (
             <button
               className="btn-create"
               onClick={() => setShowCreate(!showCreate)}
@@ -84,7 +91,7 @@ export function TournamentsPage() {
               {showCreate ? t('tournaments:cancel') : t('tournaments:create')}
             </button>
           )}
-        </div>
+        />
 
         {error && <div className="tournament-error">{error}</div>}
 

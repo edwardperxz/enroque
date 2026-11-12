@@ -1,5 +1,6 @@
 import React, { createContext, useContext, useState, useEffect, ReactNode } from 'react';
 import api from '../services/api';
+import socketService from '../services/socketService';
 
 export interface User {
   id: string;
@@ -67,6 +68,14 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     checkAuth();
   }, []);
 
+  // Socket en tiempo real mientras haya sesión: así llegan invitaciones, avisos de torneo y
+  // notificaciones en cualquier pantalla (las páginas de juego reutilizan esta conexión).
+  const userId = user?.id;
+  useEffect(() => {
+    if (!userId) return;
+    socketService.connect(localStorage.getItem('accessToken') || undefined);
+  }, [userId]);
+
   const login = async (email: string, password: string) => {
     const response = await api.post('/auth/login', { email, password });
     const { user: userData, accessToken } = response.data;
@@ -95,6 +104,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
       console.error('Error al cerrar sesión:', error);
     } finally {
       localStorage.removeItem('accessToken');
+      socketService.disconnect();
       setUser(null);
     }
   };

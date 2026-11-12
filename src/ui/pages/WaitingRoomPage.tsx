@@ -11,7 +11,11 @@ import { useAuth } from '../../contexts/AuthContext';
 import api from '../../services/api';
 import { socketService } from '../../services/socketService';
 import { soundManager } from '../../services/soundManager';
-import { Warning, GameController } from '@phosphor-icons/react';
+import { Warning, GameController, Copy, Check, Play } from '@phosphor-icons/react';
+import { PageHeader } from '../components/PageHeader';
+import BackButton from '../components/BackButton';
+import { PieceSvg } from '../components/PieceSvg';
+import './game/game.css';
 
 interface Player {
   name: string;
@@ -43,6 +47,12 @@ export const WaitingRoomPage: React.FC = () => {
   useEffect(() => {
     let mounted = true;
     let joinedRoomId: string | null = null;
+    // La partida solo se abre con la sesión de sala (color incluido) ya guardada: el servidor
+    // puede avisar de PLAYING antes de que llegue la respuesta de /rooms/join y GamePage
+    // arrancaría con el color equivocado.
+    let sessionReady = false;
+    let pendingStart = false;
+    const offFns: Array<() => void> = [];
 
     const loadAndJoinRoom = async () => {
       if (!code) return;
@@ -58,9 +68,20 @@ export const WaitingRoomPage: React.FC = () => {
         joinedRoomId = room.id;
 
         const userId = user?.id || localStorage.getItem('userId');
-        const isRoomCreator = room.player1Id === userId;
-        const alreadyJoined = room.player2Id === userId;
+        // player*UserId es el usuario registrado; player*Id puede ser un id de sesión (invitados)
+        const isRoomCreator = !!userId && (room.player1UserId === userId || room.player1Id === userId);
+        const alreadyJoined = !!userId && (room.player2UserId === userId || room.player2Id === userId);
         setIsCreator(isRoomCreator);
+
+        // Sesión de sala para GamePage (también en salas de matchmaking/torneo y al reconectar,
+        // donde no se pasa por /rooms/join): sin esto la partida cargaba otra sala o "no encontrada".
+        if (isRoomCreator || alreadyJoined) {
+          localStorage.setItem('roomId', room.id);
+          localStorage.setItem('roomCode', room.roomCode || code);
+          localStorage.setItem('playerColor', (isRoomCreator ? room.player1Color : room.player2Color) || (isRoomCreator ? 'WHITE' : 'BLACK'));
+          if (user?.username) localStorage.setItem('playerName', user.username);
+          sessionReady = true;
+        }
 
         // Si la partida ya est en curso, redirigir directamente
         if (room.status === 'PLAYING') {
@@ -108,16 +129,22 @@ export const WaitingRoomPage: React.FC = () => {
             // Solo el joiner navega automticamente al detectar PLAYING.
             // El creador navega manualmente al hacer click en "Iniciar Partida".
             if (!isRoomCreator) {
-              navigate(`/game/${joinedRoomId}`);
+              if (sessionReady) navigate(`/game/${joinedRoomId}`);
+              else pendingStart = true;
             }
           }
         };
 
         socketService.on('player:joined', handlePlayerJoined);
         socketService.on('game:state', handleGameState);
+        offFns.push(
+          () => socketService.off('player:joined', handlePlayerJoined),
+          () => socketService.off('game:state', handleGameState),
+        );
 
         // 4. Unirse a la sala por socket (recibe game:state del servidor)
-        socketService.joinRoom(room.id);
+        // El servidor busca la sala por CÓDIGO en room:join (con el id no encontraba nada)
+        socketService.joinRoom(room.roomCode || code);
 
         // 5. Si no es creador y no se ha unido, unirse por API
         if (!isRoomCreator && !alreadyJoined && !room.player2Id) {
@@ -132,6 +159,11 @@ export const WaitingRoomPage: React.FC = () => {
             localStorage.setItem('roomCode', joinResponse.data.roomCode);
             localStorage.setItem('playerColor', joinResponse.data.playerColor);
             localStorage.setItem('playerName', user?.username || 'Jugador');
+            sessionReady = true;
+            if (pendingStart && mounted) {
+              navigate(`/game/${joinResponse.data.roomId}`);
+              return;
+            }
 
             setSecondPlayerJoined(true);
             soundManager.play('opponent-joined');
@@ -168,7 +200,7 @@ export const WaitingRoomPage: React.FC = () => {
           setSecondPlayerJoined(true);
         } else {
           playerList.push({
-            name: 'Esperando oponente...',
+            name: t('game:waitingForOpponent'),
             color: 'black',
             connected: false,
           });
@@ -176,12 +208,6 @@ export const WaitingRoomPage: React.FC = () => {
 
         setPlayers(playerList);
         setLoading(false);
-
-        // Cleanup
-        return () => {
-          socketService.off('player:joined', handlePlayerJoined);
-          socketService.off('game:state', handleGameState);
-        };
       } catch (err: any) {
         if (mounted) {
           setError(err.response?.data?.error || 'Error al cargar la sala');
@@ -194,6 +220,8 @@ export const WaitingRoomPage: React.FC = () => {
 
     return () => {
       mounted = false;
+      // Los listeners se registran dentro de la función async: se quitan aquí
+      offFns.forEach((off) => off());
     };
   }, [code, navigate, user]);
 
@@ -215,12 +243,10 @@ export const WaitingRoomPage: React.FC = () => {
 
   if (loading) {
     return (
-      <div className="play-ai-page">
-        <div className="play-ai-container">
-          <div className="play-ai-header">
-            <div className="spinner"></div>
-            <p>{t('room:waiting.loading')}</p>
-          </div>
+      <div className="wr-page">
+        <div className="wr-loading" role="status">
+          <div className="waiting-spinner"></div>
+          <p>{t('room:waiting.loading')}</p>
         </div>
       </div>
     );
@@ -228,106 +254,88 @@ export const WaitingRoomPage: React.FC = () => {
 
   if (error) {
     return (
-      <div className="play-ai-page">
-        <div className="play-ai-container">
-          <div className="play-ai-header">
-            <span className="play-ai-icon"><Warning size={48} weight="fill" /></span>
-            <h1>Error</h1>
-            <p className="play-ai-subtitle">{error}</p>
-          </div>
-          <button
-            className="play-ai-back"
-            onClick={() => navigate('/dashboard')}
-          >
-            {t('room:create.backToDashboard')}
-          </button>
+      <div className="wr-page">
+        <div className="wr-container">
+          <BackButton to="/dashboard" />
+          <PageHeader icon={Warning} color="red" kicker={t('common:pageKicker.waiting')} title={t('common:error')} subtitle={error} />
         </div>
       </div>
     );
   }
 
+  // Siempre dos asientos: blancas y negras (el segundo vacío hasta que entra el rival).
+  const seats: Player[] = [
+    players.find((p) => p.color === 'white') || { name: t('room:waiting.waitingForOpponent'), color: 'white', connected: false },
+    players.find((p) => p.color === 'black') || { name: t('room:waiting.waitingForOpponent'), color: 'black', connected: false },
+  ];
+
   return (
-    <div className="play-ai-page">
-      <div className="play-ai-container">
-        {/* Header */}
-        <div className="play-ai-header">
-          <span className="play-ai-icon"><GameController size={48} weight="fill" /></span>
-          <h1>{t('room:waiting.title')}</h1>
-          <p className="play-ai-subtitle">
-            {secondPlayerJoined
-              ? t('room:waiting.opponentJoined')
-              : t('room:waiting.shareCodePrompt')}
-          </p>
-        </div>
+    <div className="wr-page">
+      <div className="wr-container">
+        <BackButton to="/dashboard" />
 
-        {/* Back button */}
-        <button
-          className="play-ai-back"
-          onClick={() => { soundManager.play('button-click'); navigate('/dashboard'); }}
-        >
-          {t('room:create.backToDashboard')}
-        </button>
+        <PageHeader
+          icon={GameController}
+          color="green"
+          kicker={t('common:pageKicker.waiting')}
+          title={t('room:waiting.title')}
+          subtitle={secondPlayerJoined ? t('room:waiting.opponentJoined') : t('room:waiting.shareCodePrompt')}
+        />
 
-        {/* Room Code */}
-        <div className="waiting-room-code-section">
-          <div className="room-code room-code-reveal">{code}</div>
+        {/* Código de la sala */}
+        <section className="wr-code-card" aria-label={t('room:waiting.copyCode')}>
+          <span className="wr-code-label">{t('room:waiting.codeLabel')}</span>
+          <div className="wr-code" aria-live="polite">
+            {(code || '').split('').map((ch, i) => <span key={i}>{ch}</span>)}
+          </div>
           <button
-            className={`btn-copy ${copied ? 'copied' : ''}`}
+            type="button"
+            className={`wr-copy ${copied ? 'is-copied' : ''}`}
             onClick={handleCopyCode}
           >
+            {copied ? <Check size={20} weight="bold" /> : <Copy size={20} weight="bold" />}
             {copied ? t('room:waiting.copied') : t('room:waiting.copyCode')}
           </button>
-        </div>
+          <p className="wr-code-hint">{t('room:waiting.codeHint')}</p>
+        </section>
 
-        {/* Players */}
-        <div className="waiting-players-simple">
-          {players.map((player, index) => (
-            <div
-              key={index}
-              className={`waiting-player-simple ${player.color} ${!player.connected ? 'empty' : ''}`}
-            >
-              <div className={`player-avatar-simple ${player.color}`}>
-                {player.connected ? player.name.charAt(0).toUpperCase() : '?'}
-              </div>
-              <div className="player-info-simple">
-                <span className="player-name-simple">{player.name}</span>
-                <span className="player-color-label">
-                  {player.color === 'white' ? `${t('room:waiting.white')}` : `${t('room:waiting.black')}`}
+        {/* Jugadores */}
+        <section className="wr-seats">
+          {seats.map((player, index) => (
+            <React.Fragment key={player.color}>
+              {index === 1 && <span className="wr-vs" aria-hidden="true">VS</span>}
+              <div className={`wr-seat ${player.connected ? 'is-ready' : 'is-empty'}`}>
+                <span className={`gp-avatar gp-avatar--${player.color} wr-seat-avatar`} aria-hidden="true">
+                  {player.connected ? (
+                    <PieceSvg piece={{ id: `wr-${player.color}`, type: 'king', color: player.color, position: null, hasMoved: false, originalColor: player.color } as any} />
+                  ) : (
+                    <span className="wr-seat-q">?</span>
+                  )}
                 </span>
+                <div className="wr-seat-text">
+                  <span className="wr-seat-name">{player.name}</span>
+                  <span className="wr-seat-color">
+                    {player.color === 'white' ? t('room:waiting.white') : t('room:waiting.black')}
+                  </span>
+                </div>
+                <span className={`wr-seat-dot ${player.connected ? 'on' : ''}`} aria-hidden="true" />
               </div>
-              <div className={`player-status-dot ${player.connected ? 'connected' : 'disconnected'}`} />
-            </div>
+            </React.Fragment>
           ))}
+        </section>
+
+        {/* Estado y acción */}
+        <div className={`wr-status ${secondPlayerJoined ? 'is-ready' : ''}`} role="status">
+          {!secondPlayerJoined && <span className="gp-thinking-dots" aria-hidden="true"><i /><i /><i /></span>}
+          {secondPlayerJoined
+            ? (isCreator ? t('room:waiting.readyToStart') : t('room:waiting.waitForCreator'))
+            : (isCreator ? t('room:waiting.waitingForOpponent') : t('room:waiting.joining'))}
         </div>
 
-        {/* Status */}
-        <div className="waiting-status-simple">
-          <span className={`status-dot ${secondPlayerJoined ? 'ready' : 'waiting'}`} />
-          {secondPlayerJoined ? t('room:waiting.readyToStart') : t('room:waiting.waitingForOpponent')}
-        </div>
-
-        {/* Start Game Button (creator only, when both players joined) */}
         {isCreator && secondPlayerJoined && (
-          <button className="play-ai-start-btn" onClick={handleStartGame}>
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
-              <polygon points="5 3 19 12 5 21 5 3" />
-            </svg>
-            {t('room:waiting.startGame')}
+          <button type="button" className="wr-start" onClick={handleStartGame}>
+            <Play size={22} weight="fill" /> {t('room:waiting.startGame')}
           </button>
-        )}
-
-        {/* Waiting message for joiner */}
-        {!isCreator && !secondPlayerJoined && (
-          <div className="waiting-message">
-            <p>{t('room:waiting.joining')}</p>
-          </div>
-        )}
-
-        {/* Waiting message for joiner after joining */}
-        {!isCreator && secondPlayerJoined && (
-          <div className="waiting-message">
-            <p>{t('room:waiting.waitForCreator')}</p>
-          </div>
         )}
       </div>
     </div>

@@ -1,0 +1,713 @@
+/* ============================================================
+   THEME 3D · ENROQUE
+   Capa global que lleva el lenguaje 3D cartoon del dashboard y la
+   landing a TODAS las pantallas: cabeceras, paneles, botones, campos,
+   pestañas, listas, estados (vacío/carga/error), modales, header,
+   footer y autenticación.
+   Se carga DESPUÉS de index.css: a igual especificidad, gana esta capa.
+   Solo tokens de brand/tokens.css. No cambia layouts (grid/flex) de
+   las páginas: solo superficie, profundidad, tipografía y movimiento.
+   ============================================================ */
+
+:root {
+  --t3-panel: var(--color-night-panel);
+  --t3-raised: var(--color-night-raised);
+  --t3-line: var(--color-outline);
+  --t3-radius: 20px;
+  --t3-depth: 0 8px 0 var(--color-outline);
+  --t3-depth-hover: 0 12px 0 var(--color-outline), 0 22px 40px -18px rgba(0, 0, 0, 0.7);
+  --t3-depth-sm: 0 5px 0 var(--color-outline);
+}
+
+/* ---------- Fondo general ---------- */
+body {
+  background:
+    radial-gradient(60% 45% at 85% 0%, rgba(132, 94, 247, 0.16), transparent 70%),
+    radial-gradient(50% 40% at 0% 100%, rgba(3, 118, 183, 0.14), transparent 70%),
+    var(--color-night);
+  background-attachment: fixed;
+}
+.app-layout,
+.main-content {
+  position: relative;
+  background: transparent;
+  isolation: isolate;
+}
+.main-content { padding-top: var(--space-5); }
+
+/* Las raíces de página dejan ver el fondo de cartas flotantes */
+.history-page,
+.profile-page,
+.rankings-page,
+.rules-page,
+.about-page,
+.settings-page,
+.achievements-page,
+.tournaments-page,
+.tournament-bracket-page,
+.analysis-page,
+.play-ai-page,
+.dashboard-page {
+  background: transparent;
+}
+
+/* Ancho y ritmo comunes de las pantallas de contenido */
+.history-container,
+.profile-container,
+.rankings-container,
+.rules-container,
+.about-container,
+.settings-container,
+.achievements-container,
+.tournaments-container,
+.analysis-container,
+.play-ai-container {
+  width: 100%;
+  max-width: 980px;
+  margin-left: auto;
+  margin-right: auto;
+}
+
+/* ---------- Cabecera de página (PageHeader) ---------- */
+.ph {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-5);
+  margin: var(--space-3) 0 var(--space-6);
+  text-align: left;
+  animation: dsh-enter 0.5s cubic-bezier(0.2, 0.9, 0.3, 1.2) both;
+}
+.ph-card {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 88px;
+  aspect-ratio: 2 / 3;
+  border-radius: 14px;
+  background: var(--c);
+  border: 6px solid var(--color-cream);
+  box-shadow: 0 0 0 3px var(--color-outline), 5px 8px 0 3px var(--color-outline);
+  transform: rotate(-7deg);
+  transition: transform 0.35s cubic-bezier(0.2, 0.9, 0.3, 1.5);
+}
+.ph:hover .ph-card { transform: rotate(5deg) translateY(-4px); }
+.ph-card-oval {
+  display: grid;
+  place-items: center;
+  width: 82%;
+  height: 76%;
+  border-radius: 50%;
+  background: #fff;
+  transform: rotate(-28deg);
+  color: var(--c);
+}
+.ph-card-oval svg { transform: rotate(28deg); filter: drop-shadow(1px 2px 0 var(--color-outline)); }
+.ph.dsh-c-yellow .ph-card-oval { color: var(--color-card-yellow-dark); }
+.ph-text { min-width: 0; }
+.ph-kicker { margin-bottom: var(--space-2); }
+.ph .ph-title {
+  margin: var(--space-2) 0 var(--space-1);
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-size: clamp(2rem, 4.6vw, 3.1rem);
+  line-height: 1.05;
+  letter-spacing: var(--tracking-display);
+  color: var(--color-text-on-dark);
+  text-shadow: 0 4px 0 var(--color-outline);
+  overflow-wrap: anywhere;
+}
+.ph .ph-sub {
+  margin: 0;
+  color: var(--color-text-secondary);
+  font-size: var(--text-lg);
+  font-weight: 600;
+  max-width: 60ch;
+}
+.ph-actions { display: flex; flex-wrap: wrap; gap: var(--space-2); justify-content: flex-end; }
+.ph-avatar.profile-avatar {
+  width: 96px;
+  height: 96px;
+  margin: 0;
+  font-size: 2.6rem;
+  border: 4px solid var(--color-outline);
+  box-shadow: 0 6px 0 var(--color-outline), inset 0 -6px 0 rgba(0, 0, 0, 0.18);
+  transform: rotate(-4deg);
+}
+
+/* Logros: la barra de progreso queda bajo la cabecera */
+.achievements-header { text-align: left; margin-bottom: var(--space-5); }
+.achievements-header .ph { margin-bottom: var(--space-3); }
+
+/* ---------- Botón Volver ---------- */
+.back-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 16px 8px 10px;
+  font-family: var(--font-display);
+  font-size: var(--text-small);
+  letter-spacing: var(--tracking-display);
+  color: var(--color-text-on-dark);
+  background: var(--t3-raised);
+  border: 3px solid var(--t3-line);
+  border-radius: 999px;
+  box-shadow: var(--t3-depth-sm);
+}
+.back-btn:hover:not(:disabled) { background: var(--t3-raised); color: var(--color-card-yellow); }
+
+/* ---------- Botones: profundidad 3D común ----------
+   El botón global pintaba fondo rojo oscuro en hover sobre CUALQUIER botón;
+   aquí el hover solo ilumina y eleva, conservando el color propio. */
+
+.history-cta-btn,
+.profile-cta-btn,
+.rankings-cta-btn,
+.rules-cta-btn,
+.achievements-cta-btn,
+.analysis-cta-btn,
+.play-ai-start-btn,
+.about-rules-btn,
+.btn-create,
+.btn-start,
+.btn-play-match,
+.btn-enter,
+.btn-copy,
+.btn-primary,
+.btn-secondary,
+.btn-danger,
+.modal-btn,
+.settings-reset-btn,
+.pagination-btn,
+.replay-btn,
+.btn-cancel-simple,
+.btn-analysis-link,
+.play-ai-back,
+.chat-send-btn {
+  border: 3px solid var(--t3-line);
+  border-radius: 14px;
+  box-shadow: var(--t3-depth-sm), inset 0 -4px 0 rgba(0, 0, 0, 0.2);
+  transition: transform 0.12s ease, box-shadow 0.12s ease, filter 0.15s ease;
+}
+:is(.history-cta-btn, .profile-cta-btn, .rankings-cta-btn, .rules-cta-btn, .achievements-cta-btn,
+    .analysis-cta-btn, .play-ai-start-btn, .about-rules-btn, .btn-create, .btn-start, .btn-play-match,
+    .btn-enter, .btn-copy, .btn-primary, .btn-secondary, .btn-danger, .modal-btn, .settings-reset-btn,
+    .pagination-btn, .replay-btn, .btn-cancel-simple, .btn-analysis-link, .play-ai-back,     .chat-send-btn):hover:not(:disabled) {
+  transform: translateY(-2px);
+  box-shadow: 0 7px 0 var(--t3-line), inset 0 -4px 0 rgba(0, 0, 0, 0.2);
+}
+:is(.history-cta-btn, .profile-cta-btn, .rankings-cta-btn, .rules-cta-btn, .achievements-cta-btn,
+    .analysis-cta-btn, .play-ai-start-btn, .about-rules-btn, .btn-create, .btn-start, .btn-play-match,
+    .btn-enter, .btn-copy, .btn-primary, .btn-secondary, .btn-danger, .modal-btn, .settings-reset-btn,
+    .pagination-btn, .replay-btn, .btn-cancel-simple, .btn-analysis-link, .play-ai-back,     .chat-send-btn):active:not(:disabled) {
+  transform: translateY(4px);
+  box-shadow: 0 1px 0 var(--t3-line), inset 0 -2px 0 rgba(0, 0, 0, 0.2);
+}
+.play-ai-start-btn,
+.history-cta-btn,
+.profile-cta-btn,
+.rankings-cta-btn,
+.rules-cta-btn,
+.achievements-cta-btn,
+.analysis-cta-btn {
+  font-size: var(--text-lg);
+  padding: 14px 24px;
+  border-radius: 16px;
+}
+
+/* ---------- Paneles ---------- */
+.history-card,
+.profile-stat-card,
+.streak-card,
+.profile-winrate,
+.profile-details,
+.achievement-card,
+.settings-group,
+.play-ai-card,
+.ai-stat-card,
+.tournament-card,
+.tournament-create-form,
+.bracket-section,
+.participants-section,
+.summary-card,
+.move-list-section,
+.quality-breakdown,
+.replay-section,
+.rules-section,
+.about-section,
+.friend-list-item,
+.request-item,
+.rankings-my-rank,
+.mm-searching,
+.room-code-created,
+.waiting-room-code-section,
+.waiting-player-simple,
+.move-history-section,
+.notification-center {
+  background: var(--t3-panel);
+  border: 3px solid var(--t3-line);
+  border-radius: var(--t3-radius);
+  box-shadow: var(--t3-depth);
+}
+
+/* Secciones dentro de la tarjeta de "Jugar vs IA" / "Crear sala": separadas, sin panel propio */
+.play-ai-card .play-ai-section {
+  background: transparent;
+  border: none;
+  box-shadow: none;
+  border-radius: 0;
+}
+.play-ai-card .play-ai-section + .play-ai-section { border-top: 3px dashed var(--color-night-border); }
+
+/* Paneles interactivos: se elevan */
+.history-card,
+.tournament-card,
+.friend-list-item,
+.request-item,
+.achievement-card,
+.profile-stat-card,
+.streak-card,
+.ai-stat-card,
+.summary-card {
+  transition: transform 0.25s cubic-bezier(0.2, 0.9, 0.3, 1.4), box-shadow 0.25s ease;
+}
+.history-card:hover,
+.tournament-card:hover,
+.friend-list-item:hover,
+.request-item:hover,
+.achievement-card:hover,
+.profile-stat-card:hover,
+.streak-card:hover,
+.ai-stat-card:hover,
+.summary-card:hover {
+  transform: translateY(-4px);
+  box-shadow: var(--t3-depth-hover);
+}
+
+/* Tarjetas de estadística: banda superior con el color de carta */
+.profile-stat-card,
+.ai-stat-card,
+.summary-card,
+.streak-card {
+  position: relative;
+  overflow: hidden;
+  --c: var(--color-card-blue);
+}
+.profile-stat-card::before,
+.ai-stat-card::before,
+.summary-card::before,
+.streak-card::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto;
+  height: 7px;
+  background: var(--c);
+}
+.profile-stat-card:nth-child(4n + 1), .ai-stat-card:nth-child(4n + 1), .summary-card:nth-child(4n + 1), .streak-card:nth-child(2n + 1) { --c: var(--color-card-yellow); }
+.profile-stat-card:nth-child(4n + 2), .ai-stat-card:nth-child(4n + 2), .summary-card:nth-child(4n + 2), .streak-card:nth-child(2n + 2) { --c: var(--color-card-green); }
+.profile-stat-card:nth-child(4n + 3), .ai-stat-card:nth-child(4n + 3), .summary-card:nth-child(4n + 3) { --c: var(--color-card-red); }
+.profile-stat-card:nth-child(4n + 4), .ai-stat-card:nth-child(4n + 4), .summary-card:nth-child(4n + 4) { --c: var(--color-card-blue); }
+.profile-stat-value,
+.ai-stat-value,
+.summary-value,
+.streak-value {
+  font-family: var(--font-display);
+  font-size: var(--text-2xl);
+  text-shadow: 0 3px 0 var(--t3-line);
+}
+
+/* Títulos de sección dentro de las páginas */
+.settings-group-title,
+.achievement-category-title,
+.selection-title,
+.round-title,
+.rules-section h2,
+.about-section h2,
+.move-list-section h3,
+.tournament-create-form h3 {
+  font-family: var(--font-display);
+  font-weight: 400;
+  letter-spacing: var(--tracking-display);
+  color: var(--color-card-yellow);
+  text-shadow: 0 2px 0 var(--t3-line);
+}
+.rules-section h2,
+.about-section h2 { font-size: var(--text-2xl); }
+
+/* Secciones de reglas / acerca de: banda de color alterna */
+.rules-section,
+.about-section {
+  position: relative;
+  padding: var(--space-5) var(--space-5) var(--space-5) calc(var(--space-5) + 10px);
+  overflow: hidden;
+}
+.rules-section::before,
+.about-section::before {
+  content: '';
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 10px;
+  background: var(--color-card-red);
+}
+.rules-section:nth-child(4n + 2)::before, .about-section:nth-child(4n + 2)::before { background: var(--color-card-blue); }
+.rules-section:nth-child(4n + 3)::before, .about-section:nth-child(4n + 3)::before { background: var(--color-card-green); }
+.rules-section:nth-child(4n + 4)::before, .about-section:nth-child(4n + 4)::before { background: var(--color-card-yellow); }
+
+/* Historial: borde lateral según resultado */
+.history-card { border-left-width: 10px; }
+.history-card:has(.result-win) { border-left-color: var(--color-card-green); }
+.history-card:has(.result-loss) { border-left-color: var(--color-card-red); }
+.history-card:has(.result-draw) { border-left-color: var(--color-card-yellow); }
+
+/* Logros desbloqueados brillan */
+.achievement-card.achievement-unlocked {
+  border-color: var(--t3-line);
+  background:
+    radial-gradient(80% 60% at 100% 0%, rgba(254, 217, 6, 0.18), transparent 70%),
+    var(--t3-panel);
+}
+.achievement-card:not(.achievement-unlocked) { filter: saturate(0.6); }
+
+/* Ranking: filas como cartas, podio de color */
+.rankings-row-inner {
+  background: var(--t3-panel);
+  border: 3px solid var(--t3-line);
+  border-radius: 14px;
+  box-shadow: 0 4px 0 var(--t3-line);
+  transition: transform 0.2s ease;
+}
+.rankings-row:hover .rankings-row-inner { transform: translateX(4px); }
+.rankings-row.top-rank .rankings-row-inner {
+  border-left: 10px solid var(--color-card-yellow);
+  background: linear-gradient(90deg, rgba(254, 217, 6, 0.14), transparent 45%), var(--t3-panel);
+}
+.rankings-header-row-inner {
+  font-family: var(--font-display);
+  letter-spacing: 1px;
+  color: var(--color-card-yellow);
+}
+
+/* ---------- Opciones seleccionables (dificultad, color, tipo) ---------- */
+.difficulty-card,
+.color-option,
+.selector-option {
+  border: 3px solid var(--t3-line);
+  border-radius: 16px;
+  box-shadow: var(--t3-depth-sm);
+  transition: transform 0.2s cubic-bezier(0.2, 0.9, 0.3, 1.4), box-shadow 0.2s ease, border-color 0.2s;
+}
+.difficulty-card:hover:not(:disabled),
+.color-option:hover:not(:disabled),
+.selector-option:hover:not(:disabled) {
+  transform: translateY(-3px);
+  box-shadow: 0 8px 0 var(--t3-line);
+}
+.difficulty-card.active,
+.color-option.active,
+.selector-option.active {
+  border-color: var(--color-card-yellow);
+  box-shadow: 0 5px 0 var(--t3-line), 0 0 0 3px var(--t3-line), 0 0 24px -4px rgba(254, 217, 6, 0.5);
+  transform: translateY(-3px);
+}
+
+/* ---------- Pestañas y filtros ---------- */
+.friends-tabs,
+.achievements-filters {
+  padding: 6px;
+  gap: 6px;
+  background: var(--t3-raised);
+  border: 3px solid var(--t3-line);
+  border-radius: 16px;
+  box-shadow: var(--t3-depth-sm);
+}
+.friends-tab,
+.filter-btn {
+  border: 2px solid transparent;
+  border-radius: 11px;
+  background: transparent;
+  box-shadow: none;
+  color: var(--color-text-secondary);
+}
+.friends-tab:hover:not(:disabled),
+.filter-btn:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--color-text-on-dark);
+  transform: none;
+  box-shadow: none;
+}
+.friends-tab.active,
+.filter-btn.filter-active,
+.friends-tab.active:hover:not(:disabled),
+.filter-btn.filter-active:hover:not(:disabled) {
+  color: var(--color-text-on-yellow);
+  background: var(--color-card-yellow);
+  border-color: var(--t3-line);
+  box-shadow: 0 3px 0 var(--t3-line);
+}
+
+/* ---------- Campos de formulario ---------- */
+.search-input,
+.chat-input,
+.settings-select,
+.tournament-create-form input,
+.tournament-create-form select,
+.form-group input,
+.form-group select,
+.auth-form input {
+  font-family: var(--font-ui);
+  font-weight: 700;
+  color: var(--color-text-on-cream);
+  background: var(--color-cream);
+  border: 3px solid var(--t3-line);
+  border-radius: 12px;
+  box-shadow: inset 0 3px 0 var(--color-cream-dark);
+}
+:is(.search-input, .chat-input, .settings-select, .tournament-create-form input, .tournament-create-form select,
+    .form-group input, .form-group select, .auth-form input):focus {
+  outline: 3px solid var(--color-card-yellow);
+  outline-offset: 2px;
+}
+:is(.search-input, .chat-input, .tournament-create-form input, .form-group input, .auth-form input)::placeholder {
+  color: rgba(27, 24, 48, 0.4);
+}
+
+/* ---------- Barras de progreso ---------- */
+.achievements-progress,
+.achievement-progress-bar,
+.winrate-bar,
+.quality-bar-container {
+  background: var(--color-night);
+  border: 3px solid var(--t3-line);
+  border-radius: 999px;
+  overflow: hidden;
+}
+.achievements-progress { height: 18px; margin-top: var(--space-3); }
+.achievements-progress-fill,
+.achievement-progress-fill,
+.winrate-fill,
+.quality-bar-fill {
+  background-image: repeating-linear-gradient(-45deg, rgba(255, 255, 255, 0.18) 0 8px, transparent 8px 16px);
+  border-radius: 999px;
+  transition: width 0.8s cubic-bezier(0.2, 0.9, 0.3, 1);
+}
+
+/* ---------- Estados: vacío, carga y error ---------- */
+.empty-state,
+.history-empty,
+.tournament-empty,
+.notification-empty {
+  padding: var(--space-7) var(--space-5);
+  border: 3px dashed var(--color-night-border);
+  border-radius: var(--t3-radius);
+  background: rgba(48, 48, 74, 0.45);
+  text-align: center;
+}
+.empty-state-icon,
+.history-empty-icon,
+.empty-icon {
+  display: inline-grid;
+  place-items: center;
+  color: var(--color-card-yellow);
+  animation: t3-float 3s ease-in-out infinite;
+  filter: drop-shadow(0 4px 0 var(--t3-line));
+}
+@keyframes t3-float { 50% { transform: translateY(-8px) rotate(-4deg); } }
+
+.loading-state,
+.loading-text {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-7) 0;
+  font-weight: 800;
+  color: var(--color-text-secondary);
+}
+.loading-state::before,
+.loading-text::before {
+  content: '';
+  width: 40px;
+  height: 58px;
+  border-radius: 8px;
+  background: var(--color-card-red);
+  border: 4px solid var(--color-cream);
+  box-shadow: 0 0 0 3px var(--t3-line), 0 6px 0 3px var(--t3-line);
+  animation: t3-card-flip 1.2s ease-in-out infinite;
+}
+@keyframes t3-card-flip {
+  0% { transform: rotateY(0); background: var(--color-card-red); }
+  25% { background: var(--color-card-blue); }
+  50% { transform: rotateY(180deg); background: var(--color-card-green); }
+  75% { background: var(--color-card-yellow); }
+  100% { transform: rotateY(360deg); background: var(--color-card-red); }
+}
+
+.dashboard-error,
+.tournament-error,
+.mm-error-simple,
+.auth-error {
+  border: 3px solid var(--t3-line);
+  border-left: 10px solid var(--color-card-red);
+  border-radius: 14px;
+  background: rgba(230, 38, 44, 0.16);
+  box-shadow: var(--t3-depth-sm);
+  font-weight: 700;
+}
+
+/* ---------- Modales ---------- */
+.modal-overlay {
+  background: rgba(15, 13, 28, 0.72);
+  backdrop-filter: blur(6px);
+}
+.modal-card {
+  border: 3px solid var(--t3-line);
+  border-radius: 26px;
+  box-shadow: 0 12px 0 var(--t3-line), 0 40px 80px -20px rgba(0, 0, 0, 0.8);
+  animation: t3-modal-pop 0.35s cubic-bezier(0.2, 0.9, 0.3, 1.4) both;
+}
+@keyframes t3-modal-pop {
+  from { opacity: 0; transform: translateY(24px) scale(0.92) rotate(-1deg); }
+  to { opacity: 1; transform: none; }
+}
+.modal-title {
+  font-family: var(--font-display);
+  letter-spacing: var(--tracking-display);
+  text-shadow: 0 3px 0 var(--t3-line);
+}
+
+/* Header y footer: ver styles/layout3d.css */
+
+/* ---------- Autenticación ---------- */
+.auth-layout { position: relative; isolation: isolate; }
+.auth-card {
+  border: 3px solid var(--t3-line);
+  border-radius: 28px;
+  box-shadow: 0 10px 0 var(--t3-line), 0 40px 70px -24px rgba(0, 0, 0, 0.8);
+  animation: t3-modal-pop 0.45s cubic-bezier(0.2, 0.9, 0.3, 1.3) both;
+}
+.auth-title {
+  font-family: var(--font-display);
+  letter-spacing: var(--tracking-display);
+  text-shadow: 0 3px 0 var(--color-cream-dark);
+}
+.auth-wordmark {
+  filter: drop-shadow(0 6px 0 rgba(27, 24, 48, 0.5));
+  transition: transform 0.3s cubic-bezier(0.2, 0.9, 0.3, 1.5);
+}
+.auth-logo:hover .auth-wordmark { transform: rotate(-3deg) scale(1.04); }
+
+/* ---------- Botón de idioma ---------- */
+.lang-toggle {
+  border: 3px solid var(--t3-line);
+  border-radius: 999px;
+  box-shadow: var(--t3-depth-sm);
+}
+
+/* ---------- Partida (GamePage / SpectatePage) ---------- */
+.game-page { background: transparent; position: relative; isolation: isolate; }
+.game-header {
+  background: linear-gradient(180deg, rgba(48, 48, 74, 0.97), rgba(48, 48, 74, 0.9));
+  backdrop-filter: blur(10px);
+  border-bottom: 3px solid var(--t3-line);
+  box-shadow: 0 5px 0 var(--t3-line);
+}
+.board-wrapper {
+  border: 4px solid var(--t3-line);
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.08), transparent 30%),
+    var(--color-board-frame);
+  box-shadow:
+    inset 0 2px 0 rgba(255, 255, 255, 0.12),
+    0 10px 0 var(--t3-line),
+    0 34px 60px -20px rgba(0, 0, 0, 0.85);
+}
+/* El mazo se ve como una pila de cartas */
+.draw-deck {
+  box-shadow:
+    3px 4px 0 -1px var(--color-white), 3px 4px 0 1px var(--t3-line),
+    6px 8px 0 -1px var(--color-white), 6px 8px 0 1px var(--t3-line),
+    0 18px 26px -10px rgba(0, 0, 0, 0.7);
+  transition: transform 0.25s cubic-bezier(0.2, 0.9, 0.3, 1.4);
+}
+.draw-deck.clickable:hover { transform: translateY(-6px) rotate(-3deg); }
+.game-message {
+  border-width: 3px;
+  box-shadow: var(--t3-depth-sm);
+  animation: t3-modal-pop 0.3s cubic-bezier(0.2, 0.9, 0.3, 1.4) both;
+}
+.status-chip,
+.shield-badge { box-shadow: 0 3px 0 var(--t3-line); }
+.btn-icon {
+  border: 3px solid var(--t3-line);
+  border-radius: 12px;
+  box-shadow: 0 3px 0 var(--t3-line);
+}
+.info-panel > * { flex-shrink: 0; }
+
+/* ---------- Cartas de las reglas (GameCardsGrid) ---------- */
+.rule-card {
+  --c: var(--color-card-red);
+  border-width: 3px;
+  border-radius: var(--t3-radius);
+  box-shadow: var(--t3-depth);
+  background:
+    radial-gradient(90% 55% at 50% 0%, color-mix(in srgb, var(--c) 22%, transparent), transparent 70%),
+    var(--t3-panel);
+}
+.rules-cards-grid > .rule-card:nth-child(5n + 2) { --c: var(--color-card-blue); }
+.rules-cards-grid > .rule-card:nth-child(5n + 3) { --c: var(--color-card-green); }
+.rules-cards-grid > .rule-card:nth-child(5n + 4) { --c: var(--color-card-yellow); }
+.rules-cards-grid > .rule-card.rule-card--wild { --c: var(--color-card-wild); border: 3px solid var(--t3-line); }
+.rule-card:hover { box-shadow: var(--t3-depth-hover); }
+/* El icono se convierte en una mini-carta de marca */
+.rule-card-icon {
+  width: 58px;
+  height: auto;
+  aspect-ratio: 2 / 3;
+  border-radius: 10px;
+  background: var(--c);
+  border: 4px solid var(--color-cream);
+  box-shadow: 0 0 0 3px var(--t3-line), 4px 6px 0 3px var(--t3-line);
+  color: #fff;
+  font-size: var(--text-xl);
+  -webkit-text-stroke: 1px var(--t3-line);
+  paint-order: stroke fill;
+  transform: rotate(-6deg);
+  transition: transform 0.3s cubic-bezier(0.2, 0.9, 0.3, 1.5);
+}
+.rule-card-icon svg { filter: drop-shadow(1px 2px 0 var(--t3-line)); }
+.rule-card:hover .rule-card-icon { transform: rotate(6deg) translateY(-4px); }
+
+/* Autenticación: el degradado deja ver las cartas flotantes */
+.auth-background {
+  background: linear-gradient(135deg, rgba(30, 27, 51, 0.55) 0%, rgba(48, 48, 74, 0.55) 100%);
+}
+
+/* ---------- Responsive ---------- */
+@media (max-width: 640px) {
+  .ph {
+    grid-template-columns: 1fr;
+    justify-items: center;
+    text-align: center;
+    gap: var(--space-3);
+    margin-bottom: var(--space-5);
+  }
+  .ph-card { width: 70px; }
+  .ph-sub { margin: 0 auto; }
+  .ph-actions { justify-content: center; }
+  .rules-section,
+  .about-section { padding: var(--space-4) var(--space-4) var(--space-4) calc(var(--space-4) + 8px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ph,
+  .modal-card,
+  .auth-card,
+  .empty-state-icon,
+  .history-empty-icon,
+  .empty-icon,
+  .loading-state::before,
+  .loading-text::before {
+    animation: none !important;
+  }
+}

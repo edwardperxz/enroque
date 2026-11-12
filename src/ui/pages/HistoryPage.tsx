@@ -4,6 +4,7 @@ import { useNavigate } from 'react-router-dom';
 import { soundManager } from '../../services/soundManager';
 import userService, { MatchRecord } from '../../services/userService';
 import { Check, X, Scroll } from '@phosphor-icons/react';
+import { PageHeader } from '../components/PageHeader';
 import BackButton from '../components/BackButton';
 
 interface GameRecord {
@@ -28,7 +29,7 @@ const ResultBadge: React.FC<{ result: 'win' | 'loss' | 'draw' }> = ({ result }) 
 };
 
 export const HistoryPage: React.FC = () => {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const navigate = useNavigate();
   const [history, setHistory] = useState<GameRecord[]>([]);
   const [loading, setLoading] = useState(true);
@@ -48,19 +49,19 @@ export const HistoryPage: React.FC = () => {
       const mapped: GameRecord[] = data.map((record: MatchRecord) => ({
         id: record.id,
         date: record.date,
-        opponent: record.opponent || 'IA / Anónimo',
+        opponent: record.opponent || t('history:anonymous'),
         color: record.matchColor || 'white',
         result: record.result,
         moves: record.movesCount,
         method: record.ratingChange != null
           ? (record.ratingChange > 0 ? `Rating +${record.ratingChange}` : `Rating ${record.ratingChange}`)
-          : 'Partida casual',
+          : t('history:casual'),
       }));
 
       setHistory(mapped);
     } catch (err: any) {
       console.error('Error loading history:', err);
-      setError('No se pudo cargar el historial desde el servidor.');
+      setError(t('history:loadError'));
       // Fallback to localStorage
       try {
         const stored = localStorage.getItem('enroque-history');
@@ -73,7 +74,7 @@ export const HistoryPage: React.FC = () => {
 
   const formatDate = (dateStr: string) => {
     try {
-      return new Date(dateStr).toLocaleDateString('es-ES', {
+      return new Date(dateStr).toLocaleDateString(i18n.language, {
         day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit'
       });
     } catch {
@@ -93,10 +94,7 @@ export const HistoryPage: React.FC = () => {
           </div>
         )}
 
-        <div className="history-header">
-          <h1 className="history-title"><Scroll size={24} weight="fill" /> {t('history:title')}</h1>
-          <p className="history-subtitle">{t('history:subtitle')}</p>
-        </div>
+        <PageHeader icon={Scroll} color="blue" kicker={t('common:pageKicker.history')} title={t('history:title')} subtitle={t('history:subtitle')} />
 
         {loading ? (
           <div className="loading-state">{t('history:loading')}</div>

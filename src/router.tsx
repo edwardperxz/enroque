@@ -11,10 +11,10 @@ import { ProtectedRoute } from './components/ProtectedRoute';
 import { ScrollToTop } from './components/ScrollToTop';
 
 // Páginas (Landing y auth se cargan de inmediato; el resto bajo demanda)
-import { LandingPage } from './ui/pages/LandingPage';
+import { LandingPage } from './ui/pages/landing/LandingPage';
 import { LoginPage } from './ui/pages/LoginPage';
 import { RegisterPage } from './ui/pages/RegisterPage';
-const DashboardPage = lazy(() => import('./ui/pages/DashboardPage').then((m) => ({ default: m.DashboardPage })));
+const DashboardPage = lazy(() => import('./ui/pages/dashboard/DashboardPage').then((m) => ({ default: m.DashboardPage })));
 const GamePage = lazy(() => import('./ui/pages/GamePage').then((m) => ({ default: m.GamePage })));
 const RulesPage = lazy(() => import('./ui/pages/RulesPage').then((m) => ({ default: m.RulesPage })));
 const ProfilePage = lazy(() => import('./ui/pages/ProfilePage').then((m) => ({ default: m.ProfilePage })));

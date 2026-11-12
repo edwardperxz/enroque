@@ -36,6 +36,8 @@
     "accepted": "¡aceptó la invitación!",
     "rejected": "rechazó la invitación",
     "goToGame": "Ir a la Partida",
-    "close": "Cerrar"
+    "close": "Cerrar",
+    "hint": "Crearemos una sala privada y le avisaremos al instante. Lo esperarás en la sala de espera.",
+    "error": "No se pudo enviar la invitación. Inténtalo de nuevo."
   }
 }

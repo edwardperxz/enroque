@@ -1,9 +1,13 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { soundManager } from '../../services/soundManager';
 import { Gear, Check } from '@phosphor-icons/react';
+import { PageHeader } from '../components/PageHeader';
 import BackButton from '../components/BackButton';
 import api from '../../services/api';
+import { DashboardStylePicker } from '../components/DashboardStylePicker';
+import { readDashboardStyle, resolveDashboardStyle, type DashboardStyle } from './dashboard/dashboardStyle';
+import { hasWebGL } from './dashboard/webgl';
 
 interface Settings {
   soundEnabled: boolean;
@@ -13,6 +17,8 @@ interface Settings {
   language: string;
   theme: 'dark' | 'light';
   allowFriendRequests: boolean;
+  /** Estilo del dashboard; solo se cambia desde esta página. */
+  dashboardStyle?: DashboardStyle;
 }
 
 const DEFAULT_SETTINGS: Settings = {
@@ -52,6 +58,9 @@ export const SettingsPage: React.FC = () => {
   const { t } = useTranslation();
   const [settings, setSettings] = useState<Settings>(DEFAULT_SETTINGS);
   const [saved, setSaved] = useState(false);
+  const webgl = useMemo(() => hasWebGL(), []);
+  // Estilo efectivo (si nunca se eligió, muestra el que el dashboard usa por defecto)
+  const dashboardStyle = settings.dashboardStyle ?? resolveDashboardStyle(readDashboardStyle(), webgl);
 
   useEffect(() => {
     soundManager.init();
@@ -74,6 +83,7 @@ export const SettingsPage: React.FC = () => {
   };
 
   const update = (key: keyof Settings, value: boolean | string) => {
+    if (key === 'dashboardStyle') soundManager.play('button-click');
     const next = { ...settings, [key]: value };
     setSettings(next);
     saveSettings(next);
@@ -121,12 +131,24 @@ export const SettingsPage: React.FC = () => {
       <div className="settings-container">
         <BackButton />
 
-        <div className="settings-header">
-          <h1 className="settings-title"><Gear size={24} weight="fill" /> {t('settings:title')}</h1>
-          <p className="settings-subtitle">{t('settings:subtitle')}</p>
-        </div>
+        <PageHeader icon={Gear} color="wild" kicker={t('common:pageKicker.settings')} title={t('settings:title')} subtitle={t('settings:subtitle')} />
 
         {saved && <div className="settings-saved"><Check size={16} weight="bold" /> {t('common:saved')}</div>}
+
+        <div className="settings-group">
+          <h2 className="settings-group-title">{t('settings:sections.appearance')}</h2>
+          <div className="settings-row settings-row--stacked">
+            <div className="settings-row-info">
+              <span className="settings-row-label">{t('settings:dashboardStyle.label')}</span>
+              <span className="settings-row-desc">{t('settings:dashboardStyle.desc')}</span>
+            </div>
+          </div>
+          <DashboardStylePicker
+            value={dashboardStyle}
+            webgl={webgl}
+            onChange={(style) => update('dashboardStyle', style)}
+          />
+        </div>
 
         <div className="settings-group">
           <h2 className="settings-group-title">{t('settings:sections.sound')}</h2>

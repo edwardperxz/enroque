@@ -1,136 +1,152 @@
 /**
- * AIPlayer class - main entry point for AI logic.
- * Routes to the appropriate strategy based on difficulty.
+ * AIPlayer: punto de entrada de la IA de ENROQUE.
+ *
+ * Traduce el GameState real al motor compacto (src/ai/engine), elige la
+ * secuencia completa del turno (usando TODAS las jugadas de la carta) y la
+ * devuelve como AIMove[] para que la UI la ejecute con TurnManager.
  */
 
-import { GameState, PlayerColor } from '../core/game-state';
+import { GameState } from '../core/game-state';
 import { GameCard } from '../cards/card';
-import { Difficulty, AIDecision } from './types';
-import { easyStrategy } from './strategy/easy-strategy';
-import { mediumStrategy } from './strategy/medium-strategy';
-import { hardStrategy } from './strategy/hard-strategy';
-import { expertStrategy } from './strategy/expert-strategy';
-import { evaluateCard } from './evaluation/card-evaluator';
+import { Difficulty, AIDecision, AIMove } from './types';
+import { EngineState, fromGameState, makeMove, moveFrom, moveTo, sqName, NAME_FROM_TYPE } from './engine/board';
+import { TurnSearch, SearchProfile, CardDistribution, distributionFromCounts, FULL_DECK_DISTRIBUTION } from './engine/search';
+import { PROFILES, CARD_COUNTING } from './engine/profiles';
+import { WEIGHTS, EvalWeights } from './engine/evaluate';
+
+/**
+ * Probabilidades de la próxima carta contando las cartas que quedan.
+ * Usa solo la composición (lo que se deduce del descarte público), nunca el orden.
+ */
+export function cardDistribution(gameState: GameState): CardDistribution {
+  const deck = gameState.deck;
+  if (!deck || typeof deck.getAllCards !== 'function') return FULL_DECK_DISTRIBUTION;
+  let cards: GameCard[] = deck.getAllCards();
+  // Si el mazo se agota, se baraja el descarte.
+  if (cards.length === 0) cards = deck.getDiscardPile();
+  if (cards.length === 0) return FULL_DECK_DISTRIBUTION;
+
+  const counts = { num: [0, 0, 0, 0, 0, 0], wild: 0, reverse: 0, skip: 0, drawTwo: 0 };
+  for (const c of cards) {
+    if (c.type === 'number') counts.num[Math.min(5, Math.max(1, c.value ?? 1))]++;
+    else if (c.type === 'wild') counts.wild++;
+    else if (c.type === 'reverse') counts.reverse++;
+    else if (c.type === 'skip') counts.skip++;
+    else if (c.type === 'draw-two') counts.drawTwo++;
+  }
+  return distributionFromCounts(counts);
+}
+
+export interface DecisionOptions {
+  weights?: EvalWeights;
+  /** Perfil de búsqueda distinto al de la dificultad (entrenamiento). */
+  profile?: SearchProfile;
+  rng?: () => number;
+}
+
+/** Calcula la decisión de forma síncrona (también lo usan los tests y el entrenamiento). */
+export function computeDecision(
+  gameState: GameState,
+  difficulty: Difficulty,
+  options: DecisionOptions = {}
+): AIDecision {
+  const weights = options.weights ?? WEIGHTS;
+  const profile = options.profile ?? PROFILES[difficulty];
+  const rng = options.rng ?? Math.random;
+  // Rey comido: si hay escudo, siempre se rescata (si no, se pierde la partida).
+  if (gameState.phase === 'king-captured') {
+    const color = gameState.kingCaptureState?.capturedKing.color;
+    const shouldRescueKing = !!(color && gameState.players.get(color)?.savedWild);
+    return { moves: [], shouldRescueKing };
+  }
+  if (gameState.phase !== 'playing' || gameState.movesRemaining <= 0) {
+    return { moves: [], shouldRescueKing: false };
+  }
+
+  const input = prepareSearchInput(gameState, difficulty);
+  return { moves: decideFromInput(input, { weights, profile, rng }), shouldRescueKing: false };
+}
+
+/** Datos planos (clonables) que necesita la búsqueda: sirve para el Web Worker. */
+export interface SearchInput {
+  state: EngineState;
+  movesAvailable: number;
+  dist: CardDistribution;
+  difficulty: Difficulty;
+}
+
+export function prepareSearchInput(gameState: GameState, difficulty: Difficulty): SearchInput {
+  return {
+    state: fromGameState(gameState),
+    movesAvailable: gameState.movesRemaining,
+    dist: CARD_COUNTING[difficulty] ? cardDistribution(gameState) : FULL_DECK_DISTRIBUTION,
+    difficulty,
+  };
+}
+
+export function decideFromInput(input: SearchInput, options: DecisionOptions = {}): AIMove[] {
+  const s0 = input.state;
+  const search = new TurnSearch(options.profile ?? PROFILES[input.difficulty], options.weights ?? WEIGHTS, options.rng ?? Math.random);
+  const seq = search.chooseTurn(s0, input.movesAvailable, input.dist);
+
+  const moves: AIMove[] = [];
+  let s = s0;
+  for (const m of seq) {
+    const from = moveFrom(m);
+    const to = moveTo(m);
+    const piece = s.b[from];
+    const target = s.b[to];
+    const type = Math.abs(piece);
+    const promotes = type === 1 && (to >> 3) === (piece > 0 ? 7 : 0);
+    moves.push({
+      from: sqName(from),
+      to: sqName(to),
+      pieceType: NAME_FROM_TYPE[type],
+      captured: target !== 0 ? NAME_FROM_TYPE[Math.abs(target)] : undefined,
+      promotion: promotes ? 'queen' : undefined,
+    });
+    s = makeMove(s, m);
+  }
+  return moves;
+}
 
 export class AIPlayer {
   private difficulty: Difficulty;
-  private abortController: AbortController | null = null;
 
   constructor(difficulty: Difficulty = 'medium') {
     this.difficulty = difficulty;
   }
 
-  /**
-   * Select the best move(s) for the current game state.
-   * Returns a promise that resolves with the AI's decision.
-   */
+  /** Decide el turno completo. Asíncrono para no bloquear el render en curso. */
   selectMove(gameState: GameState): Promise<AIDecision> {
     return new Promise((resolve) => {
-      // Cancel any previous search
-      this.abortController?.abort();
-      this.abortController = new AbortController();
-
-      // Use setTimeout to avoid blocking the UI thread
       setTimeout(() => {
-        let decision: AIDecision;
-
-        switch (this.difficulty) {
-          case 'easy':
-            decision = easyStrategy(gameState);
-            break;
-          case 'medium':
-            decision = mediumStrategy(gameState);
-            break;
-          case 'hard':
-            decision = hardStrategy(gameState);
-            break;
-          case 'expert':
-            decision = expertStrategy(gameState, this.abortController ?? undefined);
-            break;
-          default:
-            decision = mediumStrategy(gameState);
+        try {
+          resolve(computeDecision(gameState, this.difficulty));
+        } catch (error) {
+          console.error('[AIPlayer] Error al decidir:', error);
+          resolve({ moves: [], shouldRescueKing: false });
         }
-
-        resolve(decision);
       }, 0);
     });
   }
 
-  /**
-   * Select the best card to play.
-   * In ENROQUE, cards are drawn, not played from hand, so this
-   * evaluates the drawn card and returns whether to use it.
-   */
-  selectCard(gameState: GameState, availableCards: GameCard[]): GameCard | null {
-    if (availableCards.length === 0) return null;
-
-    const aiColor: PlayerColor = gameState.currentPlayer;
-    const player = gameState.players.get(aiColor);
-    const inCheck = gameState.check?.color === aiColor;
-    const isEndgame = this.isEndgame(gameState);
-
-    // Evaluate each card
-    let bestCard: GameCard | null = null;
-    let bestValue = -Infinity;
-
-    for (const card of availableCards) {
-      const evaluation = evaluateCard(card, player, inCheck, isEndgame);
-      if (evaluation.contextValue > bestValue) {
-        bestValue = evaluation.contextValue;
-        bestCard = card;
-      }
-    }
-
-    return bestCard;
-  }
-
-  /**
-   * Decide whether to rescue the king when it's been captured.
-   */
+  /** Con escudo, rescatar siempre: sin rey no hay partida. */
   shouldRescueKing(gameState: GameState): boolean {
-    if (gameState.phase !== 'king-captured') return false;
-    if (!gameState.kingCaptureState) return false;
-
-    const kingColor = gameState.kingCaptureState.capturedKing.color;
-    const player = gameState.players.get(kingColor);
-
-    // Must have a saved wild
-    if (!player?.savedWild) return false;
-
-    // Always rescue - the king is essential
-    return true;
+    if (gameState.phase !== 'king-captured' || !gameState.kingCaptureState) return false;
+    const color = gameState.kingCaptureState.capturedKing.color;
+    return !!gameState.players.get(color)?.savedWild;
   }
 
-  /**
-   * Set the difficulty level.
-   */
   setDifficulty(difficulty: Difficulty): void {
     this.difficulty = difficulty;
   }
 
-  /**
-   * Get the current difficulty.
-   */
   getDifficulty(): Difficulty {
     return this.difficulty;
   }
 
-  /**
-   * Check if the game is in endgame phase.
-   */
-  private isEndgame(gameState: GameState): boolean {
-    let queens = 0;
-    for (const [, piece] of gameState.board.pieces) {
-      if ((piece as any).type === 'queen') queens++;
-    }
-    return queens <= 1;
-  }
-
-  /**
-   * Cancel any ongoing search.
-   */
   cancelSearch(): void {
-    this.abortController?.abort();
-    this.abortController = null;
+    // La búsqueda tiene presupuesto de tiempo propio; no hay nada que cancelar.
   }
 }

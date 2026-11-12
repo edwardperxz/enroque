@@ -15,10 +15,33 @@ interface QueueEntry {
 
 const matchmakingQueue = new Map<string, QueueEntry>();
 
-// Rango de rating para emparejar (±100)
+// Recién emparejados: una petición de búsqueda repetida que llega justo después
+// (doble montaje en desarrollo, doble clic, reconexión) no debe volver a meterlos
+// en la cola mientras ya están jugando.
+const recentlyMatched = new Map<string, number>();
+// La repetición llega en milisegundos; una búsqueda nueva a propósito (tras salir
+// de la partida) no debe quedarse ignorada.
+const REJOIN_COOLDOWN = 3_000;
+/** Usuarios con una petición de entrada en curso (evita dos entradas en paralelo). */
+const joining = new Set<string>();
+const justMatched = (userId: string): boolean => {
+  const at = recentlyMatched.get(userId);
+  if (at === undefined) return false;
+  if (Date.now() - at > REJOIN_COOLDOWN) {
+    recentlyMatched.delete(userId);
+    return false;
+  }
+  return true;
+};
+
+// Rango de rating para emparejar: empieza en ±100 y se abre 50 puntos cada
+// 10 s de espera, hasta ±400 (rivales parecidos primero, sin esperas eternas).
 const RATING_RANGE = 100;
-// Tiempo mínimo en cola antes de ampliar rango (ms)
-const EXPAND_AFTER = 15000;
+const RANGE_STEP = 50;
+const RANGE_STEP_EVERY = 10_000;
+const MAX_RATING_RANGE = 400;
+// Cada cuánto se revisa la cola buscando parejas (ms)
+const MATCH_INTERVAL = 2000;
 // Tiempo máximo en cola antes de ser eliminado (5 minutos)
 const MAX_QUEUE_TIME = 5 * 60 * 1000;
 // Intervalo del sweep de limpieza (30 segundos)
@@ -28,6 +51,13 @@ const SWEEP_INTERVAL = 30 * 1000;
  * Sweep periódico: eliminar entradas expiradas o de sockets desconectados
  */
 function startMatchmakingSweep(io: any) {
+  // Emparejamiento continuo: antes solo se buscaba rival al entrar en la cola, así
+  // que el rango ampliado nunca llegaba a aplicarse y dos jugadores con más de 100
+  // puntos de diferencia esperaban hasta ser expulsados.
+  setInterval(() => {
+    runMatchmaking().catch((error) => logger.error('Error en el emparejamiento:', error));
+  }, MATCH_INTERVAL);
+
   setInterval(() => {
     const now = Date.now();
     const toRemove: string[] = [];
@@ -64,7 +94,7 @@ function startMatchmakingSweep(io: any) {
 /**
  * Exponer el sweep para que se inicie desde index.ts cuando Socket.IO esté listo
  */
-export { startMatchmakingSweep };
+export { startMatchmakingSweep, generateRoomCode };
 
 /**
  * Agregar usuario a la cola de matchmaking
@@ -80,6 +110,10 @@ export const joinQueue = async (req: Request, res: Response) => {
     const user = await prisma.user.findUnique({ where: { id: userId } });
     if (!user) {
       return res.status(HTTP_STATUS.NOT_FOUND).json(errorResponse('Usuario no encontrado'));
+    }
+
+    if (justMatched(userId)) {
+      return res.status(HTTP_STATUS.BAD_REQUEST).json(errorResponse('Ya tienes una partida emparejada'));
     }
 
     // Verificar que no está ya en cola
@@ -105,8 +139,8 @@ export const joinQueue = async (req: Request, res: Response) => {
     // Intentar encontrar match inmediatamente
     const matched = tryFindMatch(entry);
     if (matched) {
-      // Match encontrado — limpiar cola y crear sala
-      await createMatchedRoom(matched.player1, matched.player2);
+      // Match encontrado — sacar de la cola y crear sala
+      await startMatch(matched.player1, matched.player2);
       return res.status(200).json({
         status: 'matched',
         message: '¡Oponente encontrado!',
@@ -172,25 +206,68 @@ export const getQueueStatus = async (req: Request, res: Response) => {
   }
 };
 
+/** Diferencia de rating que acepta un jugador según lo que lleva esperando. */
+function allowedRange(entry: QueueEntry, now = Date.now()): number {
+  const steps = Math.floor((now - entry.joinedAt) / RANGE_STEP_EVERY);
+  return Math.min(RATING_RANGE + steps * RANGE_STEP, MAX_RATING_RANGE);
+}
+
 /**
- * Intentar encontrar un match para un usuario en la cola.
- * Busca por rating相近 primero, luego expande el rango.
+ * Busca el mejor rival para `entry`: el de rating más cercano dentro del rango
+ * (el mayor de los dos, porque quien lleva más tiempo ya aceptó rivales más
+ * lejanos) y, a igualdad, el que más tiempo lleva esperando.
  */
 function tryFindMatch(entry: QueueEntry): { player1: QueueEntry; player2: QueueEntry } | null {
   const now = Date.now();
-  const timeInQueue = now - entry.joinedAt;
-  const expandRange = timeInQueue > EXPAND_AFTER ? RATING_RANGE * 2 : RATING_RANGE;
+  let best: QueueEntry | null = null;
+  let bestDiff = Infinity;
 
   for (const [otherId, other] of matchmakingQueue) {
     if (otherId === entry.userId) continue;
 
     const ratingDiff = Math.abs(other.rating - entry.rating);
-    if (ratingDiff <= expandRange) {
-      return { player1: entry, player2: other };
+    const range = Math.max(allowedRange(entry, now), allowedRange(other, now));
+    if (ratingDiff > range) continue;
+
+    if (ratingDiff < bestDiff || (ratingDiff === bestDiff && best && other.joinedAt < best.joinedAt)) {
+      best = other;
+      bestDiff = ratingDiff;
     }
   }
 
-  return null;
+  return best ? { player1: entry, player2: best } : null;
+}
+
+/** Recorre la cola (primero quien más espera) y empareja todo lo que pueda. */
+async function runMatchmaking(): Promise<void> {
+  const waiting = [...matchmakingQueue.values()].sort((a, b) => a.joinedAt - b.joinedAt);
+  for (const entry of waiting) {
+    if (!matchmakingQueue.has(entry.userId)) continue; // ya emparejado en esta vuelta
+    const matched = tryFindMatch(entry);
+    if (matched) await startMatch(matched.player1, matched.player2);
+  }
+}
+
+/**
+ * Saca a la pareja de la cola ANTES de crear la sala (si no, un tercero que entrara
+ * mientras se crea podía emparejarse con uno de ellos) y la devuelve si algo falla.
+ */
+async function startMatch(p1: QueueEntry, p2: QueueEntry): Promise<void> {
+  if (!matchmakingQueue.has(p1.userId) || !matchmakingQueue.has(p2.userId)) return;
+  matchmakingQueue.delete(p1.userId);
+  matchmakingQueue.delete(p2.userId);
+  const now = Date.now();
+  recentlyMatched.set(p1.userId, now);
+  recentlyMatched.set(p2.userId, now);
+  try {
+    await createMatchedRoom(p1, p2);
+  } catch (error) {
+    logger.error('No se pudo crear la sala del emparejamiento:', error);
+    recentlyMatched.delete(p1.userId);
+    recentlyMatched.delete(p2.userId);
+    matchmakingQueue.set(p1.userId, p1);
+    matchmakingQueue.set(p2.userId, p2);
+  }
 }
 
 /**
@@ -254,11 +331,16 @@ async function createMatchedRoom(p1: QueueEntry, p2: QueueEntry) {
   const room = await prisma.gameRoom.create({
     data: {
       roomCode,
-      status: 'WAITING',
+      // Emparejamiento: sin sala de espera, la partida empieza ya para los dos.
+      status: 'PLAYING',
+      startedAt: new Date(),
+      turnStartedAt: new Date(),
       matchType: 'MATCHMAKED',
       player1Id: white.userId,
       player1UserId: white.userId,
       player1Name: white.username,
+      player1Color: 'WHITE',
+      player2Color: 'BLACK',
       player2Id: black.userId,
       player2UserId: black.userId,
       player2Name: black.username,
@@ -280,8 +362,6 @@ async function createMatchedRoom(p1: QueueEntry, p2: QueueEntry) {
     roomId: room.id,
     roomCode: room.roomCode,
     matchType: 'MATCHMAKED',
-    opponent: white.userId === black.userId ? white.username : black.username,
-    playerColor: white.userId === black.userId ? 'WHITE' : 'BLACK',
     whitePlayer: { username: white.username, rating: white.rating },
     blackPlayer: { username: black.username, rating: black.rating },
   };
@@ -345,43 +425,72 @@ async function generateRoomCode(): Promise<string> {
  */
 export function handleSocketMatchmaking(io: any, socket: any) {
   // Unirse a la cola de matchmaking
-  socket.on('matchmaking:join', async (data: { userId: string; username: string; rating: number }) => {
-    const { userId, username, rating } = data;
+  socket.on('matchmaking:join', async () => {
+    try {
+      // Identidad y rating salen del token y de la base de datos, nunca de lo que
+      // envía el cliente (se podía suplantar a otro o inventarse el rating).
+      const userId: string | undefined = (socket as any).userId;
+      if (!userId) {
+        socket.emit('matchmaking:error', { error: 'Inicia sesión para buscar partida' });
+        return;
+      }
 
-    if (matchmakingQueue.has(userId)) {
-      socket.emit('matchmaking:error', { error: 'Ya estás en la cola' });
-      return;
-    }
+      if (justMatched(userId) || joining.has(userId)) {
+        logger.info(`↩️ Búsqueda repetida ignorada: ${userId}`);
+        return;
+      }
 
-    const entry: QueueEntry = {
-      userId,
-      username,
-      rating,
-      socketId: socket.id,
-      joinedAt: Date.now(),
-    };
+      joining.add(userId);
+      let user: { username: string; rating: number } | null;
+      try {
+        user = await prisma.user.findUnique({
+          where: { id: userId },
+          select: { username: true, rating: true },
+        });
+      } finally {
+        joining.delete(userId);
+      }
+      if (!user) {
+        socket.emit('matchmaking:error', { error: 'Usuario no encontrado' });
+        return;
+      }
+      // Pudo emparejarse mientras se consultaba la base de datos.
+      if (justMatched(userId)) return;
 
-    matchmakingQueue.set(userId, entry);
-    socket.emit('matchmaking:queued', { position: matchmakingQueue.size, rating });
+      // Volver a entrar (otra pestaña, reconexión): se actualiza el socket y se
+      // conserva el tiempo de espera.
+      const previous = matchmakingQueue.get(userId);
+      const entry: QueueEntry = {
+        userId,
+        username: user.username,
+        rating: user.rating,
+        socketId: socket.id,
+        joinedAt: previous?.joinedAt ?? Date.now(),
+      };
 
-    // Intentar match
-    const matched = tryFindMatch(entry);
-    if (matched) {
-      await createMatchedRoom(matched.player1, matched.player2);
+      matchmakingQueue.set(userId, entry);
+      socket.emit('matchmaking:queued', { position: matchmakingQueue.size, rating: user.rating });
+      logger.info(`🔎 ${user.username} (${user.rating}) busca partida · en cola: ${matchmakingQueue.size}`);
+
+      // Intentar match ya (si no, lo hará el ciclo periódico)
+      const matched = tryFindMatch(entry);
+      if (matched) await startMatch(matched.player1, matched.player2);
+    } catch (error) {
+      logger.error('Error al entrar en la cola:', error);
+      socket.emit('matchmaking:error', { error: 'Error al buscar partida' });
     }
   });
 
-  // Salir de la cola
-  socket.on('matchmaking:leave', (data: { userId: string }) => {
-    const { userId } = data;
-    const removed = matchmakingQueue.delete(userId);
+  // Salir de la cola (solo la propia entrada)
+  socket.on('matchmaking:leave', () => {
+    const userId: string | undefined = (socket as any).userId;
+    const removed = !!userId && matchmakingQueue.delete(userId);
     if (removed) {
       socket.emit('matchmaking:left', { message: 'Saliste de la cola' });
     }
   });
 
   // Notificar al desconectarse si está en cola
-  const originalDisconnect = socket.listeners('disconnect');
   socket.on('disconnect', () => {
     for (const [userId, entry] of matchmakingQueue) {
       if (entry.socketId === socket.id) {

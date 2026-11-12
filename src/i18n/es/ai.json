@@ -1,6 +1,6 @@
 {
   "title": "Jugar vs IA",
-  "subtitle": "Practica contra la inteligencia artificial...",
+  "subtitle": "Entrena contra una IA a tu medida, de principiante a experto.",
   "chooseColor": "Elige tu color",
   "whiteFirst": "Blancas (Primero)",
   "blackSecond": "Negras (Segundo)",
@@ -19,9 +19,33 @@
     "medium": "Medio",
     "hard": "Difícil",
     "expert": "Experto",
-    "easyDesc": "Movimientos aleatorios...",
-    "mediumDesc": "Busca 2 niveles...",
-    "hardDesc": "Profundidad 3-4...",
-    "expertDesc": "Profundidad 5-6..."
+    "easyDesc": "Comete errores a propósito",
+    "mediumDesc": "Reto equilibrado",
+    "hardDesc": "Piensa varias jugadas",
+    "expertDesc": "Casi perfecta",
+    "easyFeedback": "Perfecto para aprender sin presión. La IA comete errores a propósito para darte ventaja.",
+    "mediumFeedback": "Un buen reto si ya tienes algo de experiencia: estrategia con algún error ocasional.",
+    "hardFeedback": "Para jugadores avanzados que buscan un reto serio. La IA planifica varias jugadas por delante.",
+    "expertFeedback": "Solo para maestros. La IA juega casi a la perfección y aprovecha cada error."
+  },
+  "difficultyInfo": {
+    "aria": "Información sobre las dificultades",
+    "title": "¿Qué significa cada dificultad?"
+  },
+  "summary": {
+    "opponent": "Tu rival",
+    "level": "Nivel {{n}} de 4",
+    "youPlay": "Juegas con",
+    "noGames": "Aún no has jugado contra la IA. ¡Estrena tu historial!"
+  },
+  "colorHint": {
+    "white": "Mueves primero",
+    "black": "La IA abre la partida",
+    "random": "Que decida la suerte"
+  },
+  "colorName": {
+    "white": "Blancas",
+    "black": "Negras",
+    "random": "Al azar"
   }
 }

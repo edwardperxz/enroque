@@ -15,5 +15,63 @@
     "special": "Special"
   },
   "unlockedOn": "Unlocked on {{date}}",
-  "error": "Failed to load achievements"
+  "error": "Failed to load achievements",
+  "items": {
+    "first_game": {
+      "name": "First game",
+      "desc": "Play your first game"
+    },
+    "first_win": {
+      "name": "First victory",
+      "desc": "Win your first game"
+    },
+    "five_wins": {
+      "name": "Winning streak",
+      "desc": "Win 5 games"
+    },
+    "ten_wins": {
+      "name": "Veteran",
+      "desc": "Win 10 games"
+    },
+    "twenty_five_wins": {
+      "name": "Champion",
+      "desc": "Win 25 games"
+    },
+    "fifty_games": {
+      "name": "Dedicated player",
+      "desc": "Play 50 games"
+    },
+    "hundred_games": {
+      "name": "Legend",
+      "desc": "Play 100 games"
+    },
+    "rating_1300": {
+      "name": "On the rise",
+      "desc": "Reach a 1300 rating"
+    },
+    "rating_1500": {
+      "name": "Contender",
+      "desc": "Reach a 1500 rating"
+    },
+    "rating_1800": {
+      "name": "Master",
+      "desc": "Reach an 1800 rating"
+    },
+    "king_hunter": {
+      "name": "King hunter",
+      "desc": "Capture 10 kings"
+    },
+    "perfect_game": {
+      "name": "Perfect game",
+      "desc": "Win a game without making a mistake"
+    },
+    "first_friend": {
+      "name": "Socializer",
+      "desc": "Add your first friend"
+    },
+    "five_friends": {
+      "name": "Popular",
+      "desc": "Have 5 friends"
+    }
+  }
 }

@@ -15,10 +15,27 @@
   "replay": {
     "title": "Review Game",
     "moveXofY": "Move {{x}} of {{y}}",
-    "initialPosition": "Initial position"
+    "initialPosition": "Initial position",
+    "first": "Go to start",
+    "prev": "Previous move",
+    "next": "Next move",
+    "last": "Go to end",
+    "keyboardHint": "Use ← → to step through the game"
   },
   "playAgain": "Play another game",
   "backToHistory": "Back to history",
   "loadError": "Couldn't load the analysis",
-  "notFound": "Analysis not found"
+  "notFound": "Analysis not found",
+  "ratingOf": "{{name}} rating",
+  "result": {
+    "white": "{{name}} won (white)",
+    "black": "{{name}} won (black)",
+    "draw": "Draw",
+    "youWon": "Victory!",
+    "youLost": "Defeat · {{name}} won",
+    "winner": "{{name}} won",
+    "ongoing": "Unfinished match"
+  },
+  "ratingLabel": "Rating",
+  "unrated": "Unchanged (private)"
 }

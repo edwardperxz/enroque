@@ -7,18 +7,35 @@
   "rating": "Rating",
   "moveQuality": {
     "title": "Calidad de Movimientos",
-    "book": "Libro (BOOK)",
-    "good": "Buena (GOOD)",
+    "book": "Libro",
+    "good": "Buena",
     "regular": "Normal",
-    "mistake": "Error (MISTAKE)"
+    "mistake": "Error"
   },
   "replay": {
     "title": "Revisar Partida",
     "moveXofY": "Jugada {{x}} de {{y}}",
-    "initialPosition": "Posición inicial"
+    "initialPosition": "Posición inicial",
+    "first": "Ir al inicio",
+    "prev": "Jugada anterior",
+    "next": "Jugada siguiente",
+    "last": "Ir al final",
+    "keyboardHint": "Usa ← → para recorrer la partida"
   },
   "playAgain": "Jugar otra partida",
   "backToHistory": "Volver al historial",
   "loadError": "No se pudo cargar el análisis",
-  "notFound": "No se encontró el análisis"
+  "notFound": "No se encontró el análisis",
+  "ratingOf": "Rating de {{name}}",
+  "result": {
+    "white": "Ganó {{name}} (blancas)",
+    "black": "Ganó {{name}} (negras)",
+    "draw": "Tablas",
+    "youWon": "¡Victoria!",
+    "youLost": "Derrota · ganó {{name}}",
+    "winner": "Ganó {{name}}",
+    "ongoing": "Partida sin terminar"
+  },
+  "ratingLabel": "Rating",
+  "unrated": "Sin cambios (privada)"
 }

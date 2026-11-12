@@ -67,6 +67,31 @@ node scripts/smoke-api.mjs         # API REST autenticada
 node scripts/smoke-socket.mjs      # sincronización por WebSocket
 ```
 
+## IA
+
+La IA (`src/ai/engine/`) está hecha para ENROQUE, no para el ajedrez común:
+
+- **El turno es una secuencia.** La carta da 1–5 jugadas seguidas sin respuesta del rival, así que la IA busca la mejor *secuencia* (búsqueda en haz): jaque + otra jugada = rey comido, atacar y retirarse en el mismo turno, etc.
+- **La respuesta del rival es azar.** Calcula la esperanza sobre la carta que puede robar el rival (1–5 jugadas, Wild, Skip, +2 y Reverse, en el que el rival pasa a mandar sobre su ejército). En Difícil y Experto cuenta cartas con la composición que queda en el mazo (lo deducible del descarte público, nunca el orden).
+- **Escudo y mate.** Comer un rey con Wild no gana (lo rescata, el atacante desaparece y quien atacó repite turno); el jaque mate gana siempre. La IA lo distingue y prefiere el mate.
+- **Reglas idénticas al juego.** `board.ts` replica `MoveValidator`/`TurnManager` (lo comprueba `ai-engine-parity.test.ts`) y la búsqueda corre en un Web Worker.
+
+| Nivel | Cómo juega |
+| --- | --- |
+| Fácil | Jugada a jugada: ve sus capturas pero no los peligros, y a veces mueve al azar. |
+| Medio | Piensa el turno entero y una respuesta corta del rival; algún desliz entre jugadas parecidas. |
+| Difícil | Secuencias más anchas, respuesta del rival de hasta 3 jugadas, cuenta cartas y modela el Reverse. |
+| Experto | Lo mismo a máxima anchura, con respuesta del rival de hasta 5 jugadas. |
+
+Los pesos de evaluación (`src/ai/engine/weights.ts`) se entrenan por self-play con SPSA sobre partidas reales por parejas (mismo mazo, colores invertidos):
+
+```bash
+npx vite-node scripts/ai/train.ts -- <cadena> <iteraciones> <parejas> salida.json [inicio.json]
+npx vite-node scripts/ai/combine.ts -- <parejas> hard cadena-*.json --write   # promedia, valida y escribe weights.ts
+npx vite-node scripts/ai/arena.ts -- expert hard 50                          # enfrenta dos niveles
+npx vite-node scripts/ai/timing.ts                                           # tiempo por turno de cada nivel
+```
+
 ## Despliegue
 
 `railway.json` construye el frontend, copia `dist/` al servidor y arranca con `prisma migrate deploy && npm start`. En producción Express sirve la SPA y la API en el mismo origen; el healthcheck es `GET /api/health`.

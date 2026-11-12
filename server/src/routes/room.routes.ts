@@ -6,6 +6,7 @@ import { HTTP_STATUS, errorResponse } from '../utils/http-status.js';
 import { ROOM_CODE_MIN, ROOM_CODE_MAX } from '../config/constants.js';
 import { ROOM_STATUS } from '../config/constants.js';
 import crypto from 'crypto';
+import { getOptionalUser } from '../utils/auth.js';
 
 const router = Router();
 
@@ -42,6 +43,9 @@ const generateRoomCode = async (): Promise<string> => {
 router.post('/create', async (req, res, next) => {
   try {
     const { playerName, playerColor } = req.body;
+    // Usuario registrado (si hay token): la sala queda a su nombre y la partida cuenta para su
+    // historial y rating. Los invitados siguen identificándose por IP.
+    const authUser = getOptionalUser(req);
 
     // Normalizar color: el creador elige white, black o random
     const rawColor = (playerColor || 'white').toLowerCase();
@@ -105,8 +109,9 @@ router.post('/create', async (req, res, next) => {
       data: {
         roomCode,
         status: ROOM_STATUS.WAITING,
-        player1Id: req.ip || 'anonymous',
-        player1Name: playerName || 'Jugador 1',
+        player1Id: authUser?.userId || req.ip || 'anonymous',
+        player1UserId: authUser?.userId ?? null,
+        player1Name: authUser?.username || playerName || 'Jugador 1',
         player1Color,
         player2Color,
         boardState: initialBoardState,
@@ -130,6 +135,7 @@ router.post('/create', async (req, res, next) => {
 router.post('/join', async (req, res, next) => {
   try {
     const { roomCode, playerName } = req.body;
+    const authUser = getOptionalUser(req);
 
     if (!roomCode || typeof roomCode !== 'string' || !/^\d{3}$/.test(roomCode)) {
       return res.status(HTTP_STATUS.BAD_REQUEST).json(errorResponse('Código de sala inválido. Debe ser un número de 3 dígitos.'));
@@ -142,6 +148,18 @@ router.post('/join', async (req, res, next) => {
 
     if (!room) {
       return res.status(HTTP_STATUS.NOT_FOUND).json(errorResponse('Sala no encontrada. Verifica el código e intenta de nuevo.'));
+    }
+
+    // Un participante que vuelve a entrar (p. ej. el creador) no ocupa la otra plaza
+    if (authUser && (room.player1UserId === authUser.userId || room.player2UserId === authUser.userId)) {
+      const isP1 = room.player1UserId === authUser.userId;
+      return res.json({
+        roomId: room.id,
+        roomCode: room.roomCode,
+        playerColor: isP1 ? room.player1Color : room.player2Color || 'BLACK',
+        alreadyInRoom: true,
+        message: 'Ya formas parte de esta sala'
+      });
     }
 
     // Verificar que la sala esté activa y esperando
@@ -164,8 +182,9 @@ router.post('/join', async (req, res, next) => {
     const updatedRoom = await prisma.gameRoom.update({
       where: { roomCode },
       data: {
-        player2Id: req.ip || 'anonymous',
-        player2Name: playerName || 'Jugador 2',
+        player2Id: authUser?.userId || req.ip || 'anonymous',
+        player2UserId: authUser?.userId ?? null,
+        player2Name: authUser?.username || playerName || 'Jugador 2',
         status: ROOM_STATUS.PLAYING,
         startedAt: new Date()
       }
@@ -175,7 +194,7 @@ router.post('/join', async (req, res, next) => {
     io.to(`game:${updatedRoom.id}`).emit('player:joined', {
       roomId: updatedRoom.id,
       roomCode: updatedRoom.roomCode,
-      player2Name: playerName || 'Jugador 2',
+      player2Name: updatedRoom.player2Name,
       status: ROOM_STATUS.PLAYING
     });
 
@@ -183,7 +202,7 @@ router.post('/join', async (req, res, next) => {
     io.to(`room:${updatedRoom.id}`).emit('player:joined', {
       roomId: updatedRoom.id,
       roomCode: updatedRoom.roomCode,
-      player2Name: playerName || 'Jugador 2',
+      player2Name: updatedRoom.player2Name,
       status: ROOM_STATUS.PLAYING
     });
 
@@ -192,7 +211,7 @@ router.post('/join', async (req, res, next) => {
       where: { id: updatedRoom.id },
       include: {
         moves: {
-          orderBy: { moveNumber: 'asc' }
+          orderBy: [{ moveNumber: 'asc' }, { timestamp: 'asc' }]
         }
       }
     });
@@ -252,7 +271,7 @@ router.get('/:roomCode', async (req, res, next) => {
       where: { roomCode },
       include: {
         moves: {
-          orderBy: { moveNumber: 'asc' }
+          orderBy: [{ moveNumber: 'asc' }, { timestamp: 'asc' }]
         }
       }
     });

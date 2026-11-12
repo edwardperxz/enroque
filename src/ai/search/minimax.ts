@@ -281,7 +281,7 @@ function cloneGameState(gameState: GameState): GameState {
     check: gameState.check ? { ...gameState.check } : null,
     colorSwapped: gameState.colorSwapped || false,
     moveHistory: [],
-    captureTracker: (gameState as any).captureTracker,
+    captureTracker: gameState.captureTracker?.clone(),
     deck: (gameState as any).deck,
   };
 

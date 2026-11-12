@@ -3,7 +3,8 @@ import { HTTP_STATUS, errorResponse } from '../utils/http-status.js';
 import { z } from 'zod';
 import { prisma, getIO, connectedUsers } from '../index.js';
 import logger from '../utils/logger.js';
-import crypto from 'crypto';
+import { createNotification } from './notification-controller.js';
+import { generateRoomCode } from './matchmaking-controller.js';
 
 // Esquema para crear torneo
 const createTournamentSchema = z.object({
@@ -393,8 +394,8 @@ export const startMatch = async (req: Request, res: Response) => {
       return res.status(HTTP_STATUS.BAD_REQUEST).json(errorResponse('Ambos jugadores deben estar asignados'));
     }
 
-    // Crear sala de juego
-    const roomCode = crypto.randomInt(100, 1000).toString();
+    // Crear sala de juego (código único: roomCode es @unique en la BD)
+    const roomCode = await generateRoomCode();
 
     // Estado inicial del tablero (formato completo consistente con matchmaking y salas)
     const boardState = JSON.stringify({
@@ -451,6 +452,9 @@ export const startMatch = async (req: Request, res: Response) => {
         matchType: 'MATCHMAKED',
         player1Id: match.player1Id,
         player2Id: match.player2Id,
+        // userId reales: validan quién mueve y hacen que la partida cuente (rating/historial)
+        player1UserId: match.player1Id,
+        player2UserId: match.player2Id,
         player1Name: (await prisma.user.findUnique({ where: { id: match.player1Id }, select: { username: true } }))?.username || 'Jugador 1',
         player2Name: (await prisma.user.findUnique({ where: { id: match.player2Id }, select: { username: true } }))?.username || 'Jugador 2',
         currentTurn: 'WHITE',
@@ -470,7 +474,10 @@ export const startMatch = async (req: Request, res: Response) => {
       },
     });
 
-    // Notificar a los jugadores
+    // Notificar a los jugadores (notificación persistente con enlace a la sala + evento en vivo)
+    for (const pid of [match.player1Id, match.player2Id]) {
+      await createNotification(pid!, 'game_invite', 'Tu partida de torneo está lista', `/rooms/${roomCode}/waiting`);
+    }
     const io = getIO();
     for (const pid of [match.player1Id, match.player2Id]) {
       const socketId = connectedUsers.get(pid!);

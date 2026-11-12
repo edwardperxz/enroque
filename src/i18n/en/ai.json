@@ -1,6 +1,6 @@
 {
   "title": "Play vs AI",
-  "subtitle": "Practice against artificial intelligence...",
+  "subtitle": "Train against an AI at your level, from beginner to expert.",
   "chooseColor": "Choose your color",
   "whiteFirst": "White (First)",
   "blackSecond": "Black (Second)",
@@ -19,9 +19,33 @@
     "medium": "Medium",
     "hard": "Hard",
     "expert": "Expert",
-    "easyDesc": "Random moves...",
-    "mediumDesc": "Searches 2 levels...",
-    "hardDesc": "Depth 3-4...",
-    "expertDesc": "Depth 5-6..."
+    "easyDesc": "Makes mistakes on purpose",
+    "mediumDesc": "A balanced challenge",
+    "hardDesc": "Thinks several moves ahead",
+    "expertDesc": "Almost perfect",
+    "easyFeedback": "Perfect for learning without pressure. The AI makes mistakes on purpose to give you an edge.",
+    "mediumFeedback": "A good challenge if you have some experience: strategy with the occasional slip.",
+    "hardFeedback": "For advanced players looking for a serious challenge. The AI plans several moves ahead.",
+    "expertFeedback": "Masters only. The AI plays almost perfectly and punishes every mistake."
+  },
+  "difficultyInfo": {
+    "aria": "About the difficulty levels",
+    "title": "What does each difficulty mean?"
+  },
+  "summary": {
+    "opponent": "Your opponent",
+    "level": "Level {{n}} of 4",
+    "youPlay": "You play",
+    "noGames": "You haven't played the AI yet. Start your record!"
+  },
+  "colorHint": {
+    "white": "You move first",
+    "black": "The AI opens the game",
+    "random": "Let luck decide"
+  },
+  "colorName": {
+    "white": "White",
+    "black": "Black",
+    "random": "Random"
   }
 }

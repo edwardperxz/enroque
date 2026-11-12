@@ -11,5 +11,6 @@
   "emptyAction": "La primera partida pone las cosas en marcha.",
   "cta": "Jugar ahora",
   "back": "Volver",
-  "yourRank": "Tu posición"
+  "yourRank": "Tu posición",
+  "loadError": "No se pudo cargar el ranking."
 }

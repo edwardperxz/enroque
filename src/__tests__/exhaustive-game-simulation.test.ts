@@ -1,6 +1,6 @@
 /**
  * Simulación de partidas vs IA - Versión optimizada para memoria.
- * Tests rápidos sin hard/expert (minimax profundo consume mucha memoria).
+ * Easy y Medium contra un rival aleatorio con las reglas reales.
  */
 
 import { describe, it, expect } from 'vitest';
@@ -31,7 +31,8 @@ function randMove(gs: GameState, tm: TurnManager): boolean {
   if (gs.movesRemaining <= 0) return false;
   const m = getLegalMoves(gs, gs.currentPlayer);
   if (m.length === 0) return false;
-  return tm.makeMove(gs, m[Math.floor(Math.random() * m.length)].from, m[Math.floor(Math.random() * m.length)].to).success;
+  const pick = m[Math.floor(Math.random() * m.length)];
+  return tm.makeMove(gs, pick.from, pick.to).success;
 }
 
 async function aiTurn(ai: AIPlayer, gs: GameState, tm: TurnManager): Promise<GameCard | null> {
@@ -140,10 +141,7 @@ describe('Game Simulation - Easy & Medium', () => {
         expect(gs.phase).toMatch(/playing|finished|draw|king-captured/);
       }, { timeout: 30000 });
 
-      // TODO: con 'medium' esta simulación se queda colgada dentro de Vitest tras un Wild
-      // con bandos intercambiados (no se reproduce fuera de Vitest). Se omite para que la
-      // suite termine; pendiente de investigar.
-      (diff === 'medium' ? it.skip : it)('detects check', async () => {
+      it('detects check', async () => {
         const ai = new AIPlayer(diff);
         const gm = new GameManager(); const tm = new TurnManager(); const gs = gm.getState();
         let chk = false;
@@ -300,11 +298,11 @@ describe('Deck & Draw', () => {
     // Play several turns to build up discard pile
     for (let i = 0; i < 10; i++) {
       tm.startTurn(gs);
-      const m = getLegalMoves(gs, gs.currentPlayer);
-      // Use all moves to end the turn and discard the card
+      // Use all moves to end the turn and discard the card (recalculando las
+      // jugadas legales tras cada movimiento: si no, se repetía una jugada ya inválida).
       while (gs.movesRemaining > 0 && gs.phase === 'playing') {
-        if (m.length === 0) break;
-        tm.makeMove(gs, m[0].from, m[0].to);
+        const m = getLegalMoves(gs, gs.currentPlayer);
+        if (m.length === 0 || !tm.makeMove(gs, m[0].from, m[0].to).success) break;
       }
     }
     // After multiple endTurn calls, cards should be in discard

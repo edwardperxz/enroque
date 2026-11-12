@@ -42,7 +42,15 @@ export async function getMatchmakingStatus(): Promise<MatchmakingStatus> {
 /**
  * Unirse a la cola por WebSocket (tiempo real)
  */
+/** Última petición de entrada a la cola (evita mandarla dos veces seguidas). */
+let lastJoinAt = 0;
+
 export function joinMatchmakingWS(userId: string, username: string, rating: number) {
+  // En desarrollo la página se monta dos veces y ambas piden entrar: la segunda
+  // llegaba tras el emparejamiento y volvía a meter al jugador en la cola.
+  const now = Date.now();
+  if (now - lastJoinAt < 1000) return;
+  lastJoinAt = now;
   socketService.send('matchmaking:join', { userId, username, rating });
 }
 

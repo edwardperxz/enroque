@@ -25,8 +25,15 @@ export interface Piece {
   hasMoved: boolean;
 }
 
+type PiecesJSON = Record<string, { type: PieceType; color: PieceColor; hasMoved: boolean; position: Position }>;
+
+/**
+ * Dos formatos conviven en boardState: el inicial del servidor ({ pieces }) y el estado
+ * completo que envía el cliente al jugar ({ board: { pieces }, players, ... }).
+ */
 export interface BoardState {
-  pieces: Record<string, { type: PieceType; color: PieceColor; hasMoved: boolean; position: Position }>;
+  pieces?: PiecesJSON;
+  board?: { pieces?: PiecesJSON };
   flipped?: boolean;
 }
 
@@ -69,7 +76,9 @@ class ServerBoard {
 
   static fromJSON(state: BoardState): ServerBoard {
     const board = new ServerBoard();
-    for (const [key, pData] of Object.entries(state.pieces)) {
+    const pieces = state.pieces ?? state.board?.pieces;
+    if (!pieces) throw new Error('boardState sin piezas');
+    for (const [key, pData] of Object.entries(pieces)) {
       const piece: Piece = {
         type: pData.type,
         color: pData.color,

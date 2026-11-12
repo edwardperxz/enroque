@@ -7,7 +7,8 @@
     "board": "Tablero",
     "language": "Idioma",
     "theme": "Tema",
-    "privacy": "Privacidad"
+    "privacy": "Privacidad",
+    "appearance": "Apariencia"
   },
   "toggles": {
     "soundEffects": "Efectos de sonido",
@@ -33,5 +34,25 @@
   "reset": {
     "button": "Restablecer todo",
     "saved": "Guardado"
+  },
+  "dashboardStyle": {
+    "label": "Estilo del panel principal",
+    "desc": "Elige cómo se ve tu dashboard. Se aplica al volver al inicio.",
+    "noWebgl": "Requiere 3D (WebGL), no disponible en este navegador.",
+    "active": "Activo",
+    "options": {
+      "knight": {
+        "name": "Caballo 3D",
+        "desc": "El caballo del logo en 3D, con su crin de cartas, te recibe y salta al tocarlo."
+      },
+      "board": {
+        "name": "Tablero viajero",
+        "desc": "Un tablero 3D donde cada casilla es una sección: el caballo salta hasta ella."
+      },
+      "hand": {
+        "name": "Mano de cartas",
+        "desc": "Tus secciones como una mano de cartas que se voltean. Ligero y sin 3D."
+      }
+    }
   }
 }

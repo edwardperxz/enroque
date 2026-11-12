@@ -17,5 +17,8 @@
   "loss": "Loss",
   "draw": "Draw",
   "iaAnonymous": "AI / Anonymous",
-  "casualGame": "Casual game"
+  "casualGame": "Casual game",
+  "anonymous": "AI / Anonymous",
+  "casual": "Casual game",
+  "loadError": "Couldn't load your history from the server."
 }

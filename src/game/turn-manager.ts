@@ -1,4 +1,4 @@
-import { GameState, MoveRecord, MoveQuality } from '../core/game-state';
+import { GameState, MoveRecord, MoveQuality, PlayerColor, oppositeColor } from '../core/game-state';
 import { Position, Rank } from '../core/position';
 import { Piece, PieceType } from '../core/piece';
 import { BoardFlipper } from './board-flipper';
@@ -12,6 +12,18 @@ const REVERSE_MOVES = GAME_CONSTANTS.REVERSE_MOVES;
 const WILD_CARD_MOVES = GAME_CONSTANTS.WILD_CARD_MOVES;
 /** Piezas que restaura una carta +2. */
 const DRAW_TWO_RESTORE = GAME_CONSTANTS.DRAW_TWO_RESTORE;
+
+/** Valor material clásico (el rey no cuenta: perderlo decide la partida). */
+const PIECE_VALUE: Record<string, number> = { pawn: 1, knight: 3, bishop: 3, rook: 5, queen: 9, king: 0 };
+
+/** Material de un ejército sobre el tablero. */
+const materialOn = (gameState: GameState, color: PlayerColor): number => {
+  let total = 0;
+  for (const [, p] of gameState.board.pieces) {
+    if (p.color === color) total += PIECE_VALUE[p.type] ?? 0;
+  }
+  return total;
+};
 
 export class TurnManager {
   private boardFlipper: BoardFlipper = new BoardFlipper();
@@ -104,13 +116,23 @@ export class TurnManager {
         };
 
       case 'reverse': {
+        const before = gameState.currentPlayer;
+        // Material de cada bando antes del cambio: el Reverse afecta a los dos jugadores.
+        const delta = materialOn(gameState, oppositeColor(before)) - materialOn(gameState, before);
         this.boardFlipper.swapColors(gameState);
+        this.recordEvent(gameState, {
+          kind: 'reverse',
+          player: before,
+          army: gameState.currentPlayer,
+          quality: this.qualityFromDelta(delta),
+        });
         gameState.movesRemaining = REVERSE_MOVES;
         const army = gameState.currentPlayer === 'white' ? 'blancas' : 'negras';
         const moveLabel = REVERSE_MOVES === 1 ? 'movimiento' : 'movimientos';
         return {
           type: 'flip',
           moves: REVERSE_MOVES,
+          army: gameState.currentPlayer,
           description: `Reverse: ¡Cambio de bando! Ahora juegas con las ${army} y tienes ${REVERSE_MOVES} ${moveLabel}.`
         };
       }
@@ -118,6 +140,8 @@ export class TurnManager {
       // Skip castiga a quien la saca: pierde su turno sin mover.
       case 'skip':
         gameState.movesRemaining = 0;
+        // Pierde el turno sin jugar: la peor carta posible para quien la saca.
+        this.recordEvent(gameState, { kind: 'skip', player: gameState.currentPlayer, quality: 'mistake' });
         this.endTurn(gameState);
         return {
           type: 'skip',
@@ -134,6 +158,18 @@ export class TurnManager {
           gameState.board
         );
         gameState.movesRemaining = 0;
+        const restoredValue = restored.reduce((sum, p) => sum + (PIECE_VALUE[p.type] ?? 0), 0);
+        this.recordEvent(gameState, {
+          kind: 'restore',
+          player: gameState.currentPlayer,
+          restored: restored.map((p) => ({
+            type: p.type,
+            color: p.color,
+            square: p.position ? `${p.position.file}${p.position.rank}` : '',
+          })),
+          // Sin nada que recuperar es un turno perdido; recuperar una pieza mayor, jugada de libro.
+          quality: restored.length === 0 ? 'mistake' : restoredValue >= 5 ? 'book' : 'good',
+        });
         this.endTurn(gameState);
         return {
           type: 'restore',
@@ -266,10 +302,11 @@ export class TurnManager {
     // recibir movimientos extras de una carta especial. Verificar stalemate después
     // de cada movimiento individual causaría tablas prematuras.
 
-    const quality = this.evaluateMoveQuality(gameState, piece, from, to, captured, promoted);
+    const quality = this.evaluateMoveQuality(gameState, piece, from, to, captured, promoted, inCheck);
 
     // Registrar movimiento en historial
     const moveRecord: MoveRecord = {
+      kind: 'move',
       player: gameState.currentPlayer,
       card: gameState.currentCard || { id: 'unknown', color: 'red', type: 'number', value: 1 },
       from: `${from.file}${from.rank}`,
@@ -397,6 +434,7 @@ export class TurnManager {
     }
 
     // Usar el wild para rescatar al rey
+    const wildCard = kingPlayer.savedWild;
     kingPlayer.savedWild = null;
 
     const kingState = gameState.kingCaptureState.capturedKing;
@@ -423,6 +461,17 @@ export class TurnManager {
       gameState.board.setPiece(king, kingPos);
     }
 
+    // Registro: el Wild revive al rey en su casilla y elimina a quien lo capturó.
+    this.recordEvent(gameState, {
+      kind: 'rescue',
+      player: capturedKingColor,
+      card: wildCard ?? undefined,
+      piece: 'king',
+      to: `${kingPos.file}${kingPos.rank}`,
+      captured: capturerPiece?.type,
+      quality: 'book',
+    });
+
     gameState.kingCaptureState = null;
     gameState.phase = 'playing';
     gameState.enPassant = null;
@@ -440,29 +489,77 @@ export class TurnManager {
     };
   }
 
+  /**
+   * Calidad de un movimiento de pieza.
+   *  - book:    coronar, capturar dama o rey, o dar jaque mate.
+   *  - good:    capturar una pieza menor o mayor, dar jaque, o ocupar el centro en la apertura.
+   *  - mistake: terminar el turno dejando la pieza atacada y sin defensa cuando
+   *             no se ganó al menos lo mismo (en ENROQUE se juzga al cerrar el turno,
+   *             porque con más movimientos aún se puede poner a salvo).
+   *  - regular: el resto.
+   */
   private evaluateMoveQuality(
     gameState: GameState,
     piece: Piece,
     _from: Position,
     to: Position,
     captured?: Piece,
-    promoted?: PieceType
+    promoted?: PieceType,
+    givesCheck = false
   ): MoveQuality {
     if (promoted) return 'book';
+    if (gameState.phase === 'finished') return 'book';
+
+    const capturedValue = captured ? (captured.type === 'king' ? 100 : PIECE_VALUE[captured.type] ?? 0) : 0;
+    const pieceValue = piece.type === 'king' ? 100 : PIECE_VALUE[piece.type] ?? 0;
+
+    // ¿Queda colgada al acabar el turno?
+    const enemy = oppositeColor(piece.color);
+    if (gameState.movesRemaining === 0 && piece.type !== 'king') {
+      const attacked = MoveValidator.isSquareAttackedBy(gameState.board, to, enemy);
+      const defended = MoveValidator.isSquareAttackedBy(gameState.board, to, piece.color);
+      if (attacked && !defended && capturedValue < pieceValue) return 'mistake';
+    }
 
     if (captured) {
       if (captured.type === 'queen' || captured.type === 'king') return 'book';
-      if (captured.type === 'rook' || captured.type === 'bishop' || captured.type === 'knight') return 'good';
-      return 'regular';
+      if (capturedValue >= 3) return 'good';
     }
 
-    // Ocupar el centro en la apertura es buen juego; el resto es "regular".
+    if (givesCheck) return 'good';
+
+    if (captured) return 'regular';
+
+    // Ocupar el centro en la apertura es buen juego.
     const centerSquares = ['d4', 'd5', 'e4', 'e5'];
     if (gameState.turnNumber <= 10 && centerSquares.includes(`${to.file}${to.rank}`)) {
       if (piece.type === 'pawn' || piece.type === 'knight') return 'good';
     }
 
     return 'regular';
+  }
+
+  /** Calidad de un Reverse según el material que se gana o se pierde con el cambio. */
+  private qualityFromDelta(delta: number): MoveQuality {
+    if (delta >= 3) return 'book';
+    if (delta > 0) return 'good';
+    if (delta > -3) return 'regular';
+    return 'mistake';
+  }
+
+  /** Añade al historial una jugada de carta especial (Reverse, Skip, +2, rescate). */
+  private recordEvent(
+    gameState: GameState,
+    data: Partial<MoveRecord> & Pick<MoveRecord, 'kind' | 'player' | 'quality'>
+  ): void {
+    gameState.moveHistory.push({
+      card: data.card ?? gameState.currentCard ?? { id: 'unknown', color: 'red', type: 'number', value: 1 },
+      from: '',
+      to: '',
+      piece: '',
+      turnNumber: gameState.turnNumber,
+      ...data,
+    } as MoveRecord);
   }
 
   endTurn(gameState: GameState): void {
@@ -503,6 +600,9 @@ export interface CardEffect {
   type: 'moves' | 'flip' | 'skip' | 'restore' | 'save-wild' | 'none';
   moves?: number;
   restoredPieces?: Piece[];
+  /** Ejército que controla el jugador tras un Reverse (solo en 'flip'). */
+  army?: 'white' | 'black';
+  /** Texto en español generado por el motor; la UI usa describeCardEffect() para traducirlo. */
   description: string;
 }
 

@@ -7,8 +7,8 @@ import { socketService } from '../../services/socketService';
 import { Board } from '../components/Board';
 import { CurrentCard } from '../components/CurrentCard';
 import { PieceSvg } from '../components/PieceSvg';
-import { AIThinkingIndicator } from '../components/AIThinkingIndicator';
-import { GameManager, GameState, oppositeColor, PlayerColor } from '../../core/game-state';
+import { PlayerStrip, materialOf } from '../components/PlayerStrip';
+import { GameManager, GameState, MoveRecord, oppositeColor, PlayerColor } from '../../core/game-state';
 import { TurnManager } from '../../game/turn-manager';
 import { MoveValidator } from '../../chess/move-validator';
 import { Position } from '../../core/position';
@@ -21,14 +21,10 @@ import type { GameCard } from '../../cards/card';
 import { GameChat } from '../components/GameChat';
 import { LanguageToggle } from '../components/LanguageToggle';
 import { SafeHTML } from '../components/SafeHTML';
-import { ChartBar } from '@phosphor-icons/react';
-import {
-  RoomData,
-  getPieceLabel,
-  PROMOTION_CHOICES,
-  serializeGameState,
-  parseSquare
-} from './game-utils';
+import { ChartBar, Check, Copy, ShieldCheck, ArrowsClockwise, ClockCounterClockwise, CaretDown, ArrowCounterClockwise, X, List, ChatCircleDots, Question, SpeakerHigh, SpeakerSlash } from '@phosphor-icons/react';
+import './game/game.css';
+import { RoomData, getPieceLabel, PROMOTION_CHOICES, serializeGameState, parseSquare, describeCardEffect, translateReason, toServerEvent, moveFromServerRow } from './game-utils';
+import { MoveEntry, isSpecialMove } from '../components/MoveEntry';
 
 export const GamePage: React.FC = () => {
   const { t } = useTranslation();
@@ -47,7 +43,8 @@ export const GamePage: React.FC = () => {
   const [connectionStatus, setConnectionStatus] = useState<'connecting' | 'connected' | 'disconnected'>('connecting');
   const [isMyTurn, setIsMyTurn] = useState(false);
   const [copied, setCopied] = useState(false);
-  const [muted, setMuted] = useState(false);
+  // Arranca con el estado real del gestor de sonido (antes mostraba siempre "con sonido").
+  const [muted, setMuted] = useState(() => soundManager.isMuted());
   const [menuOpen, setMenuOpen] = useState(false);
   const [menuAnimating, setMenuAnimating] = useState(false);
   const [lastMove, setLastMove] = useState<{ from: Position; to: Position } | null>(null);
@@ -55,15 +52,18 @@ export const GamePage: React.FC = () => {
   const [showRules, setShowRules] = useState(false);
   const [syncing, setSyncing] = useState(false);
   const [showResignConfirm, setShowResignConfirm] = useState(false);
-  const [showMoveHistory, setShowMoveHistory] = useState(false);
+  const [showMoveHistory, setShowMoveHistory] = useState(true);
+  const historyListRef = useRef<HTMLOListElement>(null);
+  /** Tira horizontal de jugadas (vertical/móvil). */
+  const moveStripRef = useRef<HTMLDivElement>(null);
   const [chatOpen, setChatOpen] = useState(false);
+  /** Hoja del historial (móvil/tablet vertical, donde no cabe en columna). */
+  const [historySheetOpen, setHistorySheetOpen] = useState(false);
   const [gameId, setGameId] = useState<string>('');
-  /** Controla la visibilidad del overlay flotante de carta/mazo en tablet/móvil */
-  const [showCardOverlay, setShowCardOverlay] = useState(false);
-  /** Ref para detectar cuando se saca carta nueva y mostrar el overlay */
-  const prevMovesRemainingRef = useRef<number>(0);
   /** Temporizador de turno (segundos restantes). null = sin lmite. */
   const [turnTimer, setTurnTimer] = useState<number | null>(null);
+  /** Cómo terminó la partida (para el texto del aviso final). */
+  const [endReason, setEndReason] = useState<'resign' | 'king' | 'checkmate' | null>(null);
   const TURN_TIME_LIMIT = 180; // 3 minutos por turno
 
   // AI mode state
@@ -86,27 +86,6 @@ export const GamePage: React.FC = () => {
     };
   }, [menuOpen]);
 
-  // Overlay flotante de carta/mazo: se muestra al sacar carta nueva,
-  // se oculta automáticamente después de 3s o al hacer un movimiento.
-  const currentMovesRemaining = gameState?.movesRemaining ?? 0;
-  useEffect(() => {
-    // Detectar transición de 0 a >0 (se sacó carta)
-    if (currentMovesRemaining > 0 && prevMovesRemainingRef.current === 0) {
-      setShowCardOverlay(true);
-      // Auto-ocultar después de 3 segundos
-      const timer = setTimeout(() => setShowCardOverlay(false), 3000);
-      return () => clearTimeout(timer);
-    }
-    prevMovesRemainingRef.current = currentMovesRemaining;
-  }, [currentMovesRemaining]);
-
-  // Ocultar overlay al hacer un movimiento
-  useEffect(() => {
-    if (lastMove) {
-      setShowCardOverlay(false);
-    }
-  }, [lastMove]);
-
   // Check navigation state for AI mode
   useEffect(() => {
     const state = location.state as any;
@@ -120,7 +99,7 @@ export const GamePage: React.FC = () => {
   }, [location.state]);
 
   // AI player hook
-  const { getAIDecision: runAIMove, isThinking, thinkingTime } = useAIPlayer(aiDifficulty);
+  const { getAIDecision: runAIMove, isThinking } = useAIPlayer(aiDifficulty);
 
   const playerName = user?.username || localStorage.getItem('playerName') || 'Jugador';
   /** Identifico mi rol en la sala: player1 = creador (eligi color primero), player2 = se uni. */
@@ -212,14 +191,20 @@ export const GamePage: React.FC = () => {
     socketService.on('game:move', handleOpponentMove);
     socketService.on('game:play-card', handleCardPlayed);
     socketService.on('player:joined', handlePlayerJoined);
-    socketService.on('connected', () => {
+    const onConnected = () => {
       setConnectionStatus('connected');
       setSyncing(false);
-    });
-    socketService.on('disconnected', () => {
+      // Tras una reconexión el servidor ya no nos tiene en la sala de la partida
+      socketService.joinGame(id);
+    };
+    const onDisconnected = () => {
       setConnectionStatus('disconnected');
       setSyncing(true);
-    });
+    };
+    socketService.on('connected', onConnected);
+    socketService.on('disconnected', onDisconnected);
+    // El socket de la sesión puede estar ya abierto (no llegará un 'connected' nuevo)
+    if (socketService.isConnected()) setConnectionStatus('connected');
 
     socketService.joinGame(id);
     loadRoom(false);
@@ -229,6 +214,8 @@ export const GamePage: React.FC = () => {
       socketService.off('game:move', handleOpponentMove);
       socketService.off('game:play-card', handleCardPlayed);
       socketService.off('player:joined', handlePlayerJoined);
+      socketService.off('connected', onConnected);
+      socketService.off('disconnected', onDisconnected);
       socketService.leaveGame(id!);
     };
   }, [id]);
@@ -465,12 +452,12 @@ export const GamePage: React.FC = () => {
         const drawResult = turnMgr.startTurn(gs);
 
         if (drawResult.skipped) {
-          setMessage(drawResult.reason || 'IA pierde el turno');
+          setMessage(translateReason(t, drawResult.reason) || t('game:effects.aiSkips'));
           setGameState({ ...gs });
           saveAIGame(gs);
           return;
         }
-        setMessage(drawResult.effect?.description || drawResult.reason || '');
+        setMessage(describeCardEffect(t, drawResult.effect, drawResult.card) || translateReason(t, drawResult.reason) || '');
         if (!drawResult.card || drawResult.card.type === 'number') {
           soundManager.play('card-draw');
         } else if (drawResult.card.type === 'wild') {
@@ -483,7 +470,7 @@ export const GamePage: React.FC = () => {
 
         // Si la carta es Skip o +2, endTurn ya se llam internamente.
         if (drawResult.card && (drawResult.card.type === 'skip' || drawResult.card.type === 'draw-two')) {
-          setMessage(drawResult.effect?.description || '');
+          setMessage(describeCardEffect(t, drawResult.effect, drawResult.card) || '');
           setGameState({ ...gs });
           saveAIGame(gs);
           return;
@@ -507,7 +494,7 @@ export const GamePage: React.FC = () => {
       if (decision.shouldRescueKing) {
         const rescueResult = turnMgr.attemptKingRescue(gs);
         if (rescueResult.success) {
-          setMessage(rescueResult.reason);
+          setMessage(translateReason(t, rescueResult.reason));
           soundManager.play('wild-apply');
           setGameState({ ...gs });
           // Despus del rescate, turno pasa al atacante (IA de nuevo)
@@ -515,7 +502,7 @@ export const GamePage: React.FC = () => {
           // necesita su propio startTurn.
           const aiResult = turnMgr.startTurn(gs);
           if (!aiResult.skipped) {
-            setMessage(`${rescueResult.reason} → ${aiResult.effect?.description || aiResult.reason}`);
+            setMessage(`${translateReason(t, rescueResult.reason)} → ${describeCardEffect(t, aiResult.effect, aiResult.card) || translateReason(t, aiResult.reason)}`);
           }
           setGameState({ ...gs });
           saveAIGame(gs);
@@ -537,7 +524,7 @@ export const GamePage: React.FC = () => {
         // Pasar al humano
         const humanResult = turnMgr.startTurn(gs);
         if (!humanResult.skipped) {
-          setMessage(humanResult.effect?.description || humanResult.reason || '');
+          setMessage(describeCardEffect(t, humanResult.effect, humanResult.card) || translateReason(t, humanResult.reason) || '');
           if (!humanResult.card || humanResult.card.type === 'number') {
             soundManager.play('card-draw');
           } else if (humanResult.card.type === 'wild') {
@@ -546,7 +533,7 @@ export const GamePage: React.FC = () => {
             soundManager.play('special-card');
           }
         } else {
-          setMessage('IA sin movimientos legales. ' + (humanResult.reason || ''));
+          setMessage(t('game:effects.aiNoMoves') + ' ' + translateReason(t, humanResult.reason));
         }
         setGameState({ ...gs });
         saveAIGame(gs);
@@ -577,21 +564,21 @@ export const GamePage: React.FC = () => {
           if (moveResult.captured.type === 'king') {
             soundManager.play('king-capture');
           }
-          setMessage(`¡${getPieceLabel(t, (aiMove.pieceType as PieceType) || 'pawn')} captura ${getPieceLabel(t, moveResult.captured.type)}!`);
+          setMessage(t('game:capture', { piece: getPieceLabel(t, (aiMove.pieceType as PieceType) || 'pawn'), captured: getPieceLabel(t, moveResult.captured.type) }));
         } else {
           soundManager.play('move');
           setMessage('');
         }
 
         if (moveResult.checkmate) {
-          setMessage(`¡Jaque mate! Ganan las ${gs.winner === 'white' ? 'blancas' : 'negras'}.`);
+          setMessage(t('game:checkmateWinner', { color: t(`game:${gs.winner === 'white' ? 'white' : 'black'}`) }));
           setGameState({ ...gs });
           saveAIGame(gs);
           // Partida terminada, no pasar al humano
           return;
         }
         if (moveResult.check) {
-          setMessage('¡Jaque!');
+          setMessage(t('game:check'));
           soundManager.play('check');
         } else if (moveResult.promoted) {
           setMessage(`${t('game:promotion')} ${getPieceLabel(t, moveResult.promoted)}`);
@@ -652,7 +639,7 @@ export const GamePage: React.FC = () => {
       aiExecutingRef.current = false;
       setAiExecutingMove(false);
     }
-  }, [runAIMove, soundManager, saveAIGame]);
+  }, [runAIMove, saveAIGame, colorFor, t]);
 
   // Mantener el ref actualizado con la función más reciente
   useEffect(() => {
@@ -661,6 +648,9 @@ export const GamePage: React.FC = () => {
 
   // Trigger: cuando es turno de la IA y no hay un turno en progreso
   useEffect(() => {
+    // Solo en partidas contra la IA: sin esto, en partidas online cada cliente jugaba con la
+    // IA el turno del rival en local y se desincronizaba del servidor.
+    if (!aiRef.current) return;
     const latestState = gameManagerRef.current?.getState();
     if (!latestState) return;
 
@@ -775,7 +765,7 @@ export const GamePage: React.FC = () => {
         const rescueResult = turnMgr.attemptKingRescue(gs);
 
         if (rescueResult.success) {
-          setMessage(rescueResult.reason);
+          setMessage(translateReason(t, rescueResult.reason));
           soundManager.play('wild-apply');
           setGameState({ ...gs });
           saveAIGame(gs);
@@ -784,7 +774,7 @@ export const GamePage: React.FC = () => {
           // La IA gast su turno en el rescate, as que el humano saca carta
           const humanResult = turnMgr.startTurn(gs);
           if (!humanResult.skipped) {
-            setMessage(`${rescueResult.reason} → ${humanResult.effect?.description || humanResult.reason || ''}`);
+            setMessage(`${translateReason(t, rescueResult.reason)} → ${describeCardEffect(t, humanResult.effect, humanResult.card) || translateReason(t, humanResult.reason) || ''}`);
             if (!humanResult.card || humanResult.card.type === 'number') {
               soundManager.play('card-draw');
             } else if (humanResult.card.type === 'wild') {
@@ -805,7 +795,7 @@ export const GamePage: React.FC = () => {
         setAiExecutingMove(false);
       }
     }, 1000);
-  }, [gameState?.phase, gameState?.kingCaptureState, soundManager, saveAIGame]);
+  }, [gameState?.phase, gameState?.kingCaptureState, saveAIGame, colorFor, t]);
 
   // Sonido de tablas cuando la partida termina en empate
   useEffect(() => {
@@ -831,16 +821,19 @@ export const GamePage: React.FC = () => {
   // El cliente calcula el tiempo restante desde el timestamp del servidor
   // y hace countdown local para actualizacin suave.
   useEffect(() => {
-    if (!gameState || gameState.phase !== 'playing' || waitingForPlayer) {
+    // Contra la IA no hay límite de turno (el servidor es quien lo aplica en
+    // multijugador): un reloj que llega a 0 sin consecuencias solo confunde.
+    if (!gameState || gameState.phase !== 'playing' || waitingForPlayer || isVsAI) {
       setTurnTimer(null);
       return;
     }
 
     const myColor = colorFor(gameState);
-    if (gameState.currentPlayer !== myColor) {
-      setTurnTimer(null);
-      return;
-    }
+    // El reloj corre en los dos turnos: el rival también ve su cuenta atrás y, si
+    // abandona o se le cae la conexión, este cliente avisa al servidor al llegar a 0
+    // (antes solo avisaba el jugador del turno y la partida se quedaba atascada).
+    const turnColor = gameState.currentPlayer as PlayerColor;
+    const isMine = turnColor === myColor;
 
     // Resetear la marca de timeout cuando cambia el turno
     timeoutSentRef.current = false;
@@ -859,17 +852,17 @@ export const GamePage: React.FC = () => {
     const interval = setInterval(() => {
       setTurnTimer(prev => {
         if (prev === null || prev <= 0) return null;
-        if (prev <= 10 && !timerWarningSentRef.current) {
+        if (prev <= 10 && isMine && !timerWarningSentRef.current) {
           // Advertencia cuando quedan 10 segundos o menos
           timerWarningSentRef.current = true;
           soundManager.play('timer-warning');
         }
         if (prev <= 1) {
-          setMessage('Tiempo agotado');
-          // Notificar al servidor SOLO una vez por turno (y solo en multiplayer)
+          if (isMine) setMessage(t('game:timeout'));
+          // Notificar al servidor SOLO una vez por turno (el servidor comprueba el tiempo)
           if (!timeoutSentRef.current && id && !isVsAI) {
             timeoutSentRef.current = true;
-            socketService.sendTurnTimeout(id, myColor.toUpperCase());
+            socketService.sendTurnTimeout(id, turnColor.toUpperCase());
           }
           return 0;
         }
@@ -878,7 +871,7 @@ export const GamePage: React.FC = () => {
     }, 1000);
 
     return () => clearInterval(interval);
-  }, [gameState?.turnNumber, gameState?.currentPlayer, gameState?.phase, room?.turnStartedAt, colorFor, waitingForPlayer, id]);
+  }, [gameState?.turnNumber, gameState?.currentPlayer, gameState?.phase, room?.turnStartedAt, colorFor, waitingForPlayer, id, isVsAI]);
 
   const applyServerState = useCallback((serverState: any) => {
     try {
@@ -961,6 +954,13 @@ export const GamePage: React.FC = () => {
             currentState.turnNumber = parsedFullState.turnNumber;
           }
 
+          // Historial de jugadas de ambos jugadores (antes solo se veían las propias).
+          if (Array.isArray(parsedFullState.moveHistory)) {
+            currentState.moveHistory = parsedFullState.moveHistory;
+          } else if (Array.isArray(serverState.moves) && serverState.moves.length > 0) {
+            currentState.moveHistory = serverState.moves.map((m: any) => moveFromServerRow(m) as unknown as MoveRecord);
+          }
+
           // Qui n manda sobre cada ejrcito tras los Reverse jugados.
           currentState.colorSwapped = !!parsedFullState.colorSwapped;
         } catch (parseError) {
@@ -986,13 +986,35 @@ export const GamePage: React.FC = () => {
       currentState.currentPlayer = serverState.currentTurn?.toLowerCase() || currentState.currentPlayer;
       currentState.movesRemaining = serverState.movesRemaining !== undefined ? serverState.movesRemaining : currentState.movesRemaining;
 
+      // Partida cerrada por el servidor (rendición, o fin que notificó el rival):
+      // el estado del tablero puede seguir en «playing», así que manda el servidor.
+      if (serverState.status === 'FINISHED' && currentState.phase !== 'finished' && currentState.phase !== 'draw') {
+        currentState.movesRemaining = 0;
+        if (serverState.winnerId) {
+          const mySeatIs1 = serverState.player1Name
+            ? serverState.player1Name === playerName
+            : true;
+          const winnerSeatIs1 = serverState.winnerId === serverState.player1UserId || serverState.winnerId === serverState.player1Id;
+          const me = colorFor(currentState);
+          currentState.winner = mySeatIs1 === winnerSeatIs1 ? me : oppositeColor(me);
+          currentState.phase = 'finished';
+          setEndReason('resign');
+        } else {
+          currentState.phase = 'draw';
+        }
+      }
+
+      // Datos de la sala al día (inicio del turno para el reloj, estado, ganador)
+      // también cuando el aviso es una jugada o una carta.
+      if (serverState.id) setRoom((prev) => (prev ? { ...prev, ...serverState } : serverState));
+
       gameManagerRef.current = gm;
       setGameState({ ...currentState });
       setIsMyTurn(currentState.currentPlayer === colorFor(currentState));
     } catch (error) {
       console.error('[GamePage] Error al aplicar estado del servidor:', error);
     }
-  }, [colorFor]);
+  }, [colorFor, playerName]);
 
   const reconstructBoard = useCallback((boardData: any) => {
     const board = new ChessBoard();
@@ -1084,7 +1106,7 @@ export const GamePage: React.FC = () => {
 
     // En multiplayer, necesitamos roomCode para cargar la sala
     if (!roomCode) {
-      setError('Sala no encontrada. Vuelve a unirte desde la sala de espera.');
+      setError(t('game:errors.roomNotFound'));
       setTimeout(() => navigate('/dashboard'), 3000);
       return;
     }
@@ -1105,7 +1127,7 @@ export const GamePage: React.FC = () => {
         setGameState(state);
       }
     } catch (error: any) {
-      setError('Error al cargar la sala');
+      setError(t('game:errors.roomLoad'));
       setTimeout(() => navigate('/'), 2000);
     } finally {
       setLoading(false);
@@ -1149,7 +1171,7 @@ export const GamePage: React.FC = () => {
       const result = turnManager.makeMove(currentState, from, to, promotionType);
 
       if (!result.success) {
-        setMessage(result.reason || t('game:invalidMove'));
+        setMessage(translateReason(t, result.reason) || t('game:invalidMove'));
         soundManager.play('block');
         return;
       }
@@ -1172,10 +1194,10 @@ export const GamePage: React.FC = () => {
 
       // Mensaje prioritario: jaque mate > jaque > coronacin > captura
       if (result.checkmate) {
-        setMessage(`¡Jaque mate! Ganan las ${newState.winner === 'white' ? 'blancas' : 'negras'}.`);
+        setMessage(t('game:checkmateWinner', { color: t(`game:${newState.winner === 'white' ? 'white' : 'black'}`) }));
         soundManager.play('special-card');
       } else if (result.check) {
-        setMessage('¡Jaque!');
+        setMessage(t('game:check'));
         soundManager.play('check');
       } else if (result.promoted) {
         setMessage(`${t('game:promotion')} ${getPieceLabel(t, result.promoted)}`);
@@ -1186,12 +1208,13 @@ export const GamePage: React.FC = () => {
       // En modo AI, no enviar al servidor
       if (!isVsAI && id) {
         const moveData = {
-          moveNumber: newState.turnNumber,
+          // Posición en el historial: varias jugadas de un mismo turno no se pisan.
+          moveNumber: newState.moveHistory.length,
           pieceType,
           from: `${from.file}${from.rank}`,
           to: `${to.file}${to.rank}`,
           captured: result.captured?.type,
-          quality: result.quality || 'regular',
+          quality: String(result.quality || 'regular').toUpperCase(),
           newBoardState: serializeGameState(newState),
           newCardState: JSON.stringify({
             currentCard: newState.currentCard,
@@ -1213,7 +1236,12 @@ export const GamePage: React.FC = () => {
       setSelectedPiece(null);
       setValidMoves([]);
     }
-  }, [id, colorFor, syncWithServer, turnManager, isVsAI, saveAIGame]);
+  }, [id, colorFor, syncWithServer, turnManager, isVsAI, saveAIGame, t]);
+
+  const clearSelection = useCallback(() => {
+    setSelectedPiece(null);
+    setValidMoves([]);
+  }, []);
 
   const handleSquareClick = useCallback((pos: Position) => {
     const gm = gameManagerRef.current;
@@ -1279,13 +1307,17 @@ export const GamePage: React.FC = () => {
     if (!gm) return;
 
     const actingColor = colorFor(gm.getState());
+    const historyBefore = gm.getState().moveHistory.length;
     const result = turnManager.attemptKingRescue(gm.getState());
     const newState = gm.getState();
+    const rescueEvent = newState.moveHistory.length > historyBefore
+      ? toServerEvent(newState.moveHistory[newState.moveHistory.length - 1], newState.moveHistory.length)
+      : undefined;
 
     setGameState({ ...newState });
     saveAIGame(newState);
     setIsMyTurn(newState.currentPlayer === colorFor(newState));
-    setMessage(result.reason);
+    setMessage(translateReason(t, result.reason));
     soundManager.play('wild-apply');
 
     if (!isVsAI && id) {
@@ -1298,7 +1330,8 @@ export const GamePage: React.FC = () => {
             discardPile: newState.deck.getDiscardPile()
           }),
           movesRemaining: newState.movesRemaining,
-          currentTurn: newState.currentPlayer.toUpperCase()
+          currentTurn: newState.currentPlayer.toUpperCase(),
+          event: rescueEvent,
         }, actingColor.toUpperCase());
         setTimeout(() => syncWithServer(), 100);
       } catch (error) {
@@ -1306,7 +1339,7 @@ export const GamePage: React.FC = () => {
         setTimeout(() => syncWithServer(), 500);
       }
     }
-  }, [id, colorFor, syncWithServer, turnManager, isVsAI, saveAIGame]);
+  }, [id, colorFor, syncWithServer, turnManager, isVsAI, saveAIGame, t]);
 
   const handleResign = useCallback(async () => {
     const gm = gameManagerRef.current;
@@ -1322,7 +1355,8 @@ export const GamePage: React.FC = () => {
 
     setGameState({ ...newState });
     saveAIGame(newState);
-    setMessage('Te has rendido.');
+    setMessage(t('game:resigned'));
+    setEndReason('resign');
     soundManager.play('defeat');
 
     if (!isVsAI && id) {
@@ -1337,7 +1371,7 @@ export const GamePage: React.FC = () => {
     }
 
     setShowResignConfirm(false);
-  }, [id, colorFor, turnManager, isVsAI, saveAIGame]);
+  }, [id, colorFor, isVsAI, saveAIGame, t]);
 
   const handleDrawCard = useCallback(async () => {
     const gm = gameManagerRef.current;
@@ -1351,52 +1385,31 @@ export const GamePage: React.FC = () => {
 
     const currentState = gm.getState();
     const actingColor = colorFor(currentState);
-
-    console.log('<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<');
-    console.log('[HUMAN DRAW] INICIO handleDrawCard');
-    console.log('[HUMAN DRAW] currentPlayer:', currentState.currentPlayer);
-    console.log('[HUMAN DRAW] actingColor (humano):', actingColor);
-    console.log('[HUMAN DRAW] movesRemaining:', currentState.movesRemaining);
-    console.log('[HUMAN DRAW] turnNumber:', currentState.turnNumber);
-    console.log('<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<');
+    const historyBefore = currentState.moveHistory.length;
 
     const result = turnManager.startTurn(currentState);
 
-    console.log('[HUMAN DRAW] Después de startTurn');
-    console.log('[HUMAN DRAW]   currentPlayer:', currentState.currentPlayer);
-    console.log('[HUMAN DRAW]   movesRemaining:', currentState.movesRemaining);
-    console.log('[HUMAN DRAW]   currentCard:', currentState.currentCard?.type);
-
     if (result.skipped) {
-      setMessage(result.reason || '');
+      setMessage(translateReason(t, result.reason) || '');
       return;
     }
 
     const newState = gm.getState();
     const card: GameCard | null = result.card as GameCard | null;
+    // Reverse, Skip y +2 quedan registrados como jugada en el historial.
+    const cardEvent = newState.moveHistory.length > historyBefore
+      ? toServerEvent(newState.moveHistory[newState.moveHistory.length - 1], newState.moveHistory.length)
+      : undefined;
 
-    // Si la carta es Skip o +2, endTurn ya se llam internamente.
-    if (card && (card.type === 'skip' || card.type === 'draw-two')) {
-      console.log('[HUMAN DRAW] Carta especial:', card.type);
-      console.log('[HUMAN DRAW]   currentPlayer después:', newState.currentPlayer);
-      setGameState({ ...newState });
-      saveAIGame(newState);
-      setSelectedPiece(null);
-      setValidMoves([]);
-      setMessage(result.effect?.description || '');
-      const myTurnNow = newState.currentPlayer === colorFor(newState) && newState.phase === 'playing';
-      setIsMyTurn(myTurnNow);
-      return;
-    }
-
-    console.log('[HUMAN DRAW] Carta normal:', card?.type);
+    // Skip y +2 cierran el turno dentro de startTurn: el estado ya pasó al
+    // rival, pero igual hay que avisar al servidor (antes se cortaba aquí y
+    // en multijugador el rival nunca recibía la carta ni el cambio de turno).
     setGameState({ ...newState });
     saveAIGame(newState);
-    const myTurnNow = newState.currentPlayer === colorFor(newState);
-    setIsMyTurn(myTurnNow);
+    setIsMyTurn(newState.currentPlayer === colorFor(newState) && newState.phase === 'playing');
     setSelectedPiece(null);
     setValidMoves([]);
-    setMessage(result.effect?.description || result.reason || '');
+    setMessage(describeCardEffect(t, result.effect, result.card) || translateReason(t, result.reason) || '');
 
     if (!card || card.type === 'number') {
       soundManager.play('card-draw');
@@ -1417,7 +1430,8 @@ export const GamePage: React.FC = () => {
           }),
           newBoardState: serializeGameState(newState),
           movesRemaining: newState.movesRemaining,
-          currentTurn: newState.currentPlayer.toUpperCase()
+          currentTurn: newState.currentPlayer.toUpperCase(),
+          event: cardEvent,
         }, actingColor.toUpperCase());
 
         setTimeout(() => syncWithServer(), 100);
@@ -1426,7 +1440,7 @@ export const GamePage: React.FC = () => {
         setTimeout(() => syncWithServer(), 500);
       }
     }
-  }, [colorFor, id, syncWithServer, turnManager, isVsAI, saveAIGame]);
+  }, [colorFor, id, syncWithServer, turnManager, isVsAI, saveAIGame, t]);
 
   const myColor = colorFor(gameState);
   const opponentColor = oppositeColor(myColor);
@@ -1436,12 +1450,74 @@ export const GamePage: React.FC = () => {
   const isFinished = gameState?.phase === 'finished';
   const iWon = gameState?.winner === myColor;
 
+  const isPlaying = gameState?.phase === 'playing';
+  const opponentHasShield = !!gameState?.players?.get(opponentColor)?.savedWild;
+  const capturedByMe = gameState?.captureTracker?.getCapturedPieces(opponentColor) ?? [];
+  const capturedByOpponent = gameState?.captureTracker?.getCapturedPieces(myColor) ?? [];
+  const moveHistory: any[] = gameState?.moveHistory ?? [];
+  const isMyMove = isPlaying && !waitingForPlayer && gameState?.currentPlayer === myColor;
+  const canDraw = isMyMove && gameState?.movesRemaining === 0;
+  const deckCount: number | null = gameState?.deck
+    ? (gameState.deck.remainingCards ?? gameState.deck.cards?.length ?? null)
+    : null;
+
+  let turnTone = 'is-theirs';
+  let turnKicker = '';
+  let turnTitle = '';
+  if (waitingForPlayer) {
+    turnKicker = t('game:turnPanel.waiting');
+    turnTitle = t('game:header.shareCode');
+  } else if (isFinished || gameState?.phase === 'draw') {
+    turnTone = 'is-over';
+    turnKicker = t('game:gameOver');
+    turnTitle = gameState?.phase === 'draw' ? t('game:modals.drawTitle') : (iWon ? t('game:modals.victory') : t('game:modals.defeat'));
+  } else if (isKingCaptured) {
+    turnTone = 'is-danger';
+    turnKicker = t('game:playerBar.kingCaptured');
+    turnTitle = kingCaptureVictim === myColor ? t('game:modals.rescueKing') : t('game:header.waiting');
+  } else if (isMyMove) {
+    turnTone = 'is-mine';
+    turnKicker = t('game:header.yourTurn');
+    turnTitle = (gameState?.movesRemaining ?? 0) > 0
+      ? t('game:turnPanel.movesLeft', { count: gameState.movesRemaining })
+      : t('game:turnPanel.drawNow');
+  } else if (gameState) {
+    turnKicker = t('game:turnPanel.theirTurn');
+    turnTitle = isVsAI && isThinking ? t('game:aiThinking') : opponentNameInRoom;
+  }
+
+  // El historial sigue la última jugada.
+  useEffect(() => {
+    const el = historyListRef.current;
+    if (el) el.scrollTop = el.scrollHeight;
+    const strip = moveStripRef.current;
+    if (strip) strip.scrollLeft = strip.scrollWidth;
+  }, [moveHistory.length, showMoveHistory, historySheetOpen]);
+
+  // Escape cierra hojas y deselecciona.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return;
+      setHistorySheetOpen(false);
+      setChatOpen(false);
+      setSelectedPiece(null);
+      setValidMoves([]);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
+
   if (loading) {
     return (
       <div className="game-loading fade-in">
         <img src="/logo-principal.svg" alt="" className="loading-icon" />
         <img src="/wordmark.svg" alt="ENROQUE" className="wordmark-img loading-wordmark" />
-        <div className="loading-text">{t('game:connecting')}</div>
+        {/* Si la carga falla (sala inexistente…) se explica aquí antes de redirigir */}
+        {error ? (
+          <div className="error-banner" role="alert">{error}</div>
+        ) : (
+          <div className="loading-text">{t('game:connecting')}</div>
+        )}
       </div>
     );
   }
@@ -1488,7 +1564,8 @@ export const GamePage: React.FC = () => {
           <button
             onClick={() => { soundManager.play('button-click'); setShowRules(true); }}
             className="btn-icon"
-            title="Cómo se juega"
+            title={t('game:header.howToPlay')}
+            aria-label={t('game:header.howToPlay')}
           >
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" aria-hidden="true">
               <circle cx="12" cy="12" r="10"></circle>
@@ -1501,7 +1578,8 @@ export const GamePage: React.FC = () => {
           <button
             onClick={() => { const m = soundManager.toggleMute(); setMuted(m); }}
             className="btn-icon"
-            title={muted ? 'Activar sonido' : 'Silenciar'}
+            title={muted ? t('game:header.unmute') : t('game:header.mute')}
+            aria-label={muted ? t('game:header.unmute') : t('game:header.mute')}
           >
             {muted ? (
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
@@ -1517,15 +1595,19 @@ export const GamePage: React.FC = () => {
             )}
           </button>
 
+          {/* Idioma */}
+          <LanguageToggle />
+
           {/* Conexin */}
-          <div className={`conn-dot conn-${connectionStatus}`} title={connectionStatus}></div>
+          {!isVsAI && <div className={`conn-dot conn-${connectionStatus}`} title={connectionStatus}></div>}
 
           {/* Rendirse */}
           {gameState?.phase === 'playing' && (
             <button
               onClick={() => { soundManager.play('button-click'); setShowResignConfirm(true); }}
               className="btn-icon btn-resign"
-              title="Rendirse"
+              title={t('game:header.resign')}
+              aria-label={t('game:header.resign')}
             >
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
                 <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
@@ -1536,7 +1618,7 @@ export const GamePage: React.FC = () => {
           )}
 
           {/* Salir */}
-          <button onClick={() => { soundManager.play('button-click'); navigate('/'); }} className="btn-icon" title="Salir">
+          <button onClick={() => { soundManager.play('button-click'); navigate('/dashboard'); }} className="btn-icon" title={t('game:header.leave')} aria-label={t('game:header.leave')}>
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
               <line x1="18" y1="6" x2="6" y2="18"></line>
               <line x1="6" y1="6" x2="18" y2="18"></line>
@@ -1544,87 +1626,15 @@ export const GamePage: React.FC = () => {
           </button>
         </div>
 
-        {/* Indicadores de jugadores + turno (dentro del header, visible en desktop) */}
-        <div className="header-game-info">
-          <div className={`hgi-player ${waitingForPlayer ? '' : (!isMyTurn ? 'hgi-active' : '')}`}>
-            <div className={`hgi-dot ${opponentColor}-bar`} />
-            <span className="hgi-name">{waitingForPlayer ? t('game:header.noOpponent') : (opponentNameInRoom || '—')}</span>
-            {!waitingForPlayer && !isMyTurn && <span className="hgi-turn-badge">Jugando</span>}
-          </div>
-
-          {gameState?.phase === 'playing' && !waitingForPlayer && (
-            <div className="hgi-turn-info">
-              {isMyTurn ? (
-                <span className="hgi-turn-label active">{t('game:header.yourTurn')}</span>
-              ) : (
-                <span className="hgi-turn-label">{t('game:header.shareCode')}</span>
-              )}
-              {gameState.movesRemaining > 0 && (
-                <span className="hgi-moves">{gameState.movesRemaining} movs</span>
-              )}
-              {turnTimer !== null && turnTimer > 0 && (
-                <span className={`hgi-timer ${turnTimer <= 30 ? 'timer-warning' : ''}`}>
-                  {Math.floor(turnTimer / 60)}:{String(turnTimer % 60).padStart(2, '0')}
-                </span>
-              )}
-            </div>
-          )}
-
-          {waitingForPlayer && (
-            <div className="hgi-turn-info">
-              <span className="hgi-turn-label">{t('game:header.shareCode')}</span>
-            </div>
-          )}
-
-          <div className={`hgi-player ${waitingForPlayer ? '' : (isMyTurn ? 'hgi-active' : '')}`}>
-            <div className={`hgi-dot ${myColor}-bar`} />
-            <span className="hgi-name">{myNameInRoom}</span>
-            {!waitingForPlayer && isMyTurn && <span className="hgi-turn-badge">{t('game:header.yourTurn')}</span>}
-          </div>
+        {/* Modo de partida (centro del header) */}
+        <div className="gp-header-mode">
+          {isVsAI ? (
+            <span className="gp-mode-chip"><span className="gp-mode-dot" aria-hidden="true" />{opponentNameInRoom}</span>
+          ) : roomCode ? (
+            <span className="gp-mode-chip"><span className="gp-mode-dot" aria-hidden="true" />{t('game:header.room', { code: roomCode })}</span>
+          ) : null}
         </div>
       </header>
-
-      {/* Barra mini de indicadores para tablet/móvil (debajo del header) */}
-      <div className="mini-game-bar">
-        <div className={`mini-player-indicator ${waitingForPlayer ? '' : (!isMyTurn ? 'mini-active' : '')}`}>
-          <div className={`mini-dot ${opponentColor}-bar`} />
-          <span className="mini-name">{waitingForPlayer ? t('game:header.noOpponent') : (opponentNameInRoom || '—')}</span>
-        </div>
-
-        {gameState?.phase === 'playing' && !waitingForPlayer && (
-          <>
-            <div className="mini-card-slot">
-              <CurrentCard card={gameState?.currentCard} />
-            </div>
-            <div className="mini-turn-info">
-              {isMyTurn ? (
-                <span className="mini-label active">{t('game:header.yourTurn')}</span>
-              ) : (
-                <span className="mini-label">{t('game:header.opponentTurn', { name: opponentNameInRoom })}</span>
-              )}
-              {gameState.movesRemaining > 0 && (
-                <span className="mini-moves">{gameState.movesRemaining}{t('game:turnBar.moves')}</span>
-              )}
-              {turnTimer !== null && turnTimer > 0 && (
-                <span className={`mini-timer ${turnTimer <= 30 ? 'timer-warning' : ''}`}>
-                  {Math.floor(turnTimer / 60)}:{String(turnTimer % 60).padStart(2, '0')}
-                </span>
-              )}
-            </div>
-          </>
-        )}
-
-        {waitingForPlayer && (
-          <div className="mini-turn-info">
-            <span className="mini-label">{t('game:header.shareCode')}</span>
-          </div>
-        )}
-
-        <div className={`mini-player-indicator ${waitingForPlayer ? '' : (isMyTurn ? 'mini-active' : '')}`}>
-          <div className={`mini-dot ${myColor}-bar`} />
-          <span className="mini-name">{myNameInRoom}</span>
-        </div>
-      </div>
 
       {/* Men mvil deslizable */}
       <div className={`mobile-menu ${menuOpen ? 'open' : ''}`}>
@@ -1646,10 +1656,12 @@ export const GamePage: React.FC = () => {
 
           <div className="mobile-menu-items">
             {/* Estado de conexión */}
-            <div className="mm-connection-status">
-              <div className={`conn-dot conn-${connectionStatus}`} />
-              <span>{connectionStatus === 'connected' ? t('game:header.connected') : connectionStatus === 'connecting' ? t('game:header.connecting') : t('game:header.disconnected')}</span>
-            </div>
+            {!isVsAI && (
+              <div className="mm-connection-status">
+                <div className={`conn-dot conn-${connectionStatus}`} />
+                <span>{connectionStatus === 'connected' ? t('game:header.connected') : connectionStatus === 'connecting' ? t('game:header.connecting') : t('game:header.disconnected')}</span>
+              </div>
+            )}
 
             {/* Indicadores de jugadores */}
             <div className="mm-players">
@@ -1733,7 +1745,7 @@ export const GamePage: React.FC = () => {
 
             <button
               className="mobile-menu-item"
-              onClick={() => { soundManager.play('button-click'); setMenuOpen(false); navigate('/'); }}
+              onClick={() => { soundManager.play('button-click'); setMenuOpen(false); navigate('/dashboard'); }}
             >
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
                 <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
@@ -1752,220 +1764,308 @@ export const GamePage: React.FC = () => {
         </div>
       </div>
 
-      {/* Contenido principal */}
-      <main className="game-main" id="main-content">
+      {/* Contenido principal: cuadrícula fija al alto de la pantalla (sin scroll) */}
+      <main
+        className={`gp-main${chatOpen ? ' is-chat-open' : ''}${historySheetOpen ? ' is-history-open' : ''}`}
+        id="main-content"
+      >
         {error && (
-          <div className="error-banner fade-in">{error}</div>
+          <div className="gp-toast error-banner fade-in" role="alert">{error}</div>
         )}
 
-        <div className="game-container">
-          {/* Seccin del tablero */}
-          <div className="board-section">
-            {/* Tablero */}
-            <div className="board-container">
-              {/* Indicador de IA pensando (solo modo vs IA) */}
-              {isVsAI && <AIThinkingIndicator isThinking={isThinking} thinkingTime={thinkingTime} />}
+        <div className="gp-stage">
+          {/* Tira de jugadas (solo en vertical): toca para ver el historial completo */}
+          {!waitingForPlayer && (
+            <div
+              className="gp-movestrip"
+              ref={moveStripRef}
+              role="button"
+              tabIndex={0}
+              aria-label={t('game:infoPanel.moveHistory')}
+              onClick={() => { setChatOpen(false); setHistorySheetOpen(true); }}
+              onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setChatOpen(false); setHistorySheetOpen(true); } }}
+            >
+              {moveHistory.length === 0 ? (
+                <span className="gp-movestrip-empty">{t('game:infoPanel.noMoves')}</span>
+              ) : moveHistory.map((move: any, i: number) => (
+                <span
+                  key={i}
+                  className={`gp-movestrip-item${move.player === myColor ? ' is-mine' : ''}${i === moveHistory.length - 1 ? ' is-last' : ''}${isSpecialMove(move) ? ' is-special' : ''}`}
+                >
+                  <span className="gp-movestrip-n">{i + 1}.</span>
+                  <MoveEntry move={move} compact />
+                </span>
+              ))}
+            </div>
+          )}
 
-              {waitingForPlayer ? (
-                <div className="waiting-overlay fade-in">
-                  <div className="waiting-content">
-                    <div className="waiting-spinner"></div>
-                    <div className="waiting-code code-reveal">{roomCode}</div>
-                    <button
-                      onClick={handleCopyCode}
-                      className={`waiting-copy-btn ${copied ? 'copied' : ''}`}
-                    >
-                      {copied ? (
-                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
-                          <polyline points="20 6 9 17 4 12"></polyline>
-                        </svg>
-                      ) : (
-                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
-                          <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
-                          <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
-                        </svg>
-                      )}
-                    </button>
+          {/* Rival arriba, tú abajo */}
+          <PlayerStrip
+            position="top"
+            name={waitingForPlayer ? t('game:header.noOpponent') : (isVsAI ? t('game:aiOpponent') : opponentNameInRoom)}
+            subtitle={isVsAI ? `${t(`ai:difficulty.${aiDifficulty}`)} · ${t(`common:colors.${opponentColor}`)}` : undefined}
+            isAI={isVsAI}
+            color={opponentColor}
+            active={isPlaying && !waitingForPlayer && gameState?.currentPlayer === opponentColor}
+            captured={capturedByOpponent}
+            advantage={materialOf(capturedByOpponent) - materialOf(capturedByMe)}
+            timer={!isVsAI && gameState?.currentPlayer === opponentColor ? turnTimer : null}
+            movesRemaining={gameState?.movesRemaining ?? 0}
+            thinking={isVsAI && isThinking}
+            hasShield={!waitingForPlayer && opponentHasShield}
+          />
+
+          <section className="gp-board-area" aria-label={t('common:accessibility.board')}>
+            {waitingForPlayer ? (
+              <div className="gp-waiting fade-in">
+                <div className="waiting-spinner"></div>
+                <p className="gp-waiting-title">{t('game:waitingForOpponent')}</p>
+                <p className="gp-waiting-hint">{t('game:shareCodePrompt')}</p>
+                <button
+                  onClick={handleCopyCode}
+                  className={`gp-code-btn ${copied ? 'copied' : ''}`}
+                  aria-label={t('game:copyCode')}
+                >
+                  <span className="gp-code">{roomCode}</span>
+                  {copied ? <Check size={20} weight="bold" /> : <Copy size={20} weight="bold" />}
+                </button>
+              </div>
+            ) : gameState ? (
+              <Board
+                board={gameState.board}
+                onSquareClick={handleSquareClick}
+                onCancel={clearSelection}
+                validMoves={validMoves}
+                selectedPiece={selectedPiece}
+                playerColor={myColor}
+                lastMove={lastMove}
+                checkSquare={gameState?.check ? MoveValidator.findKing(gameState.board, gameState.check.color) : null}
+              />
+            ) : null}
+          </section>
+
+          <PlayerStrip
+            position="bottom"
+            name={myNameInRoom}
+            subtitle={`${t('game:you')} · ${t(`common:colors.${myColor}`)}`}
+            color={myColor}
+            active={isPlaying && !waitingForPlayer && gameState?.currentPlayer === myColor}
+            captured={capturedByMe}
+            advantage={materialOf(capturedByMe) - materialOf(capturedByOpponent)}
+            timer={gameState?.currentPlayer === myColor ? turnTimer : null}
+            movesRemaining={gameState?.movesRemaining ?? 0}
+            hasShield={hasShield}
+          />
+
+          {/* Panel de juego: turno, carta, mazo, estado, jugadas y chat */}
+          <aside className="gp-side">
+            <div className="gp-info">
+              {canDraw ? (
+                <button type="button" className="gp-turn is-draw" onClick={handleDrawCard}>
+                  <span className="gp-turn-kicker">{turnKicker}</span>
+                  <span className="gp-turn-title">{t('game:drawCard')}</span>
+                </button>
+              ) : (
+                <div className={`gp-turn ${turnTone}`} role="status" aria-live="polite">
+                  <span className="gp-turn-kicker">{turnKicker}</span>
+                  <span className="gp-turn-title">{turnTitle}</span>
+                </div>
+              )}
+
+              {message && (
+                <div key={message} className="gp-message fade-in" role="status" aria-live="polite">{message}</div>
+              )}
+
+              {(hasShield || gameState?.colorSwapped || gameState?.check || isKingCaptured) && (
+                <div className="gp-chips">
+                  {hasShield && (
+                    <span className="gp-chip gp-chip--shield" title={t('game:infoPanel.shieldTooltip')}>
+                      <ShieldCheck size={14} weight="fill" /> {t('game:infoPanel.shield')}
+                    </span>
+                  )}
+                  {gameState?.colorSwapped && (
+                    <span className="gp-chip gp-chip--reverse">
+                      <ArrowsClockwise size={14} weight="bold" /> {t('game:playerBar.sideChanged')}
+                    </span>
+                  )}
+                  {gameState?.check && (
+                    <span className="gp-chip gp-chip--danger">{t('game:playerBar.check')}</span>
+                  )}
+                  {isKingCaptured && (
+                    <span className="gp-chip gp-chip--danger">{t('game:playerBar.kingCaptured')}</span>
+                  )}
+                </div>
+              )}
+            </div>
+
+            {!waitingForPlayer && (
+              <div className="gp-cards">
+                <div className="gp-card-slot">
+                  <span className="gp-slot-label">{t('game:infoPanel.currentCard')}</span>
+                  <div className="gp-card-face">
+                    {gameState?.currentCard ? (
+                      <CurrentCard card={gameState.currentCard} />
+                    ) : (
+                      <div className="gp-card-empty" aria-hidden="true" />
+                    )}
                   </div>
                 </div>
-              ) : gameState ? (
-                <Board
-                  board={gameState.board}
-                  onSquareClick={handleSquareClick}
-                  validMoves={validMoves}
-                  selectedPiece={selectedPiece}
-                  playerColor={myColor}
-                  lastMove={lastMove}
-                  checkSquare={gameState?.check ? MoveValidator.findKing(gameState.board, gameState.check.color) : null}
-                />
-              ) : null}
 
-              {/* Overlay flotante de carta/mazo (tablet/móvil) */}
-              <div className={`card-overlay ${showCardOverlay ? 'card-overlay-visible' : ''}`}>
-                <div className="card-overlay-content">
-                  <CurrentCard card={gameState?.currentCard} />
-                  {gameState?.phase === 'playing' && gameState?.movesRemaining === 0 && !waitingForPlayer && (
+                <div className="gp-card-slot">
+                  <span className="gp-slot-label">{t('game:infoPanel.deck')}</span>
+                  <div className="gp-card-face">
                     <div
-                      onClick={gameState.currentPlayer === myColor ? handleDrawCard : undefined}
-                      onKeyDown={(e) => { if ((e.key === 'Enter' || e.key === ' ') && gameState.currentPlayer === myColor) { e.preventDefault(); handleDrawCard(); } }}
+                      onClick={canDraw ? handleDrawCard : undefined}
+                      onKeyDown={(e) => { if ((e.key === 'Enter' || e.key === ' ') && canDraw) { e.preventDefault(); handleDrawCard(); } }}
                       role="button"
-                      tabIndex={gameState.currentPlayer === myColor ? 0 : -1}
-                      aria-disabled={gameState.currentPlayer !== myColor}
+                      tabIndex={canDraw ? 0 : -1}
+                      aria-disabled={!canDraw}
                       aria-label={t('game:drawCard')}
-                      className={`draw-deck ${gameState.currentPlayer === myColor && !waitingForPlayer ? 'clickable' : 'disabled'}`}
+                      className={`draw-deck gp-deck ${canDraw ? 'clickable' : 'disabled'}`}
                     >
                       <div className="draw-deck-inner">
                         <img src="/logo-principal.svg" alt="" className="draw-deck-logo" />
                       </div>
+                      {deckCount !== null && <span className="gp-deck-count">{deckCount}</span>}
                     </div>
-                  )}
+                  </div>
                 </div>
               </div>
-            </div>
-          </div>
+            )}
 
-          {/* Panel lateral / info del juego */}
-          <div className="info-panel">
-            {/* Fila superior: carta + mazo lado a lado */}
-            <div className="info-panel-actions">
-              <CurrentCard card={gameState?.currentCard} />
-
-              {gameState?.phase === 'playing' && gameState?.movesRemaining === 0 && !waitingForPlayer && (
-                <div className="card-draw-section">
-                  <div
-                    onClick={gameState.currentPlayer === myColor ? handleDrawCard : undefined}
-                    onKeyDown={(e) => { if ((e.key === 'Enter' || e.key === ' ') && gameState.currentPlayer === myColor) { e.preventDefault(); handleDrawCard(); } }}
-                    role="button"
-                    tabIndex={gameState.currentPlayer === myColor ? 0 : -1}
-                    aria-disabled={gameState.currentPlayer !== myColor}
-                    aria-label={t('game:drawCard')}
-                    className={`draw-deck ${gameState.currentPlayer === myColor && !waitingForPlayer ? 'clickable' : 'disabled'}`}
+            {/* Historial: columna en pantallas anchas, hoja deslizante en móvil */}
+            {!waitingForPlayer && (
+              <section
+                className={`gp-history${historySheetOpen ? ' is-open' : ''}`}
+                aria-label={t('game:infoPanel.moveHistory')}
+              >
+                <div className="gp-history-bar">
+                  <button
+                    type="button"
+                    className="gp-history-head"
+                    onClick={() => { soundManager.play('button-click'); setShowMoveHistory(!showMoveHistory); }}
+                    aria-expanded={showMoveHistory}
                   >
-                    <div className="draw-deck-inner">
-                      <img src="/logo-principal.svg" alt="" className="draw-deck-logo" />
-                    </div>
-                  </div>
-                  {gameState.currentPlayer === myColor && (
-                    <p className="draw-hint">Sacar</p>
-                  )}
-                  {gameState?.deck && (
-                    <p className="deck-count">{gameState.deck.remainingCards ?? gameState.deck.cards?.length ?? '?'} restantes</p>
-                  )}
+                    <ClockCounterClockwise size={16} weight="bold" />
+                    <span>{t('game:infoPanel.moveHistory')}</span>
+                    <span className="gp-history-count">{moveHistory.length}</span>
+                    <CaretDown size={14} weight="bold" className="gp-history-caret" />
+                  </button>
+                  <button
+                    type="button"
+                    className="gp-sheet-close"
+                    onClick={() => setHistorySheetOpen(false)}
+                    aria-label={t('game:infoPanel.close')}
+                  >
+                    <X size={18} weight="bold" />
+                  </button>
                 </div>
-              )}
-            </div>
-
-            {/* Mensaje del juego — aria-live para lectores de pantalla */}
-            {message && (
-              <div className="game-message fade-in" role="status" aria-live="polite">{message}</div>
-            )}
-
-            {/* Fila inferior: escudo + estado */}
-            <div className="info-panel-footer">
-              {hasShield && (
-                <div className="shield-badge" title="Tienes un Wild guardado: salva a tu rey una vez">
-                  <svg className="shield-badge-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-                    <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
-                  </svg>
-                  <span className="shield-badge-text">Escudo</span>
-                </div>
-              )}
-
-              <div className="compact-status">
-                <div className="status-chip status-chip-turn">
-                  <span
-                    className={`turn-color-dot ${gameState?.currentPlayer === 'white' ? 'dot-white' : 'dot-black'}`}
-                  />
-                  <span>{gameState?.currentPlayer === 'white' ? 'Blancas' : 'Negras'}</span>
-                </div>
-                {gameState?.colorSwapped && (
-                  <div className="status-chip reverse">
-                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" aria-hidden="true">
-                      <path d="M1 4v6h6M23 20v-6h-6"/>
-                      <path d="M20.49 9A9 9 0 0 0 5.64 5.64L1 10m22 4l-4.64 4.36A9 9 0 0 1 3.51 15"/>
-                    </svg>
-                    Bando cambiado
-                  </div>
-                )}
-                {gameState?.phase === 'king-captured' && (
-                  <div className="status-chip danger">{t('game:playerBar.kingCaptured')}</div>
-                )}
-                {gameState?.check && (
-                  <div className="status-chip check">Jaque!</div>
-                )}
-              </div>
-            </div>
-
-            {/* Piezas capturadas — indicador visual */}
-            {gameState?.capturedPieces && (
-              <div className="captured-pieces-row">
-                <div className="captured-group">
-                  <span className="captured-label">{t('game:playerBar.yourCaptures')}</span>
-                  <div className="captured-list">
-                    {(gameState.capturedPieces[opponentColor] || []).length > 0
-                      ? (gameState.capturedPieces[opponentColor] || []).map((p: any, i: number) => (
-                          <span key={i} className={`captured-piece captured-${p.type}`} title={getPieceLabel(t, p.type as PieceType)}>
-                            <PieceSvg piece={{ type: p.type as PieceType, color: p.color as PlayerColor, hasMoved: false, position: undefined }as any} />
-                          </span>
-                        ))
-                      : <span className="captured-empty">—</span>}
-                  </div>
-                </div>
-                <div className="captured-group">
-                  <span className="captured-label">Perdidas</span>
-                  <div className="captured-list">
-                    {(gameState.capturedPieces[myColor] || []).length > 0
-                      ? (gameState.capturedPieces[myColor] || []).map((p: any, i: number) => (
-                          <span key={i} className={`captured-piece captured-${p.type}`} title={getPieceLabel(t, p.type as PieceType)}>
-                            <PieceSvg piece={{ type: p.type as PieceType, color: p.color as PlayerColor, hasMoved: false, position: undefined }as any} />
-                          </span>
-                        ))
-                      : <span className="captured-empty">—</span>}
-                  </div>
-                </div>
-              </div>
-            )}
-
-            {/* Historial de jugadas (expandible) */}
-            {gameState?.moveHistory && gameState.moveHistory.length > 0 && (
-              <div className="move-history-section">
-                <button
-                  className="move-history-toggle"
-                  onClick={() => { soundManager.play('button-click'); setShowMoveHistory(!showMoveHistory); }}
-                  aria-expanded={showMoveHistory}
-                >
-                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" aria-hidden="true">
-                    <circle cx="12" cy="12" r="10"/>
-                    <polyline points="12 6 12 12 16 14"/>
-                  </svg>
-                  {showMoveHistory ? 'Ocultar' : 'Jugadas'} ({gameState.moveHistory.length})
-                </button>
-                {showMoveHistory && (
-                  <div className="move-history-list">
-                    {gameState.moveHistory.slice(-20).map((move: any, i: number) => (
-                      <div key={i} className={`move-history-item ${move.player === myColor ? 'my-move' : 'opponent-move'}`}>
-                        <span className="move-number">{move.turnNumber}.</span>
-                        <span className="move-piece">{move.piece}</span>
-                        <span className="move-squares">{move.from}→{move.to}</span>
-                        {move.captured && <span className="move-capture" title={`× ${move.captured}`}>X</span>}
-                      </div>
+                {(showMoveHistory || historySheetOpen) && (
+                  <ol className="gp-history-list" ref={historyListRef}>
+                    {moveHistory.length === 0 && (
+                      <li className="gp-history-empty">{t('game:infoPanel.noMoves')}</li>
+                    )}
+                    {moveHistory.map((move: any, i: number) => (
+                      <li key={i} className={`gp-history-item ${move.player === myColor ? 'is-mine' : 'is-theirs'}${isSpecialMove(move) ? ' is-special' : ''}`}>
+                        <span className="gp-history-n">{i + 1}</span>
+                        <MoveEntry move={move} />
+                      </li>
                     ))}
-                  </div>
+                  </ol>
                 )}
-              </div>
+              </section>
             )}
 
-            {/* Chat en partida */}
-            {!waitingForPlayer && room?.status === 'PLAYING' && (
-              <GameChat
-                gameId={gameId}
-                myUsername={myNameInRoom}
-                isOpen={chatOpen}
-                onToggle={() => setChatOpen(!chatOpen)}
-              />
+            <div className="gp-tools">
+              {!waitingForPlayer && (
+                <button
+                  type="button"
+                  className="gp-tool gp-tool--history"
+                  onClick={() => { soundManager.play('button-click'); setChatOpen(false); setHistorySheetOpen(true); }}
+                  aria-label={t('game:infoPanel.moveHistory')}
+                >
+                  <ClockCounterClockwise size={18} weight="bold" />
+                  <span className="gp-tool-label">{t('game:infoPanel.moveHistory')}</span>
+                  <span className="gp-history-count">{moveHistory.length}</span>
+                </button>
+              )}
+
+              {/* Chat en partida */}
+              {!waitingForPlayer && room?.status === 'PLAYING' && (
+                <GameChat
+                  gameId={gameId}
+                  myUsername={myNameInRoom}
+                  isOpen={chatOpen}
+                  onToggle={() => { setHistorySheetOpen(false); setChatOpen(!chatOpen); }}
+                />
+              )}
+            </div>
+          </aside>
+
+          {/* Barra inferior (solo en vertical): acciones siempre a mano */}
+          <nav className="gp-nav" aria-label={t('game:header.menu')}>
+            <button
+              type="button"
+              className="gp-nav-btn"
+              onClick={() => { soundManager.play('button-click'); setChatOpen(false); setHistorySheetOpen(false); setMenuOpen(true); }}
+            >
+              <List weight="bold" aria-hidden="true" />
+              <span>{t('game:nav.options')}</span>
+            </button>
+            {!waitingForPlayer && (
+              <button
+                type="button"
+                className={`gp-nav-btn${historySheetOpen ? ' is-on' : ''}`}
+                onClick={() => { soundManager.play('button-click'); setChatOpen(false); setHistorySheetOpen(!historySheetOpen); }}
+                aria-expanded={historySheetOpen}
+              >
+                <span className="gp-nav-icon">
+                  <ClockCounterClockwise weight="bold" aria-hidden="true" />
+                  {moveHistory.length > 0 && <span className="gp-nav-badge">{moveHistory.length}</span>}
+                </span>
+                <span>{t('game:nav.moves')}</span>
+              </button>
             )}
-          </div>
+            {!waitingForPlayer && room?.status === 'PLAYING' ? (
+              <button
+                type="button"
+                className={`gp-nav-btn${chatOpen ? ' is-on' : ''}`}
+                onClick={() => { soundManager.play('button-click'); setHistorySheetOpen(false); setChatOpen(!chatOpen); }}
+                aria-expanded={chatOpen}
+              >
+                <ChatCircleDots weight="bold" aria-hidden="true" />
+                <span>{t('game:nav.chat')}</span>
+              </button>
+            ) : (
+              <button
+                type="button"
+                className="gp-nav-btn"
+                onClick={() => { soundManager.play('button-click'); setShowRules(true); }}
+              >
+                <Question weight="bold" aria-hidden="true" />
+                <span>{t('game:nav.rules')}</span>
+              </button>
+            )}
+            <button
+              type="button"
+              className={`gp-nav-btn${muted ? ' is-muted' : ''}`}
+              onClick={() => { const m = soundManager.toggleMute(); setMuted(m); }}
+              aria-pressed={muted}
+              aria-label={muted ? t('game:header.unmute') : t('game:header.mute')}
+            >
+              {muted ? <SpeakerSlash weight="bold" aria-hidden="true" /> : <SpeakerHigh weight="bold" aria-hidden="true" />}
+              <span>{muted ? t('game:nav.muted') : t('game:nav.sound')}</span>
+            </button>
+          </nav>
         </div>
+
+        {(historySheetOpen || chatOpen) && (
+          <div
+            className="gp-sheet-backdrop"
+            onClick={() => { setHistorySheetOpen(false); setChatOpen(false); }}
+            aria-hidden="true"
+          />
+        )}
       </main>
 
       {/* Coronación: elegir pieza */}
@@ -2043,7 +2143,14 @@ export const GamePage: React.FC = () => {
             <img src="/logo-principal.svg" alt="" className="modal-logo" />
             <h2 className="modal-title" id="modal-finished-title">{iWon ? t('game:modals.victory') : t('game:modals.defeat')}</h2>
             <p className="modal-text">
-              {iWon ? t('game:modals.victoryText') : t('game:modals.defeatText')}
+              {(() => {
+                // El motivo real: rendición, jaque mate o rey capturado sin escudo.
+                const lastRec: any = gameState?.moveHistory?.[gameState.moveHistory.length - 1];
+                const reason = endReason ?? (lastRec?.captured === 'king' ? 'king' : 'checkmate');
+                if (reason === 'resign') return iWon ? t('game:modals.opponentResigned') : t('game:modals.youResigned');
+                if (reason === 'checkmate') return iWon ? t('game:modals.checkmateWin') : t('game:modals.checkmateLose');
+                return iWon ? t('game:modals.victoryText') : t('game:modals.defeatText');
+              })()}
             </p>
             <div className="modal-actions">
               <button
@@ -2052,9 +2159,17 @@ export const GamePage: React.FC = () => {
               >
                 <ChartBar size={18} weight="fill" /> {t('game:modals.analyze')}
               </button>
+              {isVsAI && (
+                <button
+                  className="modal-btn modal-btn-secondary"
+                  onClick={() => { soundManager.play('button-click'); navigate('/play-ai'); }}
+                >
+                  <ArrowCounterClockwise size={18} weight="bold" /> {t('game:modals.playAgain')}
+                </button>
+              )}
               <button
                 className="modal-btn modal-btn-primary"
-                onClick={() => { soundManager.play('button-click'); navigate('/'); }}
+                onClick={() => { soundManager.play('button-click'); navigate('/dashboard'); }}
               >
                 {t('game:modals.backHome')}
               </button>
@@ -2077,9 +2192,17 @@ export const GamePage: React.FC = () => {
               >
                 <ChartBar size={18} weight="fill" /> {t('game:modals.analyze')}
               </button>
+              {isVsAI && (
+                <button
+                  className="modal-btn modal-btn-secondary"
+                  onClick={() => { soundManager.play('button-click'); navigate('/play-ai'); }}
+                >
+                  <ArrowCounterClockwise size={18} weight="bold" /> {t('game:modals.playAgain')}
+                </button>
+              )}
               <button
                 className="modal-btn modal-btn-primary"
-                onClick={() => { soundManager.play('button-click'); navigate('/'); }}
+                onClick={() => { soundManager.play('button-click'); navigate('/dashboard'); }}
               >
                 {t('game:modals.backHome')}
               </button>

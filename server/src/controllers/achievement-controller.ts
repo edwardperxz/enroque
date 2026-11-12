@@ -6,20 +6,20 @@ import logger from '../utils/logger.js';
 
 // Definiciones hardcodeadas de logros
 const ACHIEVEMENT_DEFS = [
-  { key: 'first_game', name: 'Primera Partida', description: 'Jugá tu primera partida', icon: '🎮', category: 'combat', threshold: 1 },
-  { key: 'first_win', name: 'Primera Victoria', description: 'Ganá tu primera partida', icon: '🏆', category: 'combat', threshold: 1 },
-  { key: 'five_wins', name: 'Racha Ganadora', description: 'Ganá 5 partidas', icon: '🔥', category: 'streak', threshold: 5 },
-  { key: 'ten_wins', name: 'Veterano', description: 'Ganá 10 partidas', icon: '⭐', category: 'combat', threshold: 10 },
-  { key: 'twenty_five_wins', name: 'Campeón', description: 'Ganá 25 partidas', icon: '👑', category: 'combat', threshold: 25 },
-  { key: 'fifty_games', name: 'Jugador Dedicado', description: 'Jugá 50 partidas', icon: '💪', category: 'special', threshold: 50 },
-  { key: 'hundred_games', name: 'Leyenda', description: 'Jugá 100 partidas', icon: '🌟', category: 'special', threshold: 100 },
-  { key: 'rating_1300', name: 'Subiendo', description: 'Alcanzá 1300 de rating', icon: '📈', category: 'rating', threshold: 1300 },
-  { key: 'rating_1500', name: 'Competidor', description: 'Alcanzá 1500 de rating', icon: '🎯', category: 'rating', threshold: 1500 },
-  { key: 'rating_1800', name: 'Maestro', description: 'Alcanzá 1800 de rating', icon: '🧠', category: 'rating', threshold: 1800 },
-  { key: 'king_hunter', name: 'Cazador de Reyes', description: 'Capturá 10 reyes', icon: '♚', category: 'combat', threshold: 10 },
-  { key: 'perfect_game', name: 'Partida Perfecta', description: 'Ganá una partida sin errores (MISTAKE)', icon: '💎', category: 'special', threshold: 1 },
-  { key: 'first_friend', name: 'Socializador', description: 'Agregá tu primer amigo', icon: '🤝', category: 'special', threshold: 1 },
-  { key: 'five_friends', name: 'Popular', description: 'Tené 5 amigos', icon: '👥', category: 'special', threshold: 5 },
+  { key: 'first_game', name: 'Primera partida', description: 'Juega tu primera partida', icon: '🎮', category: 'combat', threshold: 1 },
+  { key: 'first_win', name: 'Primera victoria', description: 'Gana tu primera partida', icon: '🏆', category: 'combat', threshold: 1 },
+  { key: 'five_wins', name: 'Racha ganadora', description: 'Gana 5 partidas', icon: '🔥', category: 'streak', threshold: 5 },
+  { key: 'ten_wins', name: 'Veterano', description: 'Gana 10 partidas', icon: '⭐', category: 'combat', threshold: 10 },
+  { key: 'twenty_five_wins', name: 'Campeón', description: 'Gana 25 partidas', icon: '👑', category: 'combat', threshold: 25 },
+  { key: 'fifty_games', name: 'Jugador dedicado', description: 'Juega 50 partidas', icon: '💪', category: 'special', threshold: 50 },
+  { key: 'hundred_games', name: 'Leyenda', description: 'Juega 100 partidas', icon: '🌟', category: 'special', threshold: 100 },
+  { key: 'rating_1300', name: 'Subiendo', description: 'Alcanza 1300 de rating', icon: '📈', category: 'rating', threshold: 1300 },
+  { key: 'rating_1500', name: 'Competidor', description: 'Alcanza 1500 de rating', icon: '🎯', category: 'rating', threshold: 1500 },
+  { key: 'rating_1800', name: 'Maestro', description: 'Alcanza 1800 de rating', icon: '🧠', category: 'rating', threshold: 1800 },
+  { key: 'king_hunter', name: 'Cazador de reyes', description: 'Captura 10 reyes', icon: '♚', category: 'combat', threshold: 10 },
+  { key: 'perfect_game', name: 'Partida perfecta', description: 'Gana una partida sin cometer errores', icon: '💎', category: 'special', threshold: 1 },
+  { key: 'first_friend', name: 'Socializador', description: 'Agrega a tu primer amigo', icon: '🤝', category: 'special', threshold: 1 },
+  { key: 'five_friends', name: 'Popular', description: 'Ten 5 amigos', icon: '👥', category: 'special', threshold: 5 },
 ];
 
 /**
@@ -280,7 +280,7 @@ export const checkAchievements = async (req: Request, res: Response) => {
         await createNotification(
           userId,
           'achievement',
-          `¡Logro desbloqueado: ${def.name}! ${def.icon}`,
+          `¡Logro desbloqueado: ${def.name}!`,
           '/achievements'
         );
       }

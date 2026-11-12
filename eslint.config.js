@@ -39,5 +39,10 @@ export default [
       '@typescript-eslint/no-require-imports': 'off',
     },
   },
+  {
+    // React Three Fiber: las props de three.js en JSX no son atributos DOM
+    files: ['src/ui/pages/dashboard/three/**/*.tsx'],
+    rules: { 'react/no-unknown-property': 'off' },
+  },
   prettier,
 ];

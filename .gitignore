@@ -68,3 +68,7 @@ cards-showcase.*
 # Documentación (desarrollo activo, no subir por ahora)
 *.md
 !README.md
+
+# Desarrollo local
+.dev-logs/
+*.tsbuildinfo

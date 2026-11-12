@@ -17,5 +17,8 @@
   "loss": "Derrota",
   "draw": "Empate",
   "iaAnonymous": "IA / Anónimo",
-  "casualGame": "Partida casual"
+  "casualGame": "Partida casual",
+  "anonymous": "IA / Anónimo",
+  "casual": "Partida casual",
+  "loadError": "No se pudo cargar el historial desde el servidor."
 }

@@ -21,7 +21,7 @@
   "resignConfirmTitle": "¿Rendirte?",
   "resigned": "Te has rendido.",
   "copyCode": "Copiar código",
-  "shareCodePrompt": "Compartí el código para comenzar",
+  "shareCodePrompt": "Comparte el código para empezar",
   "white": "Blancas",
   "black": "Negras",
   "movesRemaining": "Movimientos restantes: {{count}}",
@@ -54,11 +54,14 @@
     "opponentTurn": "Turno de {{name}}",
     "waiting": "Esperando...",
     "shareCode": "Compartir código",
-    "noOpponent": "Sin oponente"
+    "noOpponent": "Sin oponente",
+    "room": "Sala {{code}}"
   },
   "turnBar": {
     "yourTurn": "♟ Tu turno",
-    "moves": "movs"
+    "moves": "movs",
+    "movesShort_one": "mov",
+    "movesShort_other": "movs"
   },
   "playerBar": {
     "yourCaptures": "Tus capturas",
@@ -77,7 +80,14 @@
     "statusDisconnected": "Desconectado",
     "moveHistory": "Jugadas",
     "capturedPieces": "Capturadas",
-    "remainingCards": "Cartas"
+    "remainingCards": "Cartas",
+    "drawCardHint": "Sacar carta",
+    "shieldTooltip": "Tienes un Wild guardado: salva a tu rey una vez",
+    "turnBadge": "Turno",
+    "currentCard": "Carta",
+    "noMoves": "Aún no hay jugadas",
+    "deck": "Mazo",
+    "close": "Cerrar"
   },
   "promotionModal": {
     "title": "¡Coronación!",
@@ -169,8 +179,82 @@
       "<strong>+2:</strong> recuperas tus 2 últimas piezas comidas y pierdes el turno.",
       "<strong>Wild:</strong> se guarda como escudo del rey (solo uno a la vez). Si te comen el rey, puedes gastarlo para revivirlo y eliminar al atacante. Sin escudo, pierdes la partida.",
       "El resto son reglas de ajedrez normales: coronación, enroque y captura al paso funcionan como siempre."
-    ]
+    ],
+    "playAgain": "Jugar otra vez",
+    "opponentResigned": "Tu rival se rindió. La partida es tuya.",
+    "youResigned": "Te rendiste. ¡A por la revancha!",
+    "checkmateWin": "¡Jaque mate! El rey rival no tenía escapatoria.",
+    "checkmateLose": "Jaque mate: tu rey no tenía escapatoria."
   },
   "drawCard": "Robar carta",
-  "aiOpponent": "IA"
+  "aiOpponent": "IA",
+  "effects": {
+    "number_one": "Carta {{value}}: tienes {{count}} movimiento",
+    "number_other": "Carta {{value}}: tienes {{count}} movimientos",
+    "youHave_one": "Tienes {{count}} movimiento.",
+    "youHave_other": "Tienes {{count}} movimientos.",
+    "wildAgain": "Wild: ya tenías el escudo guardado.",
+    "flip": "¡Cambio de bando!",
+    "turnEnds": "Pierdes el turno.",
+    "army": {
+      "white": "blancas",
+      "black": "negras"
+    },
+    "aiSkips": "La IA pierde el turno",
+    "aiNoMoves": "La IA no tiene movimientos legales."
+  },
+  "reasons": {
+    "pawnDiagonalNeedsEnemy": "El peón solo captura en diagonal si hay una pieza enemiga",
+    "bishopDiagonal": "El alfil solo se mueve en diagonal",
+    "pathBlocked": "Hay una pieza bloqueando el camino",
+    "castleKingNotHome": "El rey no está en su casilla inicial",
+    "kingIntoCheck": "El rey no puede moverse a una casilla atacada",
+    "castleThroughCheck": "El rey no puede pasar ni terminar en jaque al enrocar",
+    "castleKingMoved": "El rey ya se movió: no puedes enrocar",
+    "castleBlocked": "Hay piezas entre el rey y la torre",
+    "sameSquare": "La pieza ya está en esa casilla",
+    "rookStraight": "La torre solo se mueve en línea recta",
+    "castleRookMoved": "La torre ya se movió: no puedes enrocar",
+    "noPiece": "No hay ninguna pieza en esa casilla",
+    "noKingCaptured": "No hay ningún rey capturado",
+    "castleNoRook": "No hay torre para enrocar",
+    "ownPiece": "No puedes capturar tus propias piezas",
+    "leavesKingInCheck": "No puedes dejar a tu rey en jaque",
+    "castleInCheck": "No puedes enrocar estando en jaque",
+    "noCardsDraw": "No quedan cartas. ¡Tablas!",
+    "kingRescuedFull": "¡Rey rescatado! La pieza atacante fue eliminada."
+  },
+  "errors": {
+    "roomNotFound": "Sala no encontrada. Vuelve a unirte desde la sala de espera.",
+    "roomLoad": "Error al cargar la sala"
+  },
+  "you": "Tú",
+  "turnPanel": {
+    "waiting": "Esperando rival",
+    "theirTurn": "Turno del rival",
+    "drawNow": "Saca una carta",
+    "movesLeft_one": "Te queda {{count}} movimiento",
+    "movesLeft_other": "Te quedan {{count}} movimientos"
+  },
+  "nav": {
+    "options": "Menú",
+    "moves": "Jugadas",
+    "chat": "Chat",
+    "rules": "Reglas",
+    "sound": "Sonido",
+    "muted": "Silencio"
+  },
+  "history": {
+    "reverseShort": "Reverse",
+    "reverseDetail": "Cambio de bando",
+    "reverseTitle": "Reverse: los dos jugadores intercambian sus ejércitos",
+    "skipShort": "Skip",
+    "skipDetail": "Pierde el turno",
+    "skipTitle": "Skip: quien la saca pierde el turno",
+    "restoreShort": "+2",
+    "restoreNone": "Sin piezas que recuperar",
+    "restoreTitle": "+2: vuelven al tablero las últimas piezas perdidas",
+    "rescueShort": "Wild",
+    "rescueTitle": "Wild: el rey vuelve a su casilla y cae la pieza que lo capturó"
+  }
 }

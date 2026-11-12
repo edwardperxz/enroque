@@ -1,14 +1,24 @@
 {
   "title": "Find Online Game",
-  "subtitle": "We'll match you with an opponent...",
+  "subtitle": "We pair you with an opponent at your level in seconds.",
   "findOpponent": "Find Opponent",
-  "searching": "Searching for opponent...",
-  "timeElapsed": "Time:",
-  "playersInQueue": "Players in queue:",
+  "searching": "Searching for an opponent…",
+  "timeElapsed": "Search time",
+  "playersInQueue": "In queue",
   "cancelSearch": "Cancel search",
-  "matchFound": "Match Found!",
+  "matchFound": "Opponent found!",
   "accept": "Accept",
   "decline": "Decline",
-  "entering": "Entering...",
-  "expandedRange": "Search range expanded"
+  "entering": "Entering the room…",
+  "expandedRange": "We're widening the search range to find you a match sooner.",
+  "searchingSub": "We're shuffling the queue to find someone at your level.",
+  "yourRating": "Your rating",
+  "retry": "Retry",
+  "tipsTitle": "While you wait",
+  "tips": [
+    "A saved Wild protects your king once: use it wisely.",
+    "The Reverse card makes you switch sides. Watch the board!",
+    "With +2 you get captured pieces back, but you lose your turn.",
+    "Skip costs you your turn: sometimes playing it safe pays off."
+  ]
 }

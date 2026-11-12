@@ -1,0 +1,2933 @@
+/* ============================================================
+   PANTALLA DE PARTIDA (GamePage) — layout "gp-*"
+   Escritorio: tablero con franjas de jugador + panel lateral.
+   Tablet vertical / móvil: todo en una columna, el tablero ocupa
+   el ancho disponible y la carta queda justo debajo.
+   ============================================================ */
+
+.game-page,
+.gp-embedded {
+  --gp-header-h: 64px;
+  --gp-strip-h: 56px;
+  --gp-col-gap: 10px;
+  --gp-frame: 24px;            /* padding + borde del marco del tablero */
+  --gp-side-w: 340px;
+  --gp-stage-gap: 28px;
+  --gp-pad-y: 20px;
+  --gp-pad-x: 24px;
+}
+
+/* ---------- Header ---------- */
+
+.game-page .game-header {
+  min-height: var(--gp-header-h);
+}
+
+.game-page .header-left { order: 0; flex: 1 1 0; }
+.game-page .gp-header-mode { order: 1; flex: 0 1 auto; min-width: 0; display: flex; justify-content: center; }
+.game-page .header-right { order: 2; flex: 1 1 0; justify-content: flex-end; }
+.game-page .hamburger-btn { order: 3; }
+
+.gp-mode-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 100%;
+  padding: 6px 14px;
+  background: var(--color-night);
+  border: 2px solid var(--color-night-border);
+  border-radius: var(--radius-pill);
+  color: var(--color-cream);
+  font-size: 0.9rem;
+  font-weight: 800;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.gp-mode-dot {
+  width: 8px;
+  height: 8px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: var(--color-card-green);
+  box-shadow: 0 0 0 3px rgba(4, 148, 106, 0.25);
+}
+
+/* ---------- Layout principal ---------- */
+
+.gp-main {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  display: flex;
+  flex-direction: column;
+  padding: var(--gp-pad-y) var(--gp-pad-x);
+  position: relative;
+  z-index: 1;
+  /* El alto disponible (sin header) lo miden las unidades cqh. */
+  container-type: size;
+}
+
+.gp-main > .error-banner {
+  align-self: center;
+  margin-bottom: 12px;
+}
+
+.gp-stage {
+  /* Lado del tablero: lo que permita el alto y el ancho, con tope. */
+  --board-size: max(280px, min(
+    calc(100cqh - 2 * var(--gp-pad-y) - 2 * var(--gp-strip-h) - 2 * var(--gp-col-gap) - var(--gp-frame) - 8px),
+    calc(100cqw - var(--gp-side-w) - var(--gp-stage-gap) - 2 * var(--gp-pad-x) - var(--gp-frame)),
+    760px
+  ));
+  --gp-col-h: calc(var(--board-size) + var(--gp-frame) + 2 * var(--gp-strip-h) + 2 * var(--gp-col-gap));
+
+  margin: auto;
+  display: grid;
+  grid-template-columns: auto var(--gp-side-w);
+  gap: var(--gp-stage-gap);
+  align-items: start;
+}
+
+.gp-board-col {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gp-col-gap);
+  min-width: 0;
+  width: calc(var(--board-size) + var(--gp-frame));
+}
+
+.gp-board-area {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.gp-board-area .board-wrapper {
+  margin: 0;
+}
+
+/* ---------- Franja de jugador ---------- */
+
+.gp-strip {
+  height: var(--gp-strip-h);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 10px;
+  background: var(--color-night-panel);
+  border: 3px solid var(--color-outline);
+  border-radius: var(--radius-md);
+  box-shadow: 0 4px 0 var(--color-outline);
+  min-width: 0;
+  transition: border-color var(--duration-fast) var(--ease-smooth), box-shadow var(--duration-fast) var(--ease-smooth);
+}
+
+.gp-strip.is-active {
+  border-color: var(--color-card-yellow);
+  box-shadow: 0 4px 0 var(--color-card-yellow-dark), 0 0 0 4px rgba(254, 217, 6, 0.14);
+}
+
+.gp-avatar {
+  width: 38px;
+  height: 38px;
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  border: 3px solid var(--color-outline);
+  border-radius: 10px;
+  font-size: 22px;
+}
+
+.gp-avatar--white { background: var(--color-cream); color: var(--color-outline); }
+.gp-avatar--black { background: var(--color-board-dark); color: var(--color-cream); }
+
+.gp-avatar .piece-svg-img {
+  width: 30px;
+  height: 30px;
+  filter: none;
+}
+
+.gp-strip-id {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  line-height: 1.15;
+}
+
+.gp-strip-name {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-family: var(--font-display);
+  font-size: 1.05rem;
+  letter-spacing: 0.02em;
+  color: var(--color-cream);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.gp-strip-shield {
+  display: inline-flex;
+  color: #a78bfa;
+  font-size: 1rem;
+}
+
+.gp-strip-sub {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--color-text-secondary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.gp-army-dot {
+  width: 9px;
+  height: 9px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  border: 2px solid var(--color-outline);
+}
+
+.gp-army-dot--white { background: var(--color-cream); }
+.gp-army-dot--black { background: var(--color-outline); box-shadow: 0 0 0 1px var(--color-text-secondary); }
+
+/* Capturas: agrupadas por tipo, solapadas como en un tablero real. */
+.gp-captured {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  overflow: hidden;
+  padding-left: 4px;
+}
+
+.gp-captured-group {
+  display: inline-flex;
+  flex-shrink: 0;
+}
+
+.gp-captured-piece {
+  display: inline-flex;
+  width: 22px;
+  height: 22px;
+}
+
+.gp-captured-piece + .gp-captured-piece {
+  margin-left: -11px;
+}
+
+.gp-captured-piece .piece-svg-img {
+  width: 22px;
+  height: 22px;
+  filter: drop-shadow(0 1px 0 rgba(27, 24, 48, 0.5));
+}
+
+.gp-advantage {
+  flex-shrink: 0;
+  font-size: 0.8rem;
+  font-weight: 900;
+  color: var(--color-text-secondary);
+}
+
+.gp-strip-state {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.gp-moves {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 4px;
+  padding: 3px 10px;
+  background: var(--color-card-yellow);
+  color: var(--color-outline);
+  border: 2px solid var(--color-outline);
+  border-radius: var(--radius-pill);
+  font-size: 0.75rem;
+  font-weight: 900;
+  text-transform: uppercase;
+}
+
+.gp-moves strong {
+  font-family: var(--font-display);
+  font-size: 1.05rem;
+  font-weight: 400;
+  line-height: 1;
+}
+
+.gp-timer {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  background: var(--color-night);
+  border: 2px solid var(--color-outline);
+  border-radius: var(--radius-sm);
+  color: var(--color-cream);
+  font-family: var(--font-display);
+  font-size: 1.05rem;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.04em;
+}
+
+.gp-timer.is-warning {
+  background: var(--color-card-red);
+  color: var(--color-white);
+  animation: gpTimerPulse 1s ease-in-out infinite;
+}
+
+@keyframes gpTimerPulse {
+  50% { transform: scale(1.06); }
+}
+
+.gp-thinking {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--color-card-yellow);
+  font-size: 0.78rem;
+  font-weight: 900;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.gp-thinking-dots {
+  display: inline-flex;
+  gap: 3px;
+}
+
+.gp-thinking-dots i {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+  animation: gpDot 1s ease-in-out infinite;
+}
+
+.gp-thinking-dots i:nth-child(2) { animation-delay: 0.15s; }
+.gp-thinking-dots i:nth-child(3) { animation-delay: 0.3s; }
+
+@keyframes gpDot {
+  0%, 80%, 100% { transform: translateY(0); opacity: 0.4; }
+  40% { transform: translateY(-4px); opacity: 1; }
+}
+
+/* ---------- Esperando rival ---------- */
+
+.gp-waiting {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  padding: 24px;
+  text-align: center;
+  background: var(--color-night-panel);
+  border: var(--border-card);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-cartoon-lg);
+}
+
+.gp-waiting-title {
+  font-family: var(--font-display);
+  font-size: clamp(1.3rem, 3vw, 1.8rem);
+  text-transform: uppercase;
+  color: var(--color-cream);
+}
+
+.gp-waiting-hint {
+  color: var(--color-text-secondary);
+  font-weight: 700;
+}
+
+button.gp-code-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 14px;
+  padding: 12px 20px;
+  background: var(--color-cream);
+  color: var(--color-outline);
+}
+
+button.gp-code-btn.copied {
+  background: var(--color-card-green);
+  color: var(--color-white);
+}
+
+.gp-code {
+  font-family: var(--font-display);
+  font-size: clamp(1.6rem, 4vw, 2.4rem);
+  letter-spacing: 0.18em;
+}
+
+/* ---------- Panel lateral ---------- */
+
+.gp-side {
+  height: var(--gp-col-h);
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.gp-turn {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 12px 16px;
+  border: 3px solid var(--color-outline);
+  border-radius: var(--radius-md);
+  box-shadow: 0 4px 0 var(--color-outline);
+  background: var(--color-night-panel);
+  color: var(--color-cream);
+  flex-shrink: 0;
+}
+
+.gp-turn.is-mine { background: var(--color-card-yellow); color: var(--color-outline); }
+.gp-turn.is-over { background: var(--color-card-blue); color: var(--color-white); }
+.gp-turn.is-danger { background: var(--color-card-red); color: var(--color-white); }
+
+.gp-turn-kicker {
+  font-size: 0.72rem;
+  font-weight: 900;
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
+  opacity: 0.8;
+}
+
+.gp-turn-title {
+  font-family: var(--font-display);
+  font-size: 1.35rem;
+  line-height: 1.15;
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+}
+
+/* Carta actual + mazo */
+.gp-cards {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  flex-shrink: 0;
+}
+
+.gp-card-slot {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 8px 14px;
+  background: var(--color-night-panel);
+  border: 3px solid var(--color-outline);
+  border-radius: var(--radius-md);
+}
+
+.gp-slot-label {
+  font-size: 0.7rem;
+  font-weight: 900;
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
+  color: var(--color-text-secondary);
+}
+
+.gp-card-face {
+  --gp-card-w: 84px;
+  --gp-card-h: 124px;
+  min-height: calc(var(--gp-card-h) + 26px);
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+}
+
+.gp-card-face .current-card-compact {
+  flex-direction: column;
+  gap: 8px;
+}
+
+.gp-card-face .current-card-compact .ucv {
+  width: var(--gp-card-w);
+  height: var(--gp-card-h);
+  border-width: 4px;
+  box-shadow: 0 6px 0 var(--color-outline);
+  cursor: default;
+}
+
+.gp-card-face .current-card-compact .ucv:hover {
+  transform: none;
+  box-shadow: 0 6px 0 var(--color-outline);
+  border-color: var(--color-outline);
+  animation: none;
+}
+
+.gp-card-face .current-card-compact .ucv-face {
+  width: calc(var(--gp-card-w) * 0.64);
+  height: calc(var(--gp-card-h) * 0.64);
+  font-size: calc(var(--gp-card-w) * 0.46);
+  border-width: 3px;
+}
+
+.gp-card-face .current-card-compact .ucv-icon {
+  width: calc(var(--gp-card-w) * 0.4);
+  height: calc(var(--gp-card-w) * 0.4);
+}
+
+.gp-card-face .current-card-compact .ucv-wild-logo {
+  width: calc(var(--gp-card-w) * 0.62);
+  height: calc(var(--gp-card-w) * 0.62);
+}
+
+.gp-card-face .card-effect-label {
+  font-size: 0.75rem;
+  text-align: center;
+}
+
+.gp-card-empty {
+  width: var(--gp-card-w);
+  height: var(--gp-card-h);
+  border: 3px dashed var(--color-night-border);
+  border-radius: var(--radius-card);
+}
+
+.gp-deck.draw-deck {
+  width: var(--gp-card-w);
+  height: var(--gp-card-h);
+  margin: 0;
+}
+
+.gp-deck.draw-deck.disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.gp-deck-count {
+  position: absolute;
+  right: -10px;
+  bottom: -10px;
+  z-index: 3;
+  min-width: 30px;
+  height: 30px;
+  padding: 0 6px;
+  display: grid;
+  place-items: center;
+  background: var(--color-cream);
+  color: var(--color-outline);
+  border: 3px solid var(--color-outline);
+  border-radius: var(--radius-pill);
+  font-family: var(--font-display);
+  font-size: 0.95rem;
+}
+
+button.gp-draw-btn {
+  flex-shrink: 0;
+  width: 100%;
+  padding: 12px 16px;
+  background: var(--color-card-red);
+  color: var(--color-white);
+  font-size: 1.05rem;
+  animation: gpDrawNudge 2.4s ease-in-out infinite;
+}
+
+@keyframes gpDrawNudge {
+  0%, 85%, 100% { transform: translateY(0); }
+  90% { transform: translateY(-4px); }
+  95% { transform: translateY(0); }
+}
+
+.gp-message {
+  flex-shrink: 0;
+  padding: 10px 14px;
+  background: var(--color-night-panel);
+  color: var(--color-cream);
+  border: 3px solid var(--color-outline);
+  border-left: 6px solid var(--color-card-blue);
+  border-radius: var(--radius-md);
+  font-size: 0.9rem;
+  font-weight: 700;
+  line-height: 1.35;
+}
+
+.gp-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.gp-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 12px;
+  border: 2px solid var(--color-outline);
+  border-radius: var(--radius-pill);
+  font-size: 0.78rem;
+  font-weight: 900;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  background: var(--color-night-panel);
+  color: var(--color-cream);
+}
+
+.gp-chip--shield { background: #7c3aed; color: var(--color-white); }
+.gp-chip--reverse { background: var(--color-card-blue); color: var(--color-white); }
+.gp-chip--danger { background: var(--color-card-red); color: var(--color-white); }
+
+/* Historial */
+.gp-history {
+  flex: 1 1 auto;
+  min-height: 120px;
+  display: flex;
+  flex-direction: column;
+  background: var(--color-night-panel);
+  border: 3px solid var(--color-outline);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+}
+
+button.gp-history-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 10px 14px;
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  color: var(--color-cream);
+  font-family: var(--font-ui);
+  font-size: 0.8rem;
+  font-weight: 900;
+  letter-spacing: 0.1em;
+  flex-shrink: 0;
+}
+
+button.gp-history-head:hover:not(:disabled),
+button.gp-history-head:active:not(:disabled) {
+  transform: none;
+  box-shadow: none;
+  background: rgba(255, 255, 255, 0.04);
+}
+
+.gp-history-count {
+  margin-left: auto;
+  padding: 1px 8px;
+  background: var(--color-night);
+  border-radius: var(--radius-pill);
+  color: var(--color-text-secondary);
+  font-size: 0.75rem;
+}
+
+.gp-history-caret {
+  transition: transform var(--duration-fast) var(--ease-smooth);
+}
+
+button.gp-history-head[aria-expanded="false"] .gp-history-caret {
+  transform: rotate(-90deg);
+}
+
+.gp-history-list {
+  list-style: none;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 0 8px 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  border-top: 2px solid var(--color-night-border);
+  padding-top: 8px;
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-night-border) transparent;
+}
+
+.gp-history-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 8px;
+  border-radius: 8px;
+  font-size: 0.85rem;
+  font-weight: 800;
+  color: var(--color-cream);
+  border-left: 3px solid transparent;
+}
+
+.gp-history-item.is-mine { border-left-color: var(--color-card-yellow); background: rgba(254, 217, 6, 0.06); }
+.gp-history-item.is-theirs { border-left-color: var(--color-night-border); }
+.gp-history-item:last-child { background: rgba(254, 217, 6, 0.16); }
+
+.gp-history-n {
+  width: 22px;
+  color: var(--color-text-secondary);
+  font-size: 0.72rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.gp-history-piece,
+.gp-history-cap {
+  display: inline-flex;
+  align-items: center;
+}
+
+.gp-history-piece .piece-svg-img,
+.gp-history-cap .piece-svg-img {
+  width: 20px;
+  height: 20px;
+  filter: none;
+}
+
+.gp-history-sq {
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.02em;
+}
+
+.gp-history-sq span {
+  margin: 0 3px;
+  color: var(--color-text-secondary);
+}
+
+.gp-history-cap {
+  margin-left: auto;
+  gap: 2px;
+  color: var(--color-card-red);
+  font-weight: 900;
+}
+
+.gp-history-empty {
+  padding: 12px 8px;
+  color: var(--color-text-secondary);
+  font-size: 0.85rem;
+  text-align: center;
+}
+
+
+/* ============================================================
+   Columna única: tablet vertical y móvil
+   ============================================================ */
+
+@media (max-width: 899px), (orientation: portrait) and (max-width: 1100px) {
+  .gp-embedded {
+    --gp-strip-h: 50px;
+    --gp-col-gap: 8px;
+    --gp-pad-x: 16px;
+    --gp-frame: 20px;
+  }
+
+  .gp-embedded .gp-stage {
+    --board-size: max(240px, min(calc(100vw - 2 * var(--gp-pad-x) - var(--gp-frame)), 680px));
+    margin: 0 auto;
+    grid-template-columns: minmax(0, 1fr);
+    width: calc(var(--board-size) + var(--gp-frame));
+    max-width: 100%;
+    gap: 16px;
+  }
+
+  .gp-embedded .gp-board-col {
+    width: 100%;
+  }
+
+  .gp-embedded .gp-board-area .board-wrapper {
+    padding: 6px;
+    border-width: 4px;
+  }
+
+  .gp-embedded .gp-side {
+    height: auto;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+  }
+
+  .gp-embedded .gp-history-list {
+    max-height: 220px;
+  }
+}
+
+/* Tablet vertical: turno y cartas lado a lado. */
+@media (min-width: 600px) and (max-width: 1100px) and (orientation: portrait) {
+  .gp-embedded .gp-side {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    align-items: start;
+  }
+
+  .gp-embedded .gp-side > .gp-turn,
+  .gp-embedded .gp-side > .gp-message,
+  .gp-embedded .gp-side > .gp-chips {
+    grid-column: 1;
+  }
+
+  .gp-embedded .gp-side > .gp-cards {
+    grid-column: 2;
+    grid-row: 1 / span 3;
+  }
+
+  .gp-embedded .gp-side > .gp-history,
+  .gp-embedded .gp-side > :last-child:not(.gp-history) {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (max-width: 520px) {
+  .gp-embedded {
+    --gp-strip-h: 46px;
+    --gp-pad-x: 12px;
+    --gp-pad-y: 10px;
+    --gp-frame: 16px;
+  }
+
+  .gp-board-area .board-wrapper {
+    padding: 4px;
+    border-width: 4px;
+    border-radius: var(--radius-md);
+  }
+
+  .gp-strip {
+    gap: 8px;
+    padding: 0 8px;
+    border-radius: 12px;
+  }
+
+  .gp-avatar {
+    width: 32px;
+    height: 32px;
+    font-size: 18px;
+    border-radius: 8px;
+  }
+
+  .gp-avatar .piece-svg-img { width: 24px; height: 24px; }
+  .gp-strip-name { font-size: 0.95rem; }
+  .gp-strip-sub { font-size: 0.7rem; }
+  .gp-captured-piece, .gp-captured-piece .piece-svg-img { width: 18px; height: 18px; }
+  .gp-captured-piece + .gp-captured-piece { margin-left: -9px; }
+  .gp-timer { font-size: 0.95rem; padding: 3px 8px; }
+  .gp-moves { padding: 2px 8px; }
+  .gp-thinking-label { display: none; }
+
+  .gp-card-face {
+    --gp-card-w: 72px;
+    --gp-card-h: 106px;
+  }
+
+  .gp-turn-title { font-size: 1.15rem; }
+}
+
+@media (max-width: 420px) {
+  .game-page .gp-header-mode { display: none; }
+}
+
+/* ============================================================
+   Variante incrustada (Espectador, Análisis): vive dentro del
+   MainLayout, así que el alto se mide contra el viewport.
+   ============================================================ */
+
+.gp-embedded {
+  width: 100%;
+  padding: 16px var(--gp-pad-x) 40px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.gp-embedded .gp-stage {
+  --board-size: max(280px, min(
+    calc(100vh - 300px),
+    calc(100vw - var(--gp-side-w) - var(--gp-stage-gap) - 2 * var(--gp-pad-x) - var(--gp-frame)),
+    680px
+  ));
+  margin: 0 auto;
+}
+
+.gp-embedded-head {
+  width: 100%;
+  max-width: 1100px;
+  margin: 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.gp-embedded-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.gp-embedded .gp-mode-chip svg {
+  flex-shrink: 0;
+}
+
+.gp-conn--connecting .gp-mode-dot { background: var(--color-card-yellow); box-shadow: 0 0 0 3px rgba(254, 217, 6, 0.25); }
+.gp-conn--disconnected .gp-mode-dot { background: var(--color-card-red); box-shadow: 0 0 0 3px rgba(230, 38, 44, 0.25); }
+
+/* Cabecera del historial que no es botón (Espectador) */
+div.gp-history-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 14px;
+  color: var(--color-cream);
+  font-size: 0.8rem;
+  font-weight: 900;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  flex-shrink: 0;
+}
+
+/* ============================================================
+   Análisis de partida (an-*)
+   ============================================================ */
+
+.an-top {
+  width: 100%;
+  max-width: 1100px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.an-summary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.an-result,
+.an-stat {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 16px;
+  background: var(--color-night-panel);
+  border: 3px solid var(--color-outline);
+  border-radius: var(--radius-md);
+  box-shadow: 0 4px 0 var(--color-outline);
+}
+
+.an-result {
+  font-family: var(--font-display);
+  font-size: 1.1rem;
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+}
+
+.an-result--white,
+.an-result--black { background: var(--color-card-yellow); color: var(--color-outline); }
+.an-result--draw { background: var(--color-card-blue); color: var(--color-white); }
+
+.an-stat {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0;
+  padding: 8px 16px;
+}
+
+.an-stat span {
+  font-size: 0.7rem;
+  font-weight: 900;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  color: var(--color-text-secondary);
+}
+
+.an-stat strong {
+  font-family: var(--font-display);
+  font-size: 1.3rem;
+  font-weight: 400;
+  color: var(--color-cream);
+}
+
+.an-stat .rating-up { color: #34d399; }
+.an-stat .rating-down { color: #f87171; }
+
+.an-controls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+button.an-ctrl {
+  width: 46px;
+  height: 46px;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  background: var(--color-night-raised);
+  color: var(--color-cream);
+  border: 3px solid var(--color-outline);
+  border-radius: var(--radius-md);
+  box-shadow: 0 4px 0 var(--color-outline);
+}
+
+.an-counter {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  font-weight: 900;
+  color: var(--color-cream);
+  text-align: center;
+}
+
+.an-quality-badge {
+  padding: 2px 10px;
+  border: 2px solid var(--color-outline);
+  border-radius: var(--radius-pill);
+  color: var(--color-white);
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.an-hint {
+  text-align: center;
+  font-size: 0.78rem;
+  color: var(--color-text-secondary);
+}
+
+@media (hover: none) {
+  .an-hint { display: none; }
+}
+
+/* Panel lateral en análisis: no se fija la altura al tablero. */
+.gp-embedded .an-side {
+  height: var(--gp-col-h);
+}
+
+.an-panel {
+  flex-shrink: 0;
+  padding: 14px 16px;
+  background: var(--color-night-panel);
+  border: 3px solid var(--color-outline);
+  border-radius: var(--radius-md);
+}
+
+.an-panel-title {
+  font-size: 0.95rem;
+  margin-bottom: 10px;
+  color: var(--color-cream);
+}
+
+.an-quality-stack {
+  display: flex;
+  height: 14px;
+  border: 2px solid var(--color-outline);
+  border-radius: var(--radius-pill);
+  overflow: hidden;
+  background: var(--color-night);
+  margin-bottom: 10px;
+}
+
+.an-quality-list {
+  list-style: none;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px 14px;
+}
+
+.an-quality-list li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.85rem;
+  font-weight: 800;
+  color: var(--color-cream);
+}
+
+.an-quality-dot {
+  width: 10px;
+  height: 10px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  border: 2px solid var(--color-outline);
+}
+
+.an-quality-label { flex: 1; min-width: 0; }
+.an-quality-pct { color: var(--color-text-secondary); font-size: 0.75rem; }
+
+.gp-history-item.an-move {
+  padding: 0;
+}
+
+button.an-move-btn {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 4px 8px;
+  background: transparent;
+  border: 0;
+  border-radius: 8px;
+  box-shadow: none;
+  color: inherit;
+  font-family: var(--font-ui);
+  font-size: 0.85rem;
+  font-weight: 800;
+  text-transform: none;
+  letter-spacing: normal;
+  text-align: left;
+}
+
+button.an-move-btn:hover:not(:disabled) {
+  transform: none;
+  box-shadow: none;
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.gp-history-item.an-move:last-child { background: transparent; }
+.gp-history-item.an-move.is-mine { background: rgba(254, 217, 6, 0.04); }
+.gp-history-item.an-move.is-current { background: rgba(254, 217, 6, 0.22); }
+
+.an-move-quality {
+  width: 10px;
+  height: 10px;
+  margin-left: auto;
+  flex-shrink: 0;
+  border-radius: 50%;
+  border: 2px solid var(--color-outline);
+}
+
+.gp-history-cap + .an-move-quality { margin-left: 6px; }
+
+button.an-cta {
+  flex-shrink: 0;
+  width: 100%;
+  background: var(--color-card-red);
+  color: var(--color-white);
+}
+
+@media (max-width: 899px), (orientation: portrait) and (max-width: 1100px) {
+  .gp-embedded .an-side { height: auto; }
+  .gp-embedded .an-side .gp-history-list { max-height: 260px; }
+}
+
+@media (max-width: 520px) {
+  button.an-ctrl { width: 40px; height: 40px; }
+  .an-controls { gap: 6px; }
+  .an-counter { font-size: 0.85rem; white-space: nowrap; }
+}
+
+/* ---------- Chat dentro del panel lateral ---------- */
+
+.gp-side button.chat-toggle-btn {
+  flex-shrink: 0;
+  width: 100%;
+  height: 46px;
+  margin: 0;
+  gap: 10px;
+  padding: 0 14px;
+  justify-content: flex-start;
+  background: var(--color-night-panel);
+  border: 3px solid var(--color-outline);
+  border-radius: var(--radius-md);
+  box-shadow: none;
+  color: var(--color-cream);
+  font-family: var(--font-ui);
+  font-size: 0.8rem;
+  font-weight: 900;
+  letter-spacing: 0.1em;
+}
+
+.gp-side button.chat-toggle-btn:hover {
+  transform: none;
+  border-color: var(--color-card-blue);
+  color: var(--color-cream);
+  box-shadow: none;
+}
+
+.gp-side .game-chat-panel {
+  margin: 0;
+  flex: 0 1 320px;
+  min-height: 220px;
+  border: 3px solid var(--color-outline);
+  border-radius: var(--radius-md);
+}
+
+.gp-side .game-chat-panel .chat-messages {
+  flex: 1 1 auto;
+  min-height: 0;
+  max-height: none;
+}
+
+@media (max-width: 899px), (orientation: portrait) and (max-width: 1100px) {
+  .gp-embedded .gp-side .game-chat-panel .chat-messages { max-height: 260px; }
+}
+
+/* ============================================================
+   Sala de espera (wr-*)
+   ============================================================ */
+
+.wr-page {
+  width: 100%;
+  padding: 24px 16px 48px;
+}
+
+.wr-container {
+  width: 100%;
+  max-width: 640px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.wr-container > .back-btn,
+.wr-container > a:first-child,
+.wr-container > button:first-child {
+  align-self: flex-start;
+  width: auto;
+}
+
+.wr-loading {
+  min-height: 50vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  color: var(--color-text-secondary);
+  font-weight: 800;
+}
+
+.wr-code-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  padding: 24px 20px;
+  background: var(--color-night-panel);
+  border: var(--border-card);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-cartoon-lg);
+  text-align: center;
+}
+
+.wr-code-label {
+  font-size: 0.72rem;
+  font-weight: 900;
+  text-transform: uppercase;
+  letter-spacing: 0.16em;
+  color: var(--color-text-secondary);
+}
+
+.wr-code {
+  display: flex;
+  justify-content: center;
+  gap: clamp(4px, 1.6vw, 8px);
+}
+
+.wr-code span {
+  width: clamp(32px, 10vw, 58px);
+  height: clamp(44px, 13vw, 72px);
+  display: grid;
+  place-items: center;
+  background: var(--color-cream);
+  color: var(--color-outline);
+  border: 3px solid var(--color-outline);
+  border-radius: 12px;
+  box-shadow: 0 4px 0 var(--color-outline);
+  font-family: var(--font-display);
+  font-size: clamp(1.6rem, 6vw, 2.4rem);
+  line-height: 1;
+}
+
+.wr-code span:nth-child(4n+1) { transform: rotate(-3deg); }
+.wr-code span:nth-child(4n+3) { transform: rotate(2deg); }
+
+button.wr-copy {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 22px;
+  background: var(--color-card-yellow);
+  color: var(--color-outline);
+}
+
+button.wr-copy.is-copied {
+  background: var(--color-card-green);
+  color: var(--color-white);
+}
+
+.wr-code-hint {
+  max-width: 40ch;
+  font-size: 0.85rem;
+  color: var(--color-text-secondary);
+  font-weight: 700;
+}
+
+.wr-seats {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 12px;
+}
+
+.wr-seat {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  padding: 14px;
+  background: var(--color-night-panel);
+  border: 3px solid var(--color-outline);
+  border-radius: var(--radius-md);
+  box-shadow: 0 4px 0 var(--color-outline);
+}
+
+.wr-seat.is-empty {
+  background: transparent;
+  border-style: dashed;
+  border-color: var(--color-night-border);
+  box-shadow: none;
+}
+
+.wr-seat.is-ready.fade-in,
+.wr-seat.is-ready {
+  animation: wrSeatIn 360ms var(--ease-bounce);
+}
+
+@keyframes wrSeatIn {
+  0% { transform: scale(0.94); }
+  60% { transform: scale(1.03); }
+  100% { transform: scale(1); }
+}
+
+.wr-seat-avatar {
+  width: 46px;
+  height: 46px;
+}
+
+.wr-seat-avatar .piece-svg-img { width: 36px; height: 36px; filter: none; }
+
+.wr-seat.is-empty .wr-seat-avatar {
+  background: var(--color-night);
+  border-color: var(--color-night-border);
+  color: var(--color-text-secondary);
+}
+
+.wr-seat-q {
+  font-family: var(--font-display);
+  font-size: 1.3rem;
+}
+
+.wr-seat-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  flex: 1;
+}
+
+.wr-seat-name {
+  font-family: var(--font-display);
+  font-size: 1.1rem;
+  color: var(--color-cream);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.wr-seat.is-empty .wr-seat-name {
+  font-family: var(--font-ui);
+  font-size: 0.85rem;
+  font-weight: 800;
+  color: var(--color-text-secondary);
+}
+
+.wr-seat-color {
+  font-size: 0.72rem;
+  font-weight: 900;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  color: var(--color-text-secondary);
+}
+
+.wr-seat-dot {
+  width: 12px;
+  height: 12px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: var(--color-night-border);
+}
+
+.wr-seat-dot.on {
+  background: var(--color-card-green);
+  box-shadow: 0 0 0 4px rgba(4, 148, 106, 0.25);
+}
+
+.wr-vs {
+  font-family: var(--font-display);
+  font-size: 1.4rem;
+  color: var(--color-card-yellow);
+  text-shadow: 0 3px 0 var(--color-outline);
+}
+
+.wr-status {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 12px 16px;
+  border-radius: var(--radius-md);
+  background: var(--color-night-panel);
+  border: 3px solid var(--color-outline);
+  color: var(--color-card-yellow);
+  font-weight: 900;
+  text-align: center;
+}
+
+.wr-status.is-ready {
+  color: var(--color-white);
+  background: var(--color-card-green);
+}
+
+button.wr-start {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  width: 100%;
+  padding: 16px 20px;
+  font-size: 1.2rem;
+  background: var(--color-card-red);
+  color: var(--color-white);
+  animation: gpDrawNudge 2.4s ease-in-out infinite;
+}
+
+@media (max-width: 560px) {
+  .wr-seats {
+    grid-template-columns: 1fr;
+  }
+
+  .wr-vs {
+    justify-self: center;
+    font-size: 1.1rem;
+  }
+}
+
+/* ================================================================
+   PARTIDA (GamePage) — PANTALLA FIJA, SIN SCROLL
+   ----------------------------------------------------------------
+   Todo cabe siempre en el viewport: el tamaño del tablero se calcula
+   con unidades de contenedor (cqw/cqh) a partir del espacio libre
+   bajo el header, y el resto de piezas de la interfaz se reparten
+   alrededor con alturas explícitas. Tres disposiciones:
+
+   · Vertical (móvil, tablet en vertical): rival / tablero / tú /
+     barra de juego (turno + carta + mazo). Historial y chat abren
+     como hoja deslizante.
+   · Horizontal alta (escritorio): franjas arriba y abajo del
+     tablero, panel lateral a la derecha.
+   · Horizontal baja (portátil pequeño, móvil apaisado): el tablero
+     ocupa todo el alto y las franjas pasan al panel lateral.
+   ================================================================ */
+
+html.gp-locked,
+html.gp-locked body {
+  height: 100%;
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+
+html.gp-locked #root {
+  min-height: 0;
+  height: 100%;
+}
+
+.game-layout {
+  position: fixed;
+  inset: 0;
+  min-height: 0;
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+
+.game-layout > .game-page {
+  --gp-header-h: 60px;
+  height: 100%;
+  min-height: 0;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  touch-action: manipulation;
+  padding-top: env(safe-area-inset-top, 0px);
+  padding-left: env(safe-area-inset-left, 0px);
+  padding-right: env(safe-area-inset-right, 0px);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* ---------- Header compacto y de alto fijo ---------- */
+
+.game-layout > .game-page .game-header {
+  flex: 0 0 auto;
+  height: var(--gp-header-h);
+  min-height: 0;
+  padding-top: 0;
+  padding-bottom: 0;
+}
+
+.game-page .game-header .header-icon {
+  width: calc(var(--gp-header-h) - 16px);
+  height: calc(var(--gp-header-h) - 16px);
+}
+
+.game-page .game-header .header-wordmark {
+  height: calc(var(--gp-header-h) - 18px);
+  min-width: 0;
+}
+
+.game-page .game-header .header-left {
+  min-width: 0;
+  overflow: hidden;
+}
+
+.game-page .game-header .hamburger-btn {
+  width: calc(var(--gp-header-h) - 14px);
+  height: calc(var(--gp-header-h) - 14px);
+  padding: 9px;
+}
+
+/* El idioma en el header de escritorio (antes era un botón flotante
+   que tapaba el panel). */
+.game-page .header-actions-desktop .lang-toggle {
+  position: static;
+  display: inline-flex;
+  height: 40px;
+  padding: 0 12px;
+  box-shadow: 0 3px 0 var(--color-outline);
+}
+
+@media (max-width: 512px) {
+  .game-layout > .game-page { --gp-header-h: 54px; }
+}
+
+@media (max-height: 560px) {
+  .game-layout > .game-page { --gp-header-h: 46px; }
+  .game-page .header-actions-desktop .btn-icon,
+  .game-page .header-actions-desktop .lang-toggle { width: auto; min-width: 34px; height: 34px; min-height: 34px; }
+}
+
+@media (max-width: 340px) {
+  .game-page .game-header .header-wordmark { display: none; }
+}
+
+/* ---------- Área de juego ---------- */
+
+.game-page .gp-main {
+  flex: 1 1 auto;
+  min-height: 0;
+  padding: 0;
+  overflow: hidden;
+  position: relative;
+  display: block;
+  container: gpmain / size;
+}
+
+.game-page .gp-toast {
+  position: absolute;
+  top: 8px;
+  left: 50%;
+  z-index: 40;
+  width: max-content;
+  max-width: calc(100% - 24px);
+  margin: 0;
+  transform: translateX(-50%);
+}
+
+.game-page .gp-stage {
+  /* Medidas base (vertical). Se redefinen por disposición. */
+  --gp-pad-x: 16px;
+  --gp-pad-y: 12px;
+  --gp-gap: 8px;
+  --gp-strip-h: 50px;
+  --board-pad: 6px;
+  --gp-frame: calc(2 * (var(--board-pad) + 4px));
+  --gp-bar-min: clamp(96px, 15cqh, 150px);
+  --gp-bar-max: 200px;
+
+  --board-size: max(150px, min(
+    calc(100cqw - 2 * var(--gp-pad-x) - var(--gp-frame)),
+    calc(100cqh - 2 * var(--gp-pad-y) - 2 * var(--gp-strip-h) - var(--gp-bar-min) - 3 * var(--gp-gap) - var(--gp-frame)),
+    760px
+  ));
+  --gp-board-box: calc(var(--board-size) + var(--gp-frame));
+  /* Alto real de la barra: lo que sobre, entre el mínimo y el máximo. */
+  --gp-bar-h: clamp(
+    var(--gp-bar-min),
+    calc(100cqh - 2 * var(--gp-pad-y) - 2 * var(--gp-strip-h) - var(--gp-board-box) - 3 * var(--gp-gap)),
+    var(--gp-bar-max)
+  );
+
+  position: static;
+  box-sizing: border-box;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  margin: 0;
+  padding: var(--gp-pad-y) var(--gp-pad-x);
+  display: grid;
+  gap: var(--gp-gap);
+  grid-template-columns: var(--gp-board-box);
+  grid-template-rows: var(--gp-strip-h) var(--gp-board-box) var(--gp-strip-h) var(--gp-bar-h);
+  grid-template-areas: "top" "board" "bottom" "side";
+  justify-content: center;
+  align-content: center;
+  align-items: stretch;
+}
+
+.game-page .gp-stage > .gp-strip--top { grid-area: top; }
+.game-page .gp-stage > .gp-strip--bottom { grid-area: bottom; }
+.game-page .gp-stage > .gp-board-area { grid-area: board; }
+.game-page .gp-stage > .gp-side { grid-area: side; }
+
+.game-page .gp-strip {
+  height: auto;
+  min-height: 0;
+  min-width: 0;
+}
+
+.game-page .gp-board-area {
+  width: var(--gp-board-box);
+  height: var(--gp-board-box);
+  aspect-ratio: auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+}
+
+.game-page .gp-board-area .board-wrapper {
+  margin: 0;
+  padding: var(--board-pad);
+  border-width: 4px;
+}
+
+.game-page .gp-waiting {
+  padding: 16px;
+  gap: 10px;
+  overflow: hidden;
+}
+
+/* ---------- Panel de juego (por defecto: barra vertical) ---------- */
+
+.game-page .gp-side {
+  height: auto;
+  min-height: 0;
+  min-width: 0;
+  overflow: hidden;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-rows: minmax(0, 1fr) auto;
+  grid-template-areas: "info cards" "tools cards";
+  gap: 8px;
+  /* Altura útil para dimensionar cartas */
+  --gp-side-h: var(--gp-bar-h);
+}
+
+.game-page .gp-info {
+  grid-area: info;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  overflow: hidden;
+}
+
+.game-page .gp-cards {
+  grid-area: cards;
+  display: grid;
+  grid-template-columns: auto auto;
+  gap: 8px;
+  min-height: 0;
+  /* Carta: tan alta como deje la barra, con proporción 2:3 */
+  --gp-card-h: clamp(56px, calc(var(--gp-side-h) - 34px), 150px);
+  --gp-card-w: calc(var(--gp-card-h) * 0.68);
+}
+
+.game-page .gp-card-slot {
+  min-height: 0;
+  padding: 4px 6px 8px;
+  gap: 4px;
+  justify-content: center;
+}
+
+.game-page .gp-slot-label {
+  font-size: 0.62rem;
+  letter-spacing: 0.12em;
+  line-height: 1;
+}
+
+.game-page .gp-card-face {
+  --gp-card-w: inherit;
+  --gp-card-h: inherit;
+  position: relative;
+  min-height: 0;
+  height: var(--gp-card-h);
+  align-items: center;
+}
+
+.game-page .gp-card-face .current-card-compact {
+  position: relative;
+}
+
+/* Etiqueta del efecto (Reverse, Skip…) como píldora sobre la carta. */
+.game-page .gp-card-face .card-effect-label {
+  position: absolute;
+  left: 50%;
+  bottom: -6px;
+  z-index: 4;
+  transform: translateX(-50%);
+  padding: 2px 7px;
+  max-width: calc(var(--gp-card-w) + 24px);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  background: var(--color-cream);
+  color: var(--color-outline);
+  border: 2px solid var(--color-outline);
+  border-radius: var(--radius-pill);
+  font-size: 0.62rem;
+  font-weight: 900;
+  line-height: 1.2;
+}
+
+.game-page .gp-card-face .current-card-compact .ucv {
+  border-width: max(3px, calc(var(--gp-card-w) * 0.045));
+  box-shadow: 0 max(3px, calc(var(--gp-card-h) * 0.045)) 0 var(--color-outline);
+}
+
+.game-page .gp-card-empty {
+  border-width: 3px;
+}
+
+.game-page .gp-deck.draw-deck {
+  border-width: max(3px, calc(var(--gp-card-w) * 0.06));
+}
+
+.game-page .gp-deck .draw-deck-logo {
+  width: calc(var(--gp-card-w) * 0.66);
+  height: calc(var(--gp-card-w) * 0.66);
+}
+
+.game-page .gp-deck-count {
+  right: -8px;
+  bottom: -8px;
+  min-width: 26px;
+  height: 26px;
+  font-size: 0.85rem;
+  border-width: 2px;
+}
+
+/* Turno: compacto en barra; si toca robar, se convierte en el botón. */
+.game-page .gp-turn {
+  min-height: 0;
+  padding: 7px 12px;
+  border-radius: 12px;
+  box-shadow: 0 3px 0 var(--color-outline);
+}
+
+.game-page .gp-turn-kicker {
+  font-size: 0.62rem;
+  line-height: 1.2;
+}
+
+.game-page .gp-turn-title {
+  font-size: clamp(0.95rem, 2.2cqh, 1.35rem);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+button.gp-turn.is-draw {
+  width: 100%;
+  margin: 0;
+  text-align: left;
+  font-family: var(--font-ui);
+  text-transform: none;
+  letter-spacing: normal;
+  background: var(--color-card-red);
+  color: var(--color-white);
+  border: 3px solid var(--color-outline);
+  box-shadow: 0 4px 0 var(--color-outline);
+  cursor: pointer;
+  animation: gpDrawNudge 2.4s ease-in-out infinite;
+}
+
+button.gp-turn.is-draw .gp-turn-kicker { opacity: 0.85; }
+
+button.gp-turn.is-draw:hover:not(:disabled) {
+  transform: translateY(-2px);
+  box-shadow: 0 6px 0 var(--color-outline);
+}
+
+button.gp-turn.is-draw:active:not(:disabled) {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 var(--color-outline);
+}
+
+.game-page .gp-message {
+  min-height: 0;
+  padding: 6px 10px;
+  border-left-width: 5px;
+  border-radius: 10px;
+  font-size: 0.8rem;
+  line-height: 1.25;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.game-page .gp-chips {
+  flex-wrap: nowrap;
+  overflow: hidden;
+  gap: 6px;
+}
+
+.game-page .gp-chip {
+  flex-shrink: 0;
+  padding: 3px 9px;
+  font-size: 0.66rem;
+}
+
+/* Herramientas: historial y chat */
+.game-page .gp-tools {
+  grid-area: tools;
+  display: flex;
+  gap: 8px;
+  min-width: 0;
+}
+
+.game-page button.gp-tool,
+.game-page .gp-side button.chat-toggle-btn {
+  flex: 1 1 0;
+  min-width: 0;
+  width: auto;
+  height: 38px;
+  margin: 0;
+  padding: 0 10px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  background: var(--color-night-panel);
+  color: var(--color-cream);
+  border: 3px solid var(--color-outline);
+  border-radius: 12px;
+  box-shadow: 0 3px 0 var(--color-outline);
+  font-family: var(--font-ui);
+  font-size: 0.72rem;
+  font-weight: 900;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.game-page button.gp-tool:hover:not(:disabled),
+.game-page .gp-side button.chat-toggle-btn:hover {
+  transform: translateY(-1px);
+  border-color: var(--color-card-blue);
+  box-shadow: 0 4px 0 var(--color-outline);
+  color: var(--color-cream);
+}
+
+.game-page .gp-tool-label,
+.game-page .chat-toggle-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.game-page .gp-tool .gp-history-count {
+  margin-left: 0;
+}
+
+/* Historial dentro de la barra: solo como hoja (ver más abajo). */
+.game-page .gp-history {
+  min-height: 0;
+}
+
+.game-page .gp-history-bar {
+  display: flex;
+  align-items: center;
+  flex-shrink: 0;
+}
+
+.game-page .gp-history-bar .gp-history-head {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.game-page button.gp-sheet-close {
+  display: none;
+  flex-shrink: 0;
+  width: 36px;
+  height: 36px;
+  margin-right: 6px;
+  padding: 0;
+  place-items: center;
+  background: var(--color-night);
+  color: var(--color-cream);
+  border: 2px solid var(--color-outline);
+  border-radius: 10px;
+  box-shadow: none;
+}
+
+.game-page .gp-sheet-backdrop {
+  display: none;
+}
+
+/* ================================================================
+   Hojas deslizantes (historial / chat) — vertical o panel bajo
+   ================================================================ */
+
+@container gpmain (aspect-ratio < 23/20) or (max-height: 430px) {
+  .game-page .gp-history:not(.is-open) {
+    display: none;
+  }
+
+  .game-page .gp-history.is-open,
+  .game-page .gp-tools .game-chat-panel {
+    position: absolute;
+    left: max(8px, calc(50% - 280px));
+    right: max(8px, calc(50% - 280px));
+    bottom: 8px;
+    z-index: 30;
+    height: min(70cqh, 460px);
+    min-height: 0;
+    margin: 0;
+    display: flex;
+    flex-direction: column;
+    background: var(--color-night-panel);
+    border: 3px solid var(--color-outline);
+    border-radius: var(--radius-lg);
+    box-shadow: 0 6px 0 var(--color-outline), 0 24px 60px -10px rgba(0, 0, 0, 0.8);
+    animation: gpSheetUp 260ms var(--ease-bounce);
+  }
+
+  .game-page .gp-history.is-open .gp-history-head .gp-history-caret {
+    display: none;
+  }
+
+  .game-page .gp-history.is-open button.gp-sheet-close {
+    display: grid;
+  }
+
+  .game-page .gp-history.is-open .gp-history-list {
+    max-height: none;
+  }
+
+  .game-page .gp-tools .game-chat-panel .chat-messages {
+    flex: 1 1 auto;
+    min-height: 0;
+    max-height: none;
+  }
+
+  .game-page .gp-sheet-backdrop {
+    display: block;
+    position: absolute;
+    inset: 0;
+    z-index: 25;
+    background: rgba(27, 24, 48, 0.55);
+    backdrop-filter: blur(2px);
+    animation: fadeIn 200ms ease;
+  }
+}
+
+@keyframes gpSheetUp {
+  from { transform: translateY(24px); opacity: 0; }
+  to { transform: translateY(0); opacity: 1; }
+}
+
+/* ---------- Vertical: ajustes por tamaño ---------- */
+
+@container gpmain (aspect-ratio < 23/20) and (max-width: 420px) {
+  .game-page .gp-stage {
+    --gp-pad-x: 8px;
+    --gp-pad-y: 8px;
+    --gp-gap: 6px;
+    --gp-strip-h: 46px;
+    --board-pad: 4px;
+  }
+
+  .game-page .gp-tool-label,
+  .game-page .chat-toggle-label {
+    display: none;
+  }
+}
+
+@container gpmain (aspect-ratio < 23/20) and (max-height: 620px) {
+  .game-page .gp-stage {
+    --gp-strip-h: 42px;
+    --gp-bar-min: 88px;
+    --gp-gap: 6px;
+    --gp-pad-y: 6px;
+  }
+
+  .game-page .gp-chips { display: none; }
+  .game-page .gp-message { -webkit-line-clamp: 1; }
+}
+
+/* Tablet vertical: más aire. */
+@container gpmain (aspect-ratio < 23/20) and (min-width: 600px) and (min-height: 800px) {
+  .game-page .gp-stage {
+    --gp-pad-x: 24px;
+    --gp-pad-y: 18px;
+    --gp-gap: 12px;
+    --gp-strip-h: 58px;
+    --board-pad: 8px;
+    --gp-bar-min: 140px;
+    --gp-bar-max: 230px;
+  }
+
+  .game-page .gp-side { gap: 12px; }
+  .game-page .gp-message { font-size: 0.9rem; }
+}
+
+/* ================================================================
+   Horizontal alta (escritorio): franjas arriba/abajo + panel lateral
+   ================================================================ */
+
+@container gpmain (aspect-ratio >= 23/20) {
+  .game-page .gp-stage {
+    --gp-pad-x: 24px;
+    --gp-pad-y: 16px;
+    --gp-gap: 10px;
+    --gp-strip-h: 54px;
+    --board-pad: 8px;
+    --gp-side-w: clamp(250px, 26cqw, 340px);
+    --gp-col-gap: clamp(14px, 2cqw, 28px);
+
+    --board-size: max(180px, min(
+      calc(100cqh - 2 * var(--gp-pad-y) - 2 * var(--gp-strip-h) - 2 * var(--gp-gap) - var(--gp-frame)),
+      calc(100cqw - 2 * var(--gp-pad-x) - var(--gp-side-w) - var(--gp-col-gap) - var(--gp-frame)),
+      900px
+    ));
+
+    column-gap: var(--gp-col-gap);
+    grid-template-columns: var(--gp-board-box) var(--gp-side-w);
+    grid-template-rows: var(--gp-strip-h) var(--gp-board-box) var(--gp-strip-h);
+    grid-template-areas: "top side" "board side" "bottom side";
+  }
+
+  .game-page .gp-side {
+    --gp-side-h: calc(var(--gp-board-box) + 2 * var(--gp-strip-h) + 2 * var(--gp-gap));
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .game-page .gp-info { flex: 0 0 auto; gap: 8px; }
+
+  .game-page .gp-cards {
+    flex: 0 0 auto;
+    grid-template-columns: 1fr 1fr;
+    --gp-card-h: clamp(70px, calc(var(--gp-side-h) * 0.2), 132px);
+  }
+
+  .game-page .gp-card-slot { padding: 8px 6px 12px; gap: 6px; }
+
+  .game-page .gp-turn { padding: 10px 14px; border-radius: var(--radius-md); box-shadow: 0 4px 0 var(--color-outline); }
+  .game-page .gp-turn-kicker { font-size: 0.7rem; }
+  .game-page .gp-turn-title { font-size: 1.25rem; }
+  .game-page .gp-message { font-size: 0.86rem; -webkit-line-clamp: 3; }
+
+  .game-page .gp-history {
+    flex: 1 1 0;
+    min-height: 0;
+  }
+
+  .game-page .gp-history-list {
+    max-height: none;
+  }
+
+  .game-page .gp-tools {
+    flex: 0 0 auto;
+    flex-direction: column;
+  }
+
+  .game-page .gp-tool--history {
+    display: none !important;
+  }
+
+  .game-page .gp-side button.chat-toggle-btn {
+    flex: 0 0 auto;
+    width: 100%;
+    justify-content: flex-start;
+    height: 42px;
+  }
+
+  /* Chat abierto: ocupa el sitio del historial. */
+  .game-page .gp-main.is-chat-open .gp-history { display: none; }
+  .game-page .gp-main.is-chat-open .gp-tools { flex: 1 1 0; min-height: 0; }
+
+  .game-page .gp-tools .game-chat-panel {
+    flex: 1 1 0;
+    min-height: 0;
+    margin: 0;
+    display: flex;
+    flex-direction: column;
+    border: 3px solid var(--color-outline);
+    border-radius: var(--radius-md);
+  }
+
+  .game-page .gp-tools .game-chat-panel .chat-messages {
+    flex: 1 1 auto;
+    min-height: 0;
+    max-height: none;
+  }
+}
+
+/* ================================================================
+   Horizontal baja (portátil 768p, móvil apaisado): tablero a todo
+   el alto, franjas de jugador dentro de la columna lateral.
+   ================================================================ */
+
+@container gpmain (aspect-ratio >= 23/20) and (max-height: 700px) {
+  .game-page .gp-stage {
+    --gp-pad-y: 10px;
+    --gp-pad-x: 16px;
+    --gp-gap: 8px;
+    --gp-strip-h: 48px;
+    --board-pad: 6px;
+    --gp-side-w: clamp(220px, 32cqw, 340px);
+
+    --board-size: max(150px, min(
+      calc(100cqh - 2 * var(--gp-pad-y) - var(--gp-frame)),
+      calc(100cqw - 2 * var(--gp-pad-x) - var(--gp-side-w) - var(--gp-col-gap) - var(--gp-frame)),
+      900px
+    ));
+
+    grid-template-rows:
+      var(--gp-strip-h)
+      calc(var(--gp-board-box) - 2 * var(--gp-strip-h) - 2 * var(--gp-gap))
+      var(--gp-strip-h);
+    grid-template-areas: "board top" "board side" "board bottom";
+  }
+
+  .game-page .gp-side {
+    --gp-side-h: calc(var(--gp-board-box) - 2 * var(--gp-strip-h) - 2 * var(--gp-gap));
+    gap: 8px;
+  }
+
+  .game-page .gp-cards { --gp-card-h: clamp(56px, calc(var(--gp-side-h) * 0.3), 120px); }
+  .game-page .gp-turn { padding: 7px 12px; }
+  .game-page .gp-turn-title { font-size: 1.05rem; }
+  .game-page .gp-message { -webkit-line-clamp: 2; }
+}
+
+/* Muy bajo (móvil apaisado): todo al mínimo y el historial como hoja. */
+@container gpmain (aspect-ratio >= 23/20) and (max-height: 430px) {
+  .game-page .gp-stage {
+    --gp-pad-y: 6px;
+    --gp-pad-x: 10px;
+    --gp-gap: 6px;
+    --gp-strip-h: 40px;
+    --board-pad: 4px;
+  }
+
+  .game-page .gp-side { gap: 6px; }
+
+  .game-page .gp-cards {
+    --gp-card-h: clamp(48px, calc(var(--gp-side-h) - 140px), 110px);
+  }
+
+  .game-page .gp-card-slot { padding: 3px 5px 6px; }
+  .game-page .gp-slot-label { display: none; }
+  .game-page .gp-chips { display: none; }
+  .game-page .gp-message { -webkit-line-clamp: 1; font-size: 0.74rem; padding: 4px 8px; }
+  .game-page .gp-turn { padding: 5px 10px; }
+  .game-page .gp-turn-kicker { display: none; }
+  .game-page .gp-turn-title { font-size: 0.95rem; }
+
+  .game-page .gp-tools { flex-direction: row; }
+  .game-page .gp-tool--history { display: inline-flex !important; }
+  .game-page .gp-side button.chat-toggle-btn { flex: 1 1 0; width: auto; height: 34px; justify-content: center; }
+  .game-page button.gp-tool { height: 34px; }
+  .game-page .gp-tool-label,
+  .game-page .chat-toggle-label { display: none; }
+
+  .game-page .gp-strip { padding: 0 6px; gap: 6px; border-radius: 10px; }
+  .game-page .gp-avatar { width: 28px; height: 28px; border-radius: 8px; }
+  .game-page .gp-avatar .piece-svg-img { width: 22px; height: 22px; }
+  .game-page .gp-strip-name { font-size: 0.85rem; }
+  .game-page .gp-strip-sub { display: none; }
+}
+
+/* ---------- Franjas de jugador más finas en pantallas pequeñas ---------- */
+
+@container gpmain (max-width: 420px), (max-height: 620px) {
+  .game-page .gp-strip { padding: 0 8px; gap: 8px; border-radius: 12px; box-shadow: 0 3px 0 var(--color-outline); }
+  .game-page .gp-avatar { width: 30px; height: 30px; font-size: 17px; border-radius: 8px; border-width: 2px; }
+  .game-page .gp-avatar .piece-svg-img { width: 24px; height: 24px; }
+  .game-page .gp-strip-name { font-size: 0.92rem; }
+  .game-page .gp-strip-sub { font-size: 0.68rem; }
+  .game-page .gp-captured-piece,
+  .game-page .gp-captured-piece .piece-svg-img { width: 18px; height: 18px; }
+  .game-page .gp-captured-piece + .gp-captured-piece { margin-left: -9px; }
+  .game-page .gp-timer { font-size: 0.9rem; padding: 2px 7px; }
+  .game-page .gp-moves { padding: 2px 8px; }
+  .game-page .gp-thinking-label { display: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  button.gp-turn.is-draw,
+  .game-page .gp-history.is-open,
+  .game-page .gp-tools .game-chat-panel { animation: none; }
+}
+
+/* Historial plegado en el panel lateral: no reserva hueco vacío. */
+.game-page .gp-history:has(.gp-history-head[aria-expanded="false"]):not(.is-open) {
+  flex: 0 0 auto;
+}
+
+/* ================================================================
+   AJUSTES DE ENCAJE (solo layout: mismos colores, fuentes y piezas)
+   ================================================================ */
+
+/* Franja: el nombre no se corta; las capturas ceden primero. */
+.game-page .gp-strip-id { flex: 0 1 auto; min-width: 56px; }
+.game-page .gp-captured { flex: 1 1 0; }
+.game-page .gp-strip-state { margin-left: auto; }
+
+/* Barra de juego en vertical: carta con tope para dejar ancho al turno. */
+.game-page .gp-side { align-content: center; }
+.game-page .gp-info { justify-content: center; }
+
+@container gpmain (aspect-ratio < 23/20) {
+  .game-page .gp-cards {
+    --gp-card-h: clamp(52px, calc(var(--gp-side-h) - 34px), 116px);
+    align-self: center;
+  }
+
+  /* El título del turno pasa a dos líneas en vez de cortarse con "…". */
+  .game-page .gp-turn-title {
+    white-space: normal;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    line-height: 1.05;
+  }
+
+  .game-page .gp-tools { align-self: end; }
+}
+
+/* Plegables / ancho mínimo: info arriba, cartas debajo. */
+@container gpmain (aspect-ratio < 23/20) and (max-width: 300px) {
+  .game-page .gp-side {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
+    grid-template-areas: "info" "cards";
+  }
+
+  .game-page .gp-tools,
+  .game-page .gp-chips { display: none; }
+
+  .game-page .gp-cards {
+    justify-content: center;
+    --gp-card-h: clamp(44px, calc(var(--gp-side-h) - 70px), 90px);
+  }
+}
+
+/* Móvil apaisado: la carta se ajusta al alto que queda en la columna. */
+@container gpmain (aspect-ratio >= 23/20) and (max-height: 430px) {
+  .game-page .gp-cards {
+    --gp-card-h: clamp(48px, calc(var(--gp-side-h) - 112px), 110px);
+  }
+
+  .game-page .gp-side:has(.gp-message) .gp-cards {
+    --gp-card-h: clamp(42px, calc(var(--gp-side-h) - 148px), 100px);
+  }
+}
+
+/* ---------- Modales de partida: caben siempre sin scroll ---------- */
+
+/* El texto del botón secundario heredaba color claro sobre la tarjeta crema. */
+.modal-card .modal-btn-secondary {
+  color: var(--color-text-on-cream);
+}
+
+.game-page .modal-card {
+  max-height: calc(100dvh - 20px);
+}
+
+@media (max-height: 520px) {
+  .game-page .modal-overlay { padding: 10px 12px; }
+
+  .game-page .modal-card {
+    max-width: min(560px, 92vw);
+    padding: var(--space-3) var(--space-4);
+  }
+
+  .game-page .modal-logo { display: none; }
+  .game-page .modal-text { margin-bottom: var(--space-3); }
+
+  .game-page .modal-actions {
+    flex-direction: row;
+    flex-wrap: nowrap;
+    gap: var(--space-2);
+  }
+
+  .game-page .modal-actions .modal-btn,
+  .game-page .modal-actions .modal-btn-secondary {
+    flex: 1 1 0;
+    width: auto;
+    min-width: 0;
+    white-space: nowrap;
+  }
+}
+
+/* ================================================================
+   PULIDO VISUAL DEL TABLERO (tokens del brandbook)
+   ================================================================ */
+
+/* Marco: sombra dura de sticker más corta (la de 10px invadía el hueco
+   con la franja inferior). */
+.game-page .gp-board-area .board-wrapper {
+  box-shadow:
+    inset 0 2px 0 rgba(255, 255, 255, 0.12),
+    0 5px 0 var(--color-outline),
+    0 22px 40px -18px rgba(0, 0, 0, 0.85);
+}
+
+.game-page .board-wrapper .board {
+  box-shadow: 0 0 0 3px var(--color-outline);
+}
+
+.game-page .board-wrapper .board-coord {
+  font-size: max(8px, calc(var(--sq) * 0.17));
+  opacity: 0.75;
+}
+
+/* Piezas un poco mayores en la casilla. */
+.game-page .board-wrapper .piece-svg-img {
+  width: calc(var(--sq) * 0.92);
+  height: calc(var(--sq) * 0.92);
+}
+
+.piece-svg-img .piece-rim { fill: none; }
+
+/* En iconos pequeños el halo sobra. */
+.gp-avatar .piece-rim,
+.gp-history-piece .piece-rim,
+.gp-history-cap .piece-rim,
+.gp-captured-piece .piece-rim,
+.promotion-symbol .piece-rim {
+  display: none;
+}
+
+/* Pieza seleccionada: se levanta un poco (además del relleno amarillo). */
+.game-page .board-wrapper .square.selected .piece-svg-img {
+  transform: translateY(calc(var(--sq) * -0.05)) scale(1.06);
+}
+
+/* Botón secundario de los modales: sticker blanco con outline de marca. */
+.modal-card .modal-btn-secondary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  background: var(--color-white);
+  border: var(--border-cartoon);
+  box-shadow: 0 3px 0 var(--color-outline);
+  font-weight: 900;
+}
+
+.modal-card .modal-btn-secondary:hover {
+  background: var(--color-white);
+  border-color: var(--color-outline);
+  color: var(--color-card-blue);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .game-page .board-wrapper .square.selected .piece-svg-img { transform: none; }
+}
+
+/* Teléfonos bajos en vertical: el mensaje en una línea (no se corta a medias). */
+@container gpmain (aspect-ratio < 23/20) and (max-height: 700px) {
+  .game-page .gp-message {
+    display: block;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+}
+
+/* Modal en fila (apaisado): mismo cuerpo de letra en los tres botones. */
+@media (max-height: 520px) {
+  .game-page .modal-actions .modal-btn,
+  .game-page .modal-actions .modal-btn-secondary {
+    font-size: 0.8rem;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+}
+
+/* ================================================================
+   VERTICAL (móvil / tablet en vertical) — disposición tipo app
+   ----------------------------------------------------------------
+   De arriba abajo: tira de jugadas · rival · TABLERO A TODO EL
+   ANCHO · tú · carta y mazo · barra de acciones. El bloque central
+   queda centrado y el aire sobrante va por encima y por debajo.
+   ================================================================ */
+
+/* Fuera de vertical, la tira y la barra no existen. */
+.game-page .gp-movestrip,
+.game-page .gp-nav {
+  display: none;
+}
+
+@container gpmain (aspect-ratio < 23/20) {
+  .game-page .gp-stage {
+    --gp-moves-h: 0px;
+    --gp-nav-h: 58px;
+    --gp-strip-h: 52px;
+    --gp-bar-min: 92px;
+    --gp-bar-max: 150px;
+    --gp-edge: 0px;            /* margen lateral del tablero */
+    --board-pad: 0px;
+    --gp-frame: 0px;
+
+    --board-size: max(150px, min(
+      calc(100cqw - 2 * var(--gp-edge) - var(--gp-frame)),
+      calc(100cqh - var(--gp-moves-h) - 2 * var(--gp-strip-h) - var(--gp-bar-min) - var(--gp-nav-h) - var(--gp-frame) - 8px),
+      900px
+    ));
+    --gp-board-box: calc(var(--board-size) + var(--gp-frame));
+    --gp-bar-h: clamp(
+      var(--gp-bar-min),
+      calc(100cqh - var(--gp-moves-h) - 2 * var(--gp-strip-h) - var(--gp-board-box) - var(--gp-nav-h) - 8px),
+      var(--gp-bar-max)
+    );
+
+    padding: 0;
+    gap: 0;
+    grid-template-columns: minmax(0, 1fr) var(--gp-board-box) minmax(0, 1fr);
+    grid-template-rows:
+      var(--gp-moves-h)
+      minmax(0, 1fr)
+      var(--gp-strip-h)
+      var(--gp-board-box)
+      var(--gp-strip-h)
+      var(--gp-bar-h)
+      minmax(4px, 1fr)
+      var(--gp-nav-h);
+    grid-template-areas:
+      "moves moves moves"
+      ". . ."
+      ". top ."
+      ". board ."
+      ". bottom ."
+      ". side ."
+      ". . ."
+      "nav nav nav";
+    justify-content: stretch;
+    align-content: stretch;
+  }
+
+  /* ---------- Tira de jugadas ---------- */
+  .game-page .gp-movestrip {
+    grid-area: moves;
+    min-width: 0;
+    overflow: hidden;
+  }
+
+  /* ---------- Tablero a todo el ancho ---------- */
+  .game-page .gp-board-area .board-wrapper {
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: none;
+    box-shadow: none;
+  }
+
+  .game-page .board-wrapper .board {
+    border-radius: 0;
+    box-shadow: 0 3px 0 var(--color-outline), 0 -3px 0 var(--color-outline);
+  }
+
+  /* ---------- Jugadores: fila limpia, sin caja ---------- */
+  .game-page .gp-strip {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    grid-template-rows: auto auto;
+    align-content: center;
+    column-gap: 10px;
+    row-gap: 2px;
+    padding: 0 10px;
+    background: transparent;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+  }
+
+  .game-page .gp-strip.is-active {
+    border: 0;
+    box-shadow: none;
+  }
+
+  .game-page .gp-avatar {
+    grid-column: 1;
+    grid-row: 1 / 3;
+    width: 38px;
+    height: 38px;
+    border-width: 3px;
+    border-radius: 10px;
+    transition: box-shadow var(--duration-fast) var(--ease-smooth);
+  }
+
+  .game-page .gp-avatar .piece-svg-img { width: 30px; height: 30px; }
+
+  .game-page .gp-strip.is-active .gp-avatar {
+    box-shadow: 0 0 0 3px var(--color-card-yellow);
+  }
+
+  .game-page .gp-strip-id {
+    grid-column: 2;
+    grid-row: 1;
+    flex-direction: row;
+    align-items: baseline;
+    gap: 8px;
+    min-width: 0;
+  }
+
+  .game-page .gp-strip-name { font-size: 1rem; flex-shrink: 1; min-width: 0; }
+  .game-page .gp-strip.is-active .gp-strip-name { color: var(--color-card-yellow); }
+  .game-page .gp-strip-sub { font-size: 0.72rem; flex-shrink: 2; }
+
+  .game-page .gp-captured {
+    grid-column: 2;
+    grid-row: 2;
+    min-height: 18px;
+    padding-left: 0;
+    gap: 4px;
+  }
+
+  .game-page .gp-captured-piece,
+  .game-page .gp-captured-piece .piece-svg-img { width: 18px; height: 18px; }
+  .game-page .gp-captured-piece + .gp-captured-piece { margin-left: -9px; }
+
+  .game-page .gp-strip-state {
+    grid-column: 3;
+    grid-row: 1 / 3;
+    margin-left: 0;
+  }
+
+  /* ---------- Carta y mazo ---------- */
+  .game-page .gp-side {
+    padding: 6px 10px 0;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-rows: minmax(0, 1fr);
+    grid-template-areas: "info cards";
+    align-items: center;
+    --gp-side-h: calc(var(--gp-bar-h) - 6px);
+  }
+
+  .game-page .gp-cards {
+    --gp-card-h: clamp(48px, calc(var(--gp-side-h) - 30px), 116px);
+  }
+
+  /* Historial y chat se abren desde la barra inferior. */
+  .game-page .gp-tools { display: contents; }
+  .game-page .gp-tools > .gp-tool,
+  .game-page .gp-tools > .chat-toggle-btn { display: none; }
+
+  .game-page .gp-history.is-open,
+  .game-page .gp-tools .game-chat-panel {
+    bottom: calc(var(--gp-nav-h) + 8px);
+    height: min(62cqh, 440px);
+  }
+
+  /* ---------- Barra de acciones ---------- */
+  .game-page .gp-nav {
+    grid-area: nav;
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
+    align-items: stretch;
+    background: var(--color-night-panel);
+    border-top: 3px solid var(--color-outline);
+    position: relative;
+    z-index: 26;
+  }
+}
+
+/* Con altura suficiente aparece la tira de jugadas. */
+@container gpmain (aspect-ratio < 23/20) and (min-height: 690px) {
+  .game-page .gp-stage { --gp-moves-h: 38px; }
+
+  .game-page .gp-movestrip {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    padding: 0 10px;
+    overflow-x: auto;
+    overflow-y: hidden;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+    white-space: nowrap;
+    background: var(--color-night-panel);
+    border-bottom: 3px solid var(--color-outline);
+    cursor: pointer;
+    -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 14px, #000 calc(100% - 14px), transparent 100%);
+    mask-image: linear-gradient(90deg, transparent 0, #000 14px, #000 calc(100% - 14px), transparent 100%);
+  }
+
+  .game-page .gp-movestrip::-webkit-scrollbar { display: none; }
+}
+
+.game-page .gp-movestrip:focus-visible {
+  outline: 3px solid var(--color-card-yellow);
+  outline-offset: -3px;
+}
+
+.gp-movestrip-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  flex-shrink: 0;
+  padding: 3px 9px 3px 7px;
+  border-radius: var(--radius-pill);
+  color: var(--color-cream);
+  font-size: 0.82rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.gp-movestrip-item.is-last {
+  background: var(--color-card-yellow);
+  color: var(--color-outline);
+  border: 2px solid var(--color-outline);
+}
+
+.gp-movestrip-n {
+  color: var(--color-text-secondary);
+  font-size: 0.72rem;
+  margin-right: 1px;
+}
+
+.gp-movestrip-item.is-last .gp-movestrip-n { color: var(--color-outline); }
+
+.gp-movestrip-item .piece-svg-img {
+  width: 18px;
+  height: 18px;
+  filter: none;
+}
+
+.gp-movestrip-item .piece-rim { display: none; }
+
+.gp-movestrip-empty {
+  color: var(--color-text-secondary);
+  font-size: 0.8rem;
+  font-weight: 800;
+}
+
+/* Botones de la barra inferior */
+.game-page button.gp-nav-btn {
+  min-width: 0;
+  height: auto;
+  margin: 0;
+  padding: 6px 2px 4px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  color: var(--color-text-secondary);
+  font-family: var(--font-ui);
+  font-size: 0.66rem;
+  font-weight: 900;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.game-page button.gp-nav-btn > span:last-child {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.game-page button.gp-nav-btn svg {
+  width: 24px;
+  height: 24px;
+  flex-shrink: 0;
+}
+
+.game-page button.gp-nav-btn:hover:not(:disabled),
+.game-page button.gp-nav-btn:active:not(:disabled) {
+  transform: none;
+  box-shadow: none;
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--color-cream);
+}
+
+.game-page button.gp-nav-btn.is-on { color: var(--color-card-yellow); }
+.game-page button.gp-nav-btn.is-muted { color: var(--color-card-red); }
+
+.game-page button.gp-nav-btn:focus-visible {
+  outline: 3px solid var(--color-card-yellow);
+  outline-offset: -3px;
+}
+
+.gp-nav-icon {
+  position: relative;
+  display: inline-flex;
+}
+
+.gp-nav-badge {
+  position: absolute;
+  top: -6px;
+  right: -12px;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 4px;
+  display: grid;
+  place-items: center;
+  background: var(--color-card-yellow);
+  color: var(--color-outline);
+  border: 2px solid var(--color-outline);
+  border-radius: var(--radius-pill);
+  font-size: 0.62rem;
+  letter-spacing: 0;
+  line-height: 1;
+}
+
+/* Teléfonos bajos: todo un punto más compacto. */
+@container gpmain (aspect-ratio < 23/20) and (max-height: 640px) {
+  .game-page .gp-stage {
+    --gp-nav-h: 52px;
+    --gp-strip-h: 46px;
+    --gp-bar-min: 80px;
+  }
+
+  .game-page .gp-avatar { width: 32px; height: 32px; }
+  .game-page .gp-avatar .piece-svg-img { width: 26px; height: 26px; }
+  .game-page .gp-slot-label { display: none; }
+  .game-page .gp-cards { --gp-card-h: clamp(46px, calc(var(--gp-side-h) - 14px), 100px); }
+  .game-page .gp-card-slot { padding: 5px; }
+  .game-page button.gp-nav-btn svg { width: 22px; height: 22px; }
+}
+
+/* Plegables muy estrechos: info arriba, cartas debajo no cabe; se
+   prioriza la carta y el turno en una fila más justa. */
+@container gpmain (aspect-ratio < 23/20) and (max-width: 300px) {
+  .game-page .gp-side {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-rows: minmax(0, 1fr);
+    grid-template-areas: "info cards";
+  }
+
+  .game-page .gp-cards { justify-content: end; }
+  /* Se queda la carta actual; para robar está el botón de turno. */
+  .game-page .gp-card-slot:last-child { display: none; }
+  .game-page .gp-strip-sub { display: none; }
+  .game-page button.gp-nav-btn { font-size: 0.56rem; letter-spacing: 0.02em; }
+}
+
+/* Tablet en vertical: el tablero ya no llega a los bordes; recupera
+   su marco y las filas se alinean con él. */
+@container gpmain (aspect-ratio < 23/20) and (min-width: 620px) {
+  .game-page .gp-stage {
+    --gp-edge: 20px;
+    --board-pad: 8px;
+    --gp-frame: calc(2 * (var(--board-pad) + 4px));
+    --gp-strip-h: 60px;
+    --gp-nav-h: 64px;
+    --gp-bar-min: 164px;
+    --gp-bar-max: 210px;
+  }
+
+  .game-page .gp-board-area .board-wrapper {
+    padding: var(--board-pad);
+    border: 4px solid var(--color-outline);
+    border-radius: calc(var(--board-pad) + 12px);
+    background:
+      linear-gradient(180deg, rgba(255, 255, 255, 0.08), transparent 30%),
+      var(--color-board-frame);
+    box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.12), 0 5px 0 var(--color-outline);
+  }
+
+  .game-page .board-wrapper .board {
+    border-radius: 8px;
+    box-shadow: 0 0 0 3px var(--color-outline);
+  }
+
+  .game-page .gp-strip { padding: 0 4px; }
+  .game-page .gp-side { padding: 10px 0 0; }
+  .game-page .gp-avatar { width: 44px; height: 44px; }
+  .game-page .gp-avatar .piece-svg-img { width: 36px; height: 36px; }
+  .game-page .gp-strip-name { font-size: 1.15rem; }
+  .game-page button.gp-nav-btn { font-size: 0.74rem; }
+  .game-page button.gp-nav-btn svg { width: 28px; height: 28px; }
+}
+
+/* El menú hamburguesa del header sobra en vertical: está en la barra. */
+@media (orientation: portrait) and (max-width: 1100px) {
+  .game-layout > .game-page .game-header .hamburger-btn { display: none; }
+}
+
+/* El chat se abre desde la barra inferior en vertical: el botón propio del
+   componente sobra (la regla de .gp-side lo volvía a mostrar). */
+@container gpmain (aspect-ratio < 23/20) {
+  .game-page .gp-side .gp-tools > button.chat-toggle-btn { display: none; }
+}
+
+/* ================================================================
+   Historial: jugadas de carta especial (Reverse, Skip, +2, Wild)
+   ================================================================ */
+
+.gp-special {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+  padding: 1px 8px 1px 6px;
+  border: 2px solid var(--color-outline);
+  border-radius: var(--radius-pill);
+  font-size: 0.72rem;
+  font-weight: 900;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  line-height: 1.4;
+  color: var(--color-white);
+  background: var(--color-night-raised);
+}
+
+.gp-special svg {
+  width: 13px;
+  height: 13px;
+  flex-shrink: 0;
+}
+
+.gp-special--reverse { background: var(--color-card-blue); }
+.gp-special--skip { background: var(--color-card-red); }
+.gp-special--restore { background: var(--color-card-yellow); color: var(--color-outline); }
+.gp-special--rescue { background: var(--color-card-wild); }
+
+.gp-history-note {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--color-text-secondary);
+  font-size: 0.8rem;
+  font-weight: 800;
+}
+
+.gp-history-restored {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.gp-history-item.is-special {
+  gap: 6px;
+}
+
+/* Tira de jugadas: la píldora ya lleva su color. */
+.gp-movestrip-item.is-special .gp-special {
+  padding: 0 7px 0 5px;
+  font-size: 0.68rem;
+}
+
+.gp-movestrip-item.is-special.is-last {
+  background: transparent;
+  border-color: transparent;
+}
+
+.gp-movestrip-item.is-special.is-last .gp-special {
+  box-shadow: 0 0 0 2px var(--color-card-yellow);
+}
+
+/* ---------- Resultado del análisis, contado a quien lo mira ---------- */
+.an-result--win { background: var(--color-card-green); color: var(--color-white); }
+.an-result--loss { background: var(--color-card-red); color: var(--color-white); }
+.an-result--draw { background: var(--color-card-blue); color: var(--color-white); }
+.an-result--neutral { background: var(--color-card-yellow); color: var(--color-outline); }
+.an-result--ongoing { background: var(--color-night-raised); color: var(--color-cream); }
+
+/* ---------- Espectador: aviso de fin de partida ---------- */
+.spectate-end {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.spectate-end-badge {
+  width: 72px;
+  height: 72px;
+  display: grid;
+  place-items: center;
+  border: var(--border-card);
+  border-radius: 50%;
+  box-shadow: var(--shadow-cartoon);
+  font-size: 38px;
+}
+
+.spectate-end-badge.is-win { background: var(--color-card-yellow); color: var(--color-outline); }
+.spectate-end-badge.is-draw { background: var(--color-card-blue); color: var(--color-white); }
+
+.spectate-end .modal-title { margin-bottom: 0; }
+.spectate-end .modal-actions { width: 100%; }
+
+.spectate-end .modal-actions .modal-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+
+button.spectate-end-stay {
+  margin-top: var(--space-1);
+  padding: 4px 8px;
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+  color: var(--color-text-on-cream);
+  font-family: var(--font-ui);
+  font-size: 0.85rem;
+  font-weight: 800;
+  text-decoration: underline;
+  text-transform: none;
+  letter-spacing: normal;
+  opacity: 0.75;
+}
+
+button.spectate-end-stay:hover:not(:disabled) {
+  transform: none;
+  box-shadow: none;
+  opacity: 1;
+}
+
+@media (max-height: 520px) {
+  .spectate-end-badge { width: 48px; height: 48px; font-size: 26px; }
+}

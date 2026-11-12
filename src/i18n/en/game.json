@@ -54,11 +54,14 @@
     "opponentTurn": "{{name}}'s turn",
     "waiting": "Waiting...",
     "shareCode": "Share code",
-    "noOpponent": "No opponent"
+    "noOpponent": "No opponent",
+    "room": "Room {{code}}"
   },
   "turnBar": {
     "yourTurn": "♟ Your turn",
-    "moves": "moves"
+    "moves": "moves",
+    "movesShort_one": "move",
+    "movesShort_other": "moves"
   },
   "playerBar": {
     "yourCaptures": "Your captures",
@@ -77,7 +80,14 @@
     "statusDisconnected": "Disconnected",
     "moveHistory": "Moves",
     "capturedPieces": "Captured",
-    "remainingCards": "Cards"
+    "remainingCards": "Cards",
+    "drawCardHint": "Draw a card",
+    "shieldTooltip": "You have a Wild saved: it saves your king once",
+    "turnBadge": "Turn",
+    "currentCard": "Card",
+    "noMoves": "No moves yet",
+    "deck": "Deck",
+    "close": "Close"
   },
   "promotionModal": {
     "title": "Promotion!",
@@ -169,8 +179,82 @@
       "<strong>+2:</strong> you get back your last 2 captured pieces and lose your turn.",
       "<strong>Wild:</strong> saved as your king's shield (only one at a time). If your king is captured, spend it to revive the king and remove the attacker. Without a shield, you lose.",
       "Everything else is normal chess: promotion, castling and en passant work as usual."
-    ]
+    ],
+    "playAgain": "Play again",
+    "opponentResigned": "Your opponent resigned. The match is yours.",
+    "youResigned": "You resigned. Go for the rematch!",
+    "checkmateWin": "Checkmate! The enemy king had no way out.",
+    "checkmateLose": "Checkmate: your king had no way out."
   },
   "drawCard": "Draw a card",
-  "aiOpponent": "AI"
+  "aiOpponent": "AI",
+  "effects": {
+    "number_one": "Card {{value}}: you have {{count}} move",
+    "number_other": "Card {{value}}: you have {{count}} moves",
+    "youHave_one": "You have {{count}} move.",
+    "youHave_other": "You have {{count}} moves.",
+    "wildAgain": "Wild: you already had the shield saved.",
+    "flip": "Side change!",
+    "turnEnds": "Your turn ends.",
+    "army": {
+      "white": "White",
+      "black": "Black"
+    },
+    "aiSkips": "The AI loses its turn",
+    "aiNoMoves": "The AI has no legal moves."
+  },
+  "reasons": {
+    "pawnDiagonalNeedsEnemy": "Pawns only capture diagonally onto an enemy piece",
+    "bishopDiagonal": "Bishops only move diagonally",
+    "pathBlocked": "A piece is blocking the way",
+    "castleKingNotHome": "The king isn't on its starting square",
+    "kingIntoCheck": "The king can't move onto an attacked square",
+    "castleThroughCheck": "The king can't pass through or land in check when castling",
+    "castleKingMoved": "The king has already moved: you can't castle",
+    "castleBlocked": "There are pieces between the king and the rook",
+    "sameSquare": "The piece is already on that square",
+    "rookStraight": "Rooks only move in straight lines",
+    "castleRookMoved": "The rook has already moved: you can't castle",
+    "noPiece": "There's no piece on that square",
+    "noKingCaptured": "No king has been captured",
+    "castleNoRook": "There is no rook to castle with",
+    "ownPiece": "You can't capture your own pieces",
+    "leavesKingInCheck": "You can't leave your king in check",
+    "castleInCheck": "You can't castle while in check",
+    "noCardsDraw": "No cards left. Draw!",
+    "kingRescuedFull": "King rescued! The attacking piece was removed."
+  },
+  "errors": {
+    "roomNotFound": "Room not found. Rejoin from the waiting room.",
+    "roomLoad": "Couldn't load the room"
+  },
+  "you": "You",
+  "turnPanel": {
+    "waiting": "Waiting for opponent",
+    "theirTurn": "Opponent's turn",
+    "drawNow": "Draw a card",
+    "movesLeft_one": "{{count}} move left",
+    "movesLeft_other": "{{count}} moves left"
+  },
+  "nav": {
+    "options": "Menu",
+    "moves": "Moves",
+    "chat": "Chat",
+    "rules": "Rules",
+    "sound": "Sound",
+    "muted": "Muted"
+  },
+  "history": {
+    "reverseShort": "Reverse",
+    "reverseDetail": "Sides swapped",
+    "reverseTitle": "Reverse: both players swap armies",
+    "skipShort": "Skip",
+    "skipDetail": "Turn lost",
+    "skipTitle": "Skip: whoever draws it loses the turn",
+    "restoreShort": "+2",
+    "restoreNone": "No pieces to recover",
+    "restoreTitle": "+2: the last lost pieces return to the board",
+    "rescueShort": "Wild",
+    "rescueTitle": "Wild: the king returns to its square and the piece that captured it is removed"
+  }
 }

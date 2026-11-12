@@ -1,93 +1,31 @@
 {
+  "nav": {
+    "rules": "Rules",
+    "about": "About",
+    "login": "Log in",
+    "register": "Sign up",
+    "dashboard": "Go to my dashboard"
+  },
   "hero": {
+    "kicker": "Chess + cards",
     "title": "The chess game that dares you",
     "subtitle": "What if every move depended on a card? We fused chess strategy with card-game chaos. Draw, improvise, capture.",
-    "playNow": "Play Now",
-    "startPlaying": "Start Playing",
-    "login": "Log In"
-  },
-  "badges": {
-    "title": "Collect your glory",
-    "subtitle": "Every match brings you closer to an achievement. Which one will be yours?",
-    "firstKing": {
-      "name": "First King Slain",
-      "desc": "Capture your first king"
-    },
-    "reverseMaster": {
-      "name": "Reverse Master",
-      "desc": "Win a match after switching sides"
-    },
-    "unstreak": {
-      "name": "Unstoppable Streak",
-      "desc": "5 consecutive victories"
-    },
-    "nightStrategist": {
-      "name": "Night Strategist",
-      "desc": "Play after midnight"
-    }
-  },
-  "features": {
-    "title": "The Rules, Reinvented",
-    "chess": {
-      "title": "Real board, real pieces",
-      "desc": "Same board. Same pieces. But the rules... that's another story."
-    },
-    "cards": {
-      "title": "Every turn, a card decides",
-      "desc": "Draw a card and everything can change. Number, power, chaos. You choose."
-    },
-    "king": {
-      "title": "The king actually falls",
-      "desc": "Checkmate exists, but you can escape it. Otherwise, you hunt the king with your bare hands."
-    },
-    "reverse": {
-      "title": "Reverse: now you play as black",
-      "desc": "One card and you switch sides. The board is yours."
-    },
-    "fast": {
-      "title": "Matches that hook you",
-      "desc": "3 minutes per turn. No waiting. Just adrenaline."
-    },
-    "elo": {
-      "title": "Climb the ranks",
-      "desc": "Every match counts. Your ELO rises. Everyone watches."
-    }
-  },
-  "modes": {
-    "title": "Your match, your rules",
-    "private": {
-      "title": "Private Room",
-      "desc": "Create your room, set your rules, invite whoever you want",
-      "list": [
-        "3-digit code — that simple",
-        "Customizable rules — you're in charge",
-        "No pressure — play at your pace"
-      ]
-    },
-    "ranked": {
-      "title": "Ranked Online",
-      "desc": "Ranked queue. No excuses.",
-      "list": [
-        "ELO matchmaking — rivals at your level",
-        "Real-time play — no pausing",
-        "Rating goes up or down — prove yourself"
-      ]
-    },
-    "ai": {
-      "title": "First time? The AI awaits",
-      "desc": "Want to test the waters before diving in?",
-      "list": [
-        "4 levels — from beginner to beast",
-        "Smart AI — it won't go easy on you",
-        "Perfect for learning the ropes"
-      ]
+    "playNow": "Play now",
+    "startPlaying": "Start for free",
+    "login": "I have an account",
+    "knightHint": "Tap the knight to see it jump",
+    "chips": {
+      "free": "100% free",
+      "realtime": "Real time",
+      "ai": "4-level AI"
     }
   },
   "howto": {
-    "title": "In 4 Steps",
+    "kicker": "How to play",
+    "title": "Four cards and you're in",
     "step1": {
       "title": "Draw your fate",
-      "desc": "Start your turn by drawing a card from the deck"
+      "desc": "Start every turn by drawing a card from the deck."
     },
     "step2": {
       "title": "What did you get?",
@@ -95,18 +33,101 @@
     },
     "step3": {
       "title": "Attack, defend, improvise",
-      "desc": "Move chess pieces with the freedom your card gives you"
+      "desc": "Move your pieces with the freedom the card gives you."
     },
     "step4": {
       "title": "The king is yours",
-      "desc": "The goal is simple and brutal: capture the enemy king"
+      "desc": "The goal is simple and brutal: capture the enemy king."
     },
-    "fullRules": "Full Rules"
+    "fullRules": "See the full rules"
+  },
+  "features": {
+    "kicker": "What makes it different",
+    "title": "The rules, reinvented",
+    "chess": {
+      "title": "Real board, real pieces",
+      "desc": "The same board, the same pieces. The rules… that's another story."
+    },
+    "cards": {
+      "title": "Every turn, a card decides",
+      "desc": "Draw a card and everything can change: number, power or chaos."
+    },
+    "king": {
+      "title": "Here the king really falls",
+      "desc": "Check exists, but you can escape. If not, your king gets hunted."
+    },
+    "reverse": {
+      "title": "Reverse: switch sides",
+      "desc": "One card and the board turns around. Now you play the other color."
+    },
+    "fast": {
+      "title": "Games that hook you",
+      "desc": "3 minutes per turn. No eternities, just adrenaline."
+    },
+    "elo": {
+      "title": "Climb the rankings",
+      "desc": "Every ranked game counts: your rating rises and everyone watches."
+    }
+  },
+  "modes": {
+    "kicker": "Pick your table",
+    "title": "Your game, your rules",
+    "private": {
+      "title": "Private room",
+      "desc": "Create your room and share the code with anyone.",
+      "list": [
+        "3-digit code, that simple",
+        "You pick which color you play",
+        "No pressure, at your own pace"
+      ]
+    },
+    "ranked": {
+      "title": "Ranked online",
+      "desc": "Join the queue and show what you've got.",
+      "list": [
+        "Rating-based matchmaking",
+        "Real-time play, no pauses",
+        "Your rating rises or falls every game"
+      ]
+    },
+    "ai": {
+      "title": "Versus AI",
+      "desc": "First time? Test the waters before diving in.",
+      "list": [
+        "4 levels: from beginner to beast",
+        "An AI that gives you nothing for free",
+        "Perfect for learning the rules"
+      ]
+    }
+  },
+  "badges": {
+    "kicker": "Achievements",
+    "title": "Collect your glory",
+    "subtitle": "Every match brings you closer to an achievement. Which one will be yours?",
+    "firstKing": {
+      "name": "First king hunted",
+      "desc": "Capture your first king"
+    },
+    "reverseMaster": {
+      "name": "Reverse master",
+      "desc": "Win a game after switching sides"
+    },
+    "unstreak": {
+      "name": "Unstoppable streak",
+      "desc": "5 wins in a row"
+    },
+    "nightStrategist": {
+      "name": "Night strategist",
+      "desc": "Play after midnight"
+    }
   },
   "cta": {
-    "title": "The board is waiting",
-    "subtitle": "Are you going to let it get cold?",
-    "dashboard": "Go to Dashboard",
-    "createAccount": "Create Free Account"
+    "title": "The board is waiting for you",
+    "subtitle": "Are you going to let it go cold?",
+    "dashboard": "Go to my dashboard",
+    "createAccount": "Create a free account"
+  },
+  "footer": {
+    "tagline": "Chess with cards. Made for the daring."
   }
 }

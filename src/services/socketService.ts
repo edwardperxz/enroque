@@ -10,12 +10,18 @@ class SocketService {
   private pingInterval: ReturnType<typeof setInterval> | null = null;
 
   connect(accessToken?: string): Socket {
-    if (this.socket?.connected) {
+    // Reutilizar el socket si ya está conectado O conectándose: llamar a connect() desde
+    // varias pantallas no debe abrir sockets duplicados (ni perder las salas unidas). El
+    // cambio de usuario pasa por logout → disconnect(), que lo cierra.
+    if (this.socket && (this.socket.connected || this.socket.active)) {
       return this.socket;
     }
-
-    // Construir payload de autenticación para el handshake
-    const auth = accessToken ? { token: accessToken } : undefined;
+    // Socket muerto (reintentos agotados): cerrarlo sin perder los listeners locales
+    if (this.socket) {
+      this.stopPingMeasurement();
+      this.socket.removeAllListeners();
+      this.socket.disconnect();
+    }
 
     this.socket = io(SOCKET_URL, {
       transports: ['websocket'], // WebSocket puro para mínima latencia
@@ -25,7 +31,9 @@ class SocketService {
       reconnectionDelayMax: TIMEOUTS.SOCKET_RECONNECT_DELAY_MAX,
       timeout: TIMEOUTS.SOCKET_CONNECT_TIMEOUT,
       forceNew: true,
-      auth,
+      // En cada (re)conexión se envía el token vigente: el access token se renueva
+      // periódicamente y uno caducado dejaría el socket como anónimo.
+      auth: (cb) => cb(this.authPayload(accessToken)),
     });
 
     this.socket.on('connect', () => {
@@ -55,36 +63,33 @@ class SocketService {
     return this.socket;
   }
 
+  /**
+   * Reenvía TODOS los eventos del servidor a los listeners locales (socketService.on).
+   * Antes solo se reenviaban algunos eventos de partida, así que matchmaking:*, las
+   * invitaciones y las notificaciones en tiempo real nunca llegaban a la UI.
+   */
+  private authPayload(fallback?: string): { token?: string } {
+    let token: string | null | undefined;
+    try { token = localStorage.getItem('accessToken'); } catch { token = null; }
+    token = token || fallback;
+    return token ? { token } : {};
+  }
+
   private setupGameListeners() {
     if (!this.socket) return;
-
-    this.socket.on('game:move', (data) => {
-      this.emit('game:move', data);
-    });
-
-    this.socket.on('game:play-card', (data) => {
-      this.emit('game:play-card', data);
-    });
-
-    this.socket.on('game:state', (data) => {
-      this.emit('game:state', data);
-    });
-
-    this.socket.on('game:chat', (data) => {
-      this.emit('game:chat', data);
-    });
-
-    this.socket.on('player:joined', (data) => {
-      this.emit('player:joined', data);
+    this.socket.onAny((event: string, ...args: any[]) => {
+      this.emit(event, ...args);
     });
   }
 
   disconnect() {
     if (this.socket) {
       this.stopPingMeasurement();
+      this.socket.removeAllListeners();
       this.socket.disconnect();
       this.socket = null;
-      this.listeners.clear();
+      // Los listeners locales se conservan: son de componentes montados (cabecera,
+      // notificaciones) que se vuelven a enganchar solos al siguiente connect().
     }
   }
 
@@ -116,21 +121,21 @@ class SocketService {
 
   // Unirse a una sala de juego
   joinGame(gameId: string) {
-    if (this.socket?.connected) {
+    if (this.socket) { // en búfer si aún está conectando
       this.socket.emit('game:join', gameId);
     }
   }
 
   // Salir de una sala de juego
   leaveGame(gameId: string) {
-    if (this.socket?.connected) {
+    if (this.socket) { // en búfer si aún está conectando
       this.socket.emit('game:leave', gameId);
     }
   }
 
   // Unirse a una sala por código
   joinRoom(roomCode: string) {
-    if (this.socket?.connected) {
+    if (this.socket) { // en búfer si aún está conectando
       this.socket.emit('room:join', roomCode);
     }
   }
@@ -243,7 +248,7 @@ class SocketService {
 
   // Enviar mensaje genérico al servidor
   send(event: string, data: any) {
-    if (this.socket?.connected) {
+    if (this.socket) { // en búfer si aún está conectando
       this.socket.emit(event, data);
     }
   }
@@ -270,10 +275,11 @@ class SocketService {
   }
 
   // Emitir evento a los listeners registrados
-  private emit(event: string, data?: any) {
+  private emit(event: string, ...args: any[]) {
     const eventListeners = this.listeners.get(event);
     if (eventListeners) {
-      eventListeners.forEach(callback => callback(data));
+      // Copia: un callback puede quitarse a sí mismo (off) mientras se recorre el Set
+      [...eventListeners].forEach(callback => callback(...args));
     }
   }
 

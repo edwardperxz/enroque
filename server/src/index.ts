@@ -32,8 +32,9 @@ import notificationRoutes from './routes/notification.routes.js';
 import tournamentRoutes from './routes/tournament.routes.js';
 import { handleSocketMatchmaking, startMatchmakingSweep } from './controllers/matchmaking-controller.js';
 import { validateChessMove, validatePlayerInGame } from './utils/game-validator.js';
-import { finalizeGame } from './utils/game-finalizer.js';
+import { finalizeGame, finishIfOver, parseJson, seatControlling, seatPlayerId } from './utils/game-finalizer.js';
 import logger from './utils/logger.js';
+import { createNotification } from './controllers/notification-controller.js';
 
 // Inicializar Prisma
 export const prisma = new PrismaClient();
@@ -78,6 +79,52 @@ if (process.env.NODE_ENV !== 'production') {
   }
 }
 
+// ---------- Historial de jugadas ----------
+const MOVE_QUALITIES = ['BOOK', 'GOOD', 'REGULAR', 'MISTAKE'];
+/** El cliente puede mandar la calidad en minúsculas: se guarda siempre en mayúsculas. */
+const normalizeQuality = (q: unknown): string => {
+  const v = String(q ?? '').toUpperCase();
+  return MOVE_QUALITIES.includes(v) ? v : 'REGULAR';
+};
+
+/** Jugadas de carta especial que se guardan en el historial (no mueven pieza). */
+const SPECIAL_MOVE_KINDS = ['reverse', 'skip', 'restore', 'rescue'];
+
+/**
+ * Guarda una jugada de carta especial (Reverse, Skip, +2, rescate con Wild).
+ * El detalle (tipo, carta, piezas recuperadas, ejército tras el Reverse) va en
+ * `cardPlayed` como JSON; así no hace falta cambiar el esquema.
+ */
+const recordSpecialMove = async (gameId: string, event: any, playerColor: string, userId?: string) => {
+  if (!event || typeof event !== 'object' || !SPECIAL_MOVE_KINDS.includes(event.kind)) return;
+  const restored = Array.isArray(event.restored)
+    ? event.restored.slice(0, 16).map((p: any) => ({
+        type: String(p?.type ?? ''),
+        color: String(p?.color ?? ''),
+        square: String(p?.square ?? ''),
+      }))
+    : [];
+  await prisma.move.create({
+    data: {
+      roomId: gameId,
+      moveNumber: Number.isFinite(Number(event.moveNumber)) ? Number(event.moveNumber) : 0,
+      playerColor: String(event.player || playerColor).toUpperCase() === 'BLACK' ? 'BLACK' : 'WHITE',
+      userId: userId || undefined,
+      pieceType: event.kind === 'rescue' ? 'king' : null,
+      from: null,
+      to: typeof event.to === 'string' ? event.to.slice(0, 4) : '',
+      captured: typeof event.captured === 'string' ? event.captured.slice(0, 12) : null,
+      cardPlayed: JSON.stringify({
+        kind: event.kind,
+        card: event.card ?? null,
+        restored,
+        army: event.army ?? null,
+      }),
+      quality: normalizeQuality(event.quality),
+    },
+  });
+};
+
 // Función helper para verificar CORS
 const checkOrigin = (origin: string | undefined, callback: (err: Error | null, allow?: boolean) => void) => {
   // Permitir conexiones sin origin (como apps móviles)
@@ -88,7 +135,9 @@ const checkOrigin = (origin: string | undefined, callback: (err: Error | null, a
   }
 
   // En desarrollo, permitir cualquier origen de localhost
-  if (process.env.NODE_ENV !== 'production' && origin.includes('localhost')) {
+  // (también 127.0.0.1 y [::1]: son el mismo equipo con otro origen, útil para
+  // probar dos sesiones en el mismo navegador)
+  if (process.env.NODE_ENV !== 'production' && /^https?:\/\/(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$/.test(origin)) {
     return callback(null, true);
   }
 
@@ -336,6 +385,14 @@ app.use((err: any, req: express.Request, res: express.Response, next: express.Ne
 io.on('connection', (socket) => {
   logger.info('Cliente conectado:', socket.id);
 
+  // Un socket autenticado queda localizable por su userId desde que conecta (invitaciones,
+  // avisos de torneo, notificaciones). Antes dependía de un 'user:register' que ningún
+  // cliente emitía, así que esos avisos no llegaban a nadie.
+  const authedUserId = (socket as any).userId;
+  if ((socket as any).isAuthenticated && authedUserId) {
+    connectedUsers.set(authedUserId, socket.id);
+  }
+
   // Middleware de rate limiting para eventos críticos
   const rateLimitCheck = (eventName: string): boolean => {
     if (!checkSocketRateLimit(socket.id)) {
@@ -374,17 +431,46 @@ io.on('connection', (socket) => {
     }
   });
 
-  // Invitación de juego
-  socket.on('game:invite', (data) => {
+  // Invitación de juego: se guarda como notificación (aparece en la campana aunque el panel
+  // esté cerrado o el invitado entre más tarde) y se avisa en tiempo real si está conectado.
+  socket.on('game:invite', async (data) => {
     if (!rateLimitCheck('game:invite')) return;
-    const { toUserId, roomCode, matchType } = data;
-    const targetSocketId = connectedUsers.get(toUserId);
-    if (targetSocketId) {
-      io.to(targetSocketId).emit('game:invite-received', {
-        fromUserId: data.fromUserId || socket.id,
-        roomCode,
-        matchType
-      });
+    // El remitente sale del token del socket, nunca de lo que envía el cliente (evita suplantación)
+    const fromUserId = (socket as any).userId;
+    const fromUsername = (socket as any).username;
+    if (!fromUserId) return;
+    const { toUserId, roomCode, matchType } = data || {};
+    if (typeof toUserId !== 'string' || typeof roomCode !== 'string' || !/^\d{3}$/.test(roomCode)) return;
+
+    try {
+      // Solo entre amigos y a una sala que el remitente haya creado
+      const [friendship, room] = await Promise.all([
+        prisma.friendship.findFirst({
+          where: {
+            status: 'ACCEPTED',
+            OR: [
+              { requesterId: fromUserId, receiverId: toUserId },
+              { requesterId: toUserId, receiverId: fromUserId },
+            ],
+          },
+        }),
+        prisma.gameRoom.findUnique({ where: { roomCode } }),
+      ]);
+      if (!friendship || !room || room.player1UserId !== fromUserId) return;
+
+      await createNotification(
+        toUserId,
+        'game_invite',
+        `${fromUsername || 'Un amigo'} te invita a una partida`,
+        `/rooms/${roomCode}/waiting`
+      );
+
+      const targetSocketId = connectedUsers.get(toUserId);
+      if (targetSocketId) {
+        io.to(targetSocketId).emit('game:invite-received', { fromUserId, fromUsername, roomCode, matchType });
+      }
+    } catch (error) {
+      logger.error('Error al enviar invitación de juego:', error);
     }
   });
 
@@ -422,7 +508,7 @@ io.on('connection', (socket) => {
         where: { id: gameId },
         include: {
           moves: {
-            orderBy: { moveNumber: 'asc' }
+            orderBy: [{ moveNumber: 'asc' }, { timestamp: 'asc' }]
           }
         }
       });
@@ -458,18 +544,35 @@ io.on('connection', (socket) => {
           player2Name: room.player2Name
         });
 
-        // Enviar estado actual de la sala
+        // Salas de matchmaking/torneo: nacen en WAITING con los dos jugadores ya asignados.
+        // Cuando entra uno de ellos la partida arranca (las privadas arrancan en /rooms/join).
+        const userId = (socket as any).userId;
+        const isParticipant = !!userId && (room.player1UserId === userId || room.player2UserId === userId);
+        let started = false;
+        if (room.status === 'WAITING' && room.player2Id && isParticipant) {
+          const res = await prisma.gameRoom.updateMany({
+            where: { id: room.id, status: 'WAITING' },
+            data: { status: 'PLAYING', startedAt: new Date() }
+          });
+          started = res.count > 0;
+        }
+
+        // Enviar estado actual de la sala (a toda la sala si acaba de arrancar)
         const fullRoom = await prisma.gameRoom.findUnique({
           where: { id: room.id },
           include: {
             moves: {
-              orderBy: { moveNumber: 'asc' }
+              orderBy: [{ moveNumber: 'asc' }, { timestamp: 'asc' }]
             }
           }
         });
 
         if (fullRoom) {
-          socket.emit('game:state', { gameId: room.id, state: fullRoom });
+          if (started) {
+            io.to(`room:${room.id}`).emit('game:state', { gameId: room.id, state: fullRoom });
+          } else {
+            socket.emit('game:state', { gameId: room.id, state: fullRoom });
+          }
         }
       }
     } catch (error) {
@@ -537,7 +640,7 @@ io.on('connection', (socket) => {
           to: move.to,
           captured: move.captured,
           cardPlayed: move.cardPlayed ? JSON.stringify(move.cardPlayed) : null,
-          quality: move.quality || 'REGULAR'
+          quality: normalizeQuality(move.quality)
         }
       });
 
@@ -564,12 +667,14 @@ io.on('connection', (socket) => {
         }
       });
 
+      await finishIfOver(gameId, move.newBoardState);
+
       // Obtener estado completo actualizado
       const fullRoom = await prisma.gameRoom.findUnique({
         where: { id: gameId },
         include: {
           moves: {
-            orderBy: { moveNumber: 'asc' }
+            orderBy: [{ moveNumber: 'asc' }, { timestamp: 'asc' }]
           }
         }
       });
@@ -608,8 +713,15 @@ io.on('connection', (socket) => {
         return;
       }
 
+      // Solo los jugadores de la partida pueden jugar cartas (como en game:move)
+      const socketUserId = (socket as any).userId;
+      if (socketUserId && !validatePlayerInGame(playerColor, room, socketUserId)) {
+        if (callback) callback({ success: false, error: 'No eres parte de esta partida' });
+        return;
+      }
+
       // Validar que sea el turno del jugador
-      if (room.currentTurn !== playerColor.toUpperCase()) {
+      if (typeof playerColor !== 'string' || room.currentTurn !== playerColor.toUpperCase()) {
         if (callback) callback({ success: false, error: 'No es tu turno' });
         return;
       }
@@ -642,12 +754,17 @@ io.on('connection', (socket) => {
         data: updateData
       });
 
+      // Reverse, Skip y +2 quedan en el historial de la partida.
+      await recordSpecialMove(gameId, card.event, playerColor, socketUserId);
+      // Mazo agotado = tablas.
+      await finishIfOver(gameId, card.newBoardState);
+
       // Obtener estado completo actualizado
       const fullRoom = await prisma.gameRoom.findUnique({
         where: { id: gameId },
         include: {
           moves: {
-            orderBy: { moveNumber: 'asc' }
+            orderBy: [{ moveNumber: 'asc' }, { timestamp: 'asc' }]
           }
         }
       });
@@ -700,11 +817,16 @@ io.on('connection', (socket) => {
 
       await prisma.gameRoom.update({ where: { id: gameId }, data: updateData });
 
+      // Rescate del rey con el Wild: queda en el historial.
+      await recordSpecialMove(gameId, update.event, playerColor, (socket as any).userId);
+      // Rescate imposible (sin Wild) = derrota.
+      await finishIfOver(gameId, update.newBoardState);
+
       const fullRoom = await prisma.gameRoom.findUnique({
         where: { id: gameId },
         include: {
           moves: {
-            orderBy: { moveNumber: 'asc' }
+            orderBy: [{ moveNumber: 'asc' }, { timestamp: 'asc' }]
           }
         }
       });
@@ -734,8 +856,10 @@ io.on('connection', (socket) => {
         return;
       }
 
+      // Gana quien controla el otro ejército (tras un Reverse no es el color inicial).
       const winner = playerColor.toUpperCase() === 'WHITE' ? 'BLACK' : 'WHITE';
-      const winnerId = winner === 'WHITE' ? room.player1Id : room.player2Id;
+      const swapped = !!parseJson(room.boardState)?.colorSwapped;
+      const winnerId = seatPlayerId(room, seatControlling(room, winner, swapped));
 
       await prisma.gameRoom.update({
         where: { id: gameId },
@@ -751,7 +875,7 @@ io.on('connection', (socket) => {
 
       const fullRoom = await prisma.gameRoom.findUnique({
         where: { id: gameId },
-        include: { moves: { orderBy: { moveNumber: 'asc' } } }
+        include: { moves: { orderBy: [{ moveNumber: 'asc' }, { timestamp: 'asc' }] } }
       });
 
       io.to(`game:${gameId}`).emit('game:state', { gameId, state: fullRoom });
@@ -771,7 +895,7 @@ io.on('connection', (socket) => {
         where: { id: gameId },
         include: {
           moves: {
-            orderBy: { moveNumber: 'asc' }
+            orderBy: [{ moveNumber: 'asc' }, { timestamp: 'asc' }]
           }
         }
       });
@@ -792,8 +916,14 @@ io.on('connection', (socket) => {
       const room = await prisma.gameRoom.findUnique({ where: { id: gameId } });
       if (!room) return;
 
-      // Solo procesar si el turno coincide con el jugador que reportó timeout
-      if (room.currentTurn !== playerColor.toUpperCase()) return;
+      // Solo procesar si el turno coincide con el color que agotó el tiempo
+      if (room.status !== 'PLAYING' || room.currentTurn !== String(playerColor).toUpperCase()) return;
+
+      // Puede avisar cualquiera de los dos (si el que tiene el turno abandona, avisa
+      // el rival), así que el servidor comprueba que el tiempo se agotó de verdad.
+      const TURN_TIME_LIMIT_MS = 180_000;
+      const TOLERANCE_MS = 5_000;
+      if (room.turnStartedAt && Date.now() - room.turnStartedAt.getTime() < TURN_TIME_LIMIT_MS - TOLERANCE_MS) return;
 
       const nextTurn = playerColor.toUpperCase() === 'WHITE' ? 'BLACK' : 'WHITE';
 
@@ -809,7 +939,7 @@ io.on('connection', (socket) => {
       const fullRoom = await prisma.gameRoom.findUnique({
         where: { id: gameId },
         include: {
-          moves: { orderBy: { moveNumber: 'asc' } }
+          moves: { orderBy: [{ moveNumber: 'asc' }, { timestamp: 'asc' }] }
         }
       });
 
@@ -883,7 +1013,7 @@ io.on('connection', (socket) => {
       const fullRoom = await prisma.gameRoom.findUnique({
         where: { id: gameId },
         include: {
-          moves: { orderBy: { moveNumber: 'asc' } },
+          moves: { orderBy: [{ moveNumber: 'asc' }, { timestamp: 'asc' }] },
         },
       });
 

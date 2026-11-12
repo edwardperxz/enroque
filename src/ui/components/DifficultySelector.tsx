@@ -1,50 +1,27 @@
 /**
- * DifficultySelector component.
- * Visual selector for AI difficulty with descriptions and time estimates.
+ * DifficultySelector — dificultades de la IA como cartas de color.
+ * Cada carta muestra icono, nombre, descripción breve y un indicador de nivel (1–4).
  */
 
-import React, { useState } from 'react';
+import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { Difficulty } from '../../ai/types';
-import { Plant, Sword, Fire, Crown, Check, Info } from '@phosphor-icons/react';
+import { Plant, Sword, Fire, Crown, Check } from '@phosphor-icons/react';
+import type { Icon } from '@phosphor-icons/react';
 
-interface DifficultyOption {
+export interface DifficultyOption {
   value: Difficulty;
-  labelKey: string;
-  icon: React.ElementType;
-  descKey: string;
-  feedback: string;
+  level: 1 | 2 | 3 | 4;
+  icon: Icon;
+  /** Color de carta de la marca. */
+  color: 'green' | 'blue' | 'red' | 'wild';
 }
 
-const OPTIONS: DifficultyOption[] = [
-  {
-    value: 'easy',
-    labelKey: 'ai:difficulty.easy',
-    icon: Plant,
-    descKey: 'ai:difficulty.easyDesc',
-    feedback: 'Perfecto para aprender y practicar sin presión. La IA cometerá errores deliberadamente para darte ventaja.',
-  },
-  {
-    value: 'medium',
-    labelKey: 'ai:difficulty.medium',
-    icon: Sword,
-    descKey: 'ai:difficulty.mediumDesc',
-    feedback: 'Un buen desafío para jugadores con algo de experiencia. Balance entre estrategia y errores ocasionales.',
-  },
-  {
-    value: 'hard',
-    labelKey: 'ai:difficulty.hard',
-    icon: Fire,
-    descKey: 'ai:difficulty.hardDesc',
-    feedback: 'Para jugadores avanzados que buscan un reto serio. La IA planifica varios movimientos adelante.',
-  },
-  {
-    value: 'expert',
-    labelKey: 'ai:difficulty.expert',
-    icon: Crown,
-    descKey: 'ai:difficulty.expertDesc',
-    feedback: 'Solo para maestros. ¡Prepárate para sufrir! La IA juega de manera casi perfecta y aprovecha cada error.',
-  },
+export const DIFFICULTY_OPTIONS: DifficultyOption[] = [
+  { value: 'easy', level: 1, icon: Plant, color: 'green' },
+  { value: 'medium', level: 2, icon: Sword, color: 'blue' },
+  { value: 'hard', level: 3, icon: Fire, color: 'red' },
+  { value: 'expert', level: 4, icon: Crown, color: 'wild' },
 ];
 
 interface DifficultySelectorProps {
@@ -54,68 +31,35 @@ interface DifficultySelectorProps {
 
 export const DifficultySelector: React.FC<DifficultySelectorProps> = ({ value, onChange }) => {
   const { t } = useTranslation();
-  const [showTooltip, setShowTooltip] = useState(false);
-
   return (
-    <div className="difficulty-selector">
-      <div className="selector-title-container">
-        <h3 className="selector-title">{t('ai:difficulty.title')}</h3>
-        <div className="info-tooltip-wrapper">
+    <div className="pa-diff" role="radiogroup" aria-label={t('ai:difficulty.title')}>
+      {DIFFICULTY_OPTIONS.map((o) => {
+        const IconComp = o.icon;
+        const active = value === o.value;
+        return (
           <button
-            className="info-tooltip-btn"
-            onClick={() => setShowTooltip(!showTooltip)}
-            onMouseEnter={() => setShowTooltip(true)}
-            onMouseLeave={() => setShowTooltip(false)}
-            aria-label="Información sobre dificultades"
+            key={o.value}
+            type="button"
+            role="radio"
+            aria-checked={active}
+            className={`pa-diff-card dsh-c-${o.color} ${active ? 'is-active' : ''}`}
+            style={{ '--i': o.level } as React.CSSProperties}
+            onClick={() => onChange(o.value)}
           >
-            <span className="info-icon-text">i</span>
+            <span className="pa-diff-oval" aria-hidden="true">
+              <IconComp weight="fill" className="pa-diff-icon" />
+            </span>
+            <span className="pa-diff-name">{t(`ai:difficulty.${o.value}`)}</span>
+            <span className="pa-diff-desc">{t(`ai:difficulty.${o.value}Desc`)}</span>
+            <span className="pa-diff-level" aria-label={t('ai:summary.level', { n: o.level })}>
+              {[1, 2, 3, 4].map((n) => <span key={n} className={n <= o.level ? 'is-on' : ''} />)}
+            </span>
+            {active && (
+              <span className="pa-diff-check" aria-hidden="true"><Check size={14} weight="bold" /></span>
+            )}
           </button>
-          {showTooltip && (
-            <div className="info-tooltip">
-              <div className="info-tooltip-header">
-                <Info size={18} weight="fill" />
-                <span>¿Qué significa cada dificultad?</span>
-              </div>
-              <div className="info-tooltip-content">
-                {OPTIONS.map((option) => {
-                  const IconComp = option.icon;
-                  return (
-                    <div key={option.value} className="info-tooltip-item">
-                      <div className="info-tooltip-item-header">
-                        <IconComp size={16} weight="fill" />
-                        <strong>{t(option.labelKey)}</strong>
-                      </div>
-                      <p>{option.feedback}</p>
-                    </div>
-                  );
-                })}
-              </div>
-            </div>
-          )}
-        </div>
-      </div>
-      <div className="difficulty-grid">
-        {OPTIONS.map((option) => {
-          const IconComp = option.icon;
-          return (
-            <button
-              key={option.value}
-              className={`difficulty-card ${value === option.value ? 'active' : ''}`}
-              onClick={() => onChange(option.value)}
-            >
-              <span className="difficulty-icon-svg">
-                <IconComp size={32} weight="fill" />
-              </span>
-              <span className="difficulty-label">{t(option.labelKey)}</span>
-              {value === option.value && (
-                <span className="difficulty-check">
-                  <Check size={20} weight="bold" />
-                </span>
-              )}
-            </button>
-          );
-        })}
-      </div>
+        );
+      })}
     </div>
   );
 };

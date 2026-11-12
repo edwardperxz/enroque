@@ -1,44 +1,108 @@
 {
-  "greeting": "¡Hola, {{username}}!",
-  "rating": "Rating",
-  "gamesPlayed": "Partidas",
-  "wins": "Victorias",
-  "losses": "Derrotas",
-  "draws": "Empates",
-  "winRate": "Tasa de victoria",
-  "quickActions": "Acciones rápidas",
-  "createPrivateGame": "Crear Partida Privada",
-  "createPrivateGameDesc": "Crea una sala e invita a un amigo con un código",
-  "createRoom": "Crear Sala",
-  "joinGame": "Unirse a Partida",
-  "joinGameDesc": "Ingresa el código de sala que te dio tu amigo",
-  "joinCodePlaceholder": "ABC",
-  "join": "Unirse",
-  "findOnlineGame": "Buscar Partida Online",
-  "findOnlineGameDesc": "Encuentra un oponente mediante emparejamiento",
-  "findOpponent": "Buscar Oponente",
-  "matchmakingHint": "Sistema de emparejamiento por rating",
-  "playVsAI": "Jugar vs Inteligencia Artificial",
-  "playVsAIDesc": "Practica contra la IA en diferentes niveles de dificultad",
-  "playVsAIBtn": "Jugar vs IA",
-  "aiHint": "4 niveles de dificultad disponibles",
-  "recentGames": "Partidas Recientes",
-  "viewAllHistory": "Ver historial completo",
-  "quickAccess": "Accesos Rápidos",
-  "myProfile": "Mi Perfil",
+  "hero": {
+    "greetingMorning": "Buenos días, {{username}}",
+    "greetingAfternoon": "Buenas tardes, {{username}}",
+    "greetingEvening": "Buenas noches, {{username}}",
+    "kicker": "Tu mesa de juego",
+    "subtitle": "Mueve el caballo, juega tus cartas y conquista el tablero.",
+    "playNow": "Jugar ahora",
+    "knightHint": "Toca el caballo para verlo saltar"
+  },
   "stats": {
-    "totalGames": "Total de partidas",
-    "totalWins": "Total de victorias",
-    "totalLosses": "Total de derrotas",
-    "peakRating": "Rating máximo",
-    "currentStreak": "Racha actual"
+    "title": "Tus estadísticas",
+    "rating": "Rating",
+    "peak": "Máximo",
+    "games": "Partidas",
+    "wins": "Victorias",
+    "winRate": "Efectividad",
+    "streak": "Racha"
+  },
+  "groups": {
+    "play": "A jugar",
+    "explore": "Explora"
+  },
+  "sections": {
+    "online": {
+      "title": "Partida online",
+      "desc": "Te emparejamos con un rival de tu nivel en segundos.",
+      "cta": "Buscar rival",
+      "hint": "Emparejamiento por rating"
+    },
+    "create": {
+      "title": "Sala privada",
+      "desc": "Crea una sala y comparte el código con un amigo.",
+      "cta": "Crear sala"
+    },
+    "join": {
+      "title": "Unirse con código",
+      "desc": "Escribe el código de 3 dígitos que te compartieron."
+    },
+    "ai": {
+      "title": "Contra la IA",
+      "desc": "Entrena contra la máquina en 4 niveles de dificultad.",
+      "cta": "Desafiar a la IA",
+      "hint": "Fácil · Medio · Difícil · Experto"
+    },
+    "profile": {
+      "title": "Mi perfil",
+      "desc": "Tu avatar, colores y datos de jugador."
+    },
+    "rankings": {
+      "title": "Clasificación",
+      "desc": "Mira quién domina el tablero."
+    },
+    "history": {
+      "title": "Historial",
+      "desc": "Repasa y analiza tus partidas."
+    },
+    "friends": {
+      "title": "Amigos",
+      "desc": "Agrega rivales e invítalos a jugar."
+    },
+    "tournaments": {
+      "title": "Torneos",
+      "desc": "Compite en llaves eliminatorias."
+    },
+    "achievements": {
+      "title": "Logros",
+      "desc": "Desbloquea medallas jugando."
+    },
+    "rules": {
+      "title": "Reglas",
+      "desc": "Cómo combinar ajedrez y cartas."
+    },
+    "settings": {
+      "title": "Ajustes",
+      "desc": "Tema, sonido e idioma."
+    }
+  },
+  "join": {
+    "placeholder": "123",
+    "label": "Código de sala",
+    "cta": "Entrar"
+  },
+  "recent": {
+    "title": "Partidas recientes",
+    "vs": "vs {{opponent}}",
+    "anonymous": "IA / Anónimo",
+    "empty": "Aún no hay partidas. ¡Juega tu primera carta!",
+    "viewAll": "Ver historial completo"
+  },
+  "board": {
+    "title": "Viaja por el tablero",
+    "instructions": "Elige una casilla y el caballo saltará hasta ella.",
+    "keyboardHint": "Usa las flechas y Enter para moverte",
+    "jumpTo": "Saltar a {{section}}",
+    "loading": "Preparando el tablero…"
+  },
+  "hand": {
+    "instructions": "Elige una carta para jugarla.",
+    "flip": "Ver carta",
+    "back": "Volver",
+    "open": "Abrir"
   },
   "error": {
-    "enterCode": "Ingresa un código de sala"
-  },
-  "results": {
-    "win": "Victoria",
-    "loss": "Derrota",
-    "draw": "Empate"
+    "enterCode": "Escribe un código de sala",
+    "invalidCode": "El código debe tener 3 dígitos"
   }
 }

@@ -216,7 +216,7 @@ export class NeuralAIPlayer {
       board: gameState.board.clone(),
       players: new Map(gameState.players),
       moveHistory: [],
-      captureTracker: gameState.captureTracker,
+      captureTracker: gameState.captureTracker?.clone(),
       deck: gameState.deck
     };
 

@@ -16,7 +16,21 @@ export const oppositeColor = (color: PlayerColor): PlayerColor =>
 
 export type MoveQuality = 'book' | 'good' | 'regular' | 'mistake';
 
+/**
+ * Tipo de entrada del historial. ENROQUE no es ajedrez común: además de mover
+ * piezas, las cartas especiales son jugadas con efecto propio.
+ *  - move:    movimiento de una pieza.
+ *  - reverse: cambio de bando (afecta a los dos jugadores).
+ *  - skip:    quien la saca pierde el turno.
+ *  - restore: +2, vuelven al tablero piezas perdidas.
+ *  - rescue:  el Wild guardado revive al rey y elimina a la pieza que lo capturó.
+ */
+export type MoveKind = 'move' | 'reverse' | 'skip' | 'restore' | 'rescue';
+
 export interface MoveRecord {
+  /** Ausente en partidas antiguas: equivale a 'move'. */
+  kind?: MoveKind;
+  /** Ejército que jugaba en ese momento (en reverse, el que tenía antes del cambio). */
   player: PlayerColor;
   card: GameCard;
   from: string;
@@ -25,6 +39,10 @@ export interface MoveRecord {
   captured?: string;
   quality: MoveQuality;
   turnNumber: number;
+  /** +2: piezas devueltas al tablero y su casilla. */
+  restored?: { type: string; color: PlayerColor; square: string }[];
+  /** Reverse: ejército que pasa a controlar quien sacó la carta. */
+  army?: PlayerColor;
 }
 
 export interface Player {

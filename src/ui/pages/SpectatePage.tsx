@@ -6,7 +6,13 @@ import { Board } from '../components/Board';
 import { CurrentCard } from '../components/CurrentCard';
 import { GameManager } from '../../core/game-state';
 import { soundManager } from '../../services/soundManager';
-import { Eye, X } from '@phosphor-icons/react';
+import { Eye, Users, ClockCounterClockwise, Trophy, Handshake, ChartBar, House } from '@phosphor-icons/react';
+import { useAuth } from '../../contexts/AuthContext';
+import { PlayerStrip } from '../components/PlayerStrip';
+import { boardFromServer, moveFromServerRow } from './game-utils';
+import { MoveEntry, isSpecialMove } from '../components/MoveEntry';
+import type { Position, File, Rank } from '../../core/position';
+import './game/game.css';
 import BackButton from '../components/BackButton';
 
 interface RoomData {
@@ -15,6 +21,10 @@ interface RoomData {
   status: string;
   player1Name: string;
   player2Name: string | null;
+  player1Color?: string | null;
+  player1Id?: string | null;
+  player1UserId?: string | null;
+  winnerId?: string | null;
   currentTurn: string;
   boardState: string;
   cardState: string;
@@ -23,22 +33,48 @@ interface RoomData {
   moves: any[];
 }
 
+/** "e2" + "e4" → jugada para resaltar en el tablero. */
+const parseLastMove = (from?: string, to?: string): { from: Position; to: Position } | null => {
+  const parse = (sq?: string): Position | null => {
+    if (!sq || sq.length < 2) return null;
+    const rank = parseInt(sq.charAt(1));
+    if (isNaN(rank)) return null;
+    return { file: sq.charAt(0) as File, rank: rank as Rank };
+  };
+  const f = parse(from);
+  const t = parse(to);
+  return f && t ? { from: f, to: t } : null;
+};
+
 export const SpectatePage: React.FC = () => {
   const { t } = useTranslation();
   const { code } = useParams<{ code: string }>();
   const navigate = useNavigate();
+  const { isAuthenticated } = useAuth();
+  /** El espectador cerró el aviso de fin para seguir mirando el tablero final. */
+  const [endDismissed, setEndDismissed] = useState(false);
+  const endSoundRef = useRef(false);
   const [room, setRoom] = useState<RoomData | null>(null);
   const [gameState, setGameState] = useState<any>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [spectatorCount, setSpectatorCount] = useState(0);
   const [connectionStatus, setConnectionStatus] = useState<'connecting' | 'connected' | 'disconnected'>('connecting');
-  const [showMoveHistory, setShowMoveHistory] = useState(false);
+  const historyListRef = useRef<HTMLOListElement>(null);
   const gameManagerRef = useRef<GameManager | null>(null);
 
   useEffect(() => {
     soundManager.init();
   }, []);
+
+  // Aviso sonoro (una vez) cuando la partida que se mira termina.
+  useEffect(() => {
+    const over = gameState?.phase === 'finished' || gameState?.phase === 'draw';
+    if (over && !endSoundRef.current) {
+      endSoundRef.current = true;
+      soundManager.play(gameState?.phase === 'draw' ? 'draw' : 'victory');
+    }
+  }, [gameState?.phase]);
 
   useEffect(() => {
     if (!code) return;
@@ -128,9 +164,20 @@ export const SpectatePage: React.FC = () => {
       };
       registerListener('disconnected', handleDisconnected);
 
+      // El servidor rechaza la vista (partida terminada, espectadores no permitidos…):
+      // sin esto la pantalla se quedaba para siempre en «Conectando como espectador».
+      registerListener('spectate:error', (data: any) => {
+        setError(data?.message || t('spectate:joinError'));
+        setLoading(false);
+      });
+
       // Connect socket
       socketService.connect(localStorage.getItem('accessToken') || undefined);
       setRoom(roomData);
+
+      // Con sesión iniciada el socket ya está abierto (AuthContext lo conecta al entrar)
+      // y no volverá a llegar 'connected': hay que pedir la vista de espectador ya.
+      if (socketService.isConnected()) handleConnected();
     } catch (err: any) {
       setError(t('spectate:joinError'));
       setLoading(false);
@@ -142,17 +189,6 @@ export const SpectatePage: React.FC = () => {
       const parsedBoard = JSON.parse(serverState.boardState);
       const parsedCards = JSON.parse(serverState.cardState);
 
-      const piecesObj: any = {};
-      for (const [key, pieceData] of Object.entries(parsedBoard.pieces)) {
-        const d = pieceData as any;
-        piecesObj[key] = {
-          type: d.type,
-          color: d.color,
-          hasMoved: d.hasMoved ?? false,
-          position: d.position,
-        };
-      }
-
       const playersObj = new Map();
       playersObj.set('white', { color: 'white', savedWild: null });
       playersObj.set('black', { color: 'black', savedWild: null });
@@ -163,37 +199,51 @@ export const SpectatePage: React.FC = () => {
         gameManagerRef.current = gm;
       }
 
+      const deckCards: any[] | null = Array.isArray(parsedCards?.deck)
+        ? parsedCards.deck
+        : (Array.isArray(parsedCards?.deck?.cards) ? parsedCards.deck.cards : null);
+
       // Create state object directly for display
       const displayState = {
-        board: {
-          pieces: new Map(Object.entries(piecesObj)),
-        },
+        board: boardFromServer(parsedBoard),
         players: playersObj,
         currentPlayer: serverState.currentTurn?.toLowerCase() || 'white',
         currentCard: parsedCards?.currentCard || null,
         movesRemaining: serverState.movesRemaining ?? 0,
-        phase: serverState.status === 'FINISHED' ? 'finished' : 'playing',
-        colorSwapped: false,
-        check: null,
-        winner: null,
-        deck: parsedCards?.deck ? { cards: parsedCards.deck.cards || [], remainingCards: parsedCards.deck.cards?.length || 0 } : null,
+        // Fin de partida: el servidor la cierra (FINISHED) y el estado de los jugadores
+        // dice cómo (jaque mate, rey capturado o tablas).
+        phase: serverState.status === 'FINISHED'
+          ? (parsedBoard?.phase === 'draw' ? 'draw' : 'finished')
+          : (parsedBoard?.phase === 'draw' || parsedBoard?.phase === 'finished' ? parsedBoard.phase : 'playing'),
+        boardPhase: parsedBoard?.phase ?? 'playing',
+        colorSwapped: !!parsedBoard?.colorSwapped,
+        check: parsedBoard?.check ?? null,
+        winner: parsedBoard?.winner ?? null,
+        // La partida guarda el mazo como lista de cartas (deck.getAllCards()); se acepta
+        // también la forma antigua { cards: [...] }. Antes el espectador veía siempre 0.
+        deck: deckCards ? { cards: deckCards, remainingCards: deckCards.length } : null,
         capturedPieces: { white: [], black: [] },
-        moveHistory: serverState.moves?.map((m: any) => ({
-          turnNumber: m.moveNumber,
-          piece: m.pieceType || '?',
-          from: m.from || '?',
-          to: m.to,
-          captured: m.captured,
-          player: m.playerColor?.toLowerCase(),
-        })) || [],
+        // Historial completo (con Reverse, Skip, +2 y rescates): el que comparten los
+        // jugadores en su estado; si no viene, las filas guardadas en el servidor.
+        moveHistory: Array.isArray(parsedBoard?.moveHistory)
+          ? parsedBoard.moveHistory
+          : (serverState.moves?.map(moveFromServerRow) || []),
         turnNumber: serverState.moves?.length || 0,
       };
 
+      // Datos de la sala al día (estado, ganador) aunque el evento sea una jugada.
+      setRoom((prev) => (prev ? { ...prev, ...serverState } : serverState));
       setGameState(displayState);
     } catch (err) {
       console.error('Error applying server state:', err);
     }
   };
+
+  const historyLength = gameState?.moveHistory?.length ?? 0;
+  useEffect(() => {
+    const el = historyListRef.current;
+    if (el) el.scrollTop = el.scrollHeight;
+  }, [historyLength]);
 
   if (loading) {
     return (
@@ -209,130 +259,180 @@ export const SpectatePage: React.FC = () => {
         <div className="spectate-container">
           <BackButton to="/dashboard" />
           <div className="dashboard-error" role="alert">
-            <span>{error || 'No se pudo conectar como espectador'}</span>
+            <span>{error || t('spectate:joinError')}</span>
           </div>
         </div>
       </div>
     );
   }
 
-  const isFinished = gameState?.phase === 'finished';
+  const isFinished = gameState?.phase === 'finished' || gameState?.phase === 'draw';
+  // Quién lleva cada ejército: el creador puede empezar con negras y cada Reverse
+  // intercambia los ejércitos.
+  const p1Name = room.player1Name;
+  const p2Name = room.player2Name || t('game:header.waiting');
+  const p1StartsWhite = String(room.player1Color || 'WHITE').toUpperCase() !== 'BLACK';
+  const p1IsWhite = p1StartsWhite !== !!gameState?.colorSwapped;
+  const whiteName = p1IsWhite ? p1Name : p2Name;
+  const blackName = p1IsWhite ? p2Name : p1Name;
+
+  // Ganador: el que registró el servidor (también en rendición) o el color ganador del estado.
+  let winnerName: string | null = null;
+  if (room.winnerId) {
+    winnerName = room.winnerId === room.player1UserId || room.winnerId === room.player1Id ? p1Name : p2Name;
+  } else if (gameState?.phase === 'finished' && (gameState?.winner === 'white' || gameState?.winner === 'black')) {
+    winnerName = gameState.winner === 'white' ? whiteName : blackName;
+  }
+  const isDraw = isFinished && !winnerName;
+  const lastAny: any = gameState?.moveHistory?.[gameState.moveHistory.length - 1];
+  const endReason: 'resign' | 'king' | 'checkmate' | 'draw' = isDraw
+    ? 'draw'
+    : gameState?.boardPhase !== 'finished'
+      ? 'resign'
+      : lastAny?.captured === 'king'
+        ? 'king'
+        : 'checkmate';
+  const moveHistory: any[] = gameState?.moveHistory ?? [];
+  // Resaltar el último movimiento de pieza (las cartas especiales no tienen origen/destino).
+  const lastRecord = [...moveHistory].reverse().find((m: any) => !isSpecialMove(m) && m.from);
+  const lastMove = lastRecord ? parseLastMove(lastRecord.from, lastRecord.to) : null;
+  const turnName = gameState?.currentPlayer === 'black' ? blackName : whiteName;
 
   return (
-    <div className="spectate-page">
-      <div className="spectate-container">
-        {/* Header */}
-        <div className="spectate-header">
-          <BackButton to="/dashboard" />
-          <div className="spectate-badge">
-            <Eye size={14} weight="fill" />
-            {t('spectate:codeLabel', { code: room.roomCode })}
-            {spectatorCount > 0 && (
-              <span className="spectator-count"><Eye size={14} weight="fill" /> {spectatorCount}</span>
-            )}
-          </div>
-          <div className={`connection-status ${connectionStatus}`}>
-            {connectionStatus === 'connected' ? 'Conectado' : connectionStatus === 'disconnected' ? 'Desconectado' : 'Conectando...'}
-          </div>
+    <div className="spectate-page gp-embedded">
+      <div className="gp-embedded-head">
+        <BackButton to="/dashboard" />
+        <div className="gp-embedded-badges">
+          <span className="gp-mode-chip">
+            <Eye size={16} weight="fill" /> {t('spectate:codeLabel', { code: room.roomCode })}
+          </span>
+          {spectatorCount > 0 && (
+            <span className="gp-mode-chip"><Users size={16} weight="fill" /> {spectatorCount}</span>
+          )}
+          <span className={`gp-mode-chip gp-conn gp-conn--${connectionStatus}`}>
+            <span className="gp-mode-dot" aria-hidden="true" />
+            {connectionStatus === 'connected' ? t('spectate:connected') : connectionStatus === 'disconnected' ? t('spectate:disconnected') : t('spectate:connectingStatus')}
+          </span>
         </div>
+      </div>
 
-        {/* Player bars */}
-        <div className="player-bars">
-          <div className="player-bar player-bar-top">
-            <span className="player-avatar" aria-hidden="true">{room.player2Name?.charAt(0) || '?'}</span>
-            <span className="player-bar-name">{room.player2Name || 'Esperando rival...'}</span>
-            {gameState?.currentPlayer === 'black' && <span className="player-bar-turn">Turno</span>}
-          </div>
-
-          {/* Board */}
-          <div className="game-container">
+      <div className="gp-stage">
+        <section className="gp-board-col" aria-label={t('common:accessibility.board')}>
+          <PlayerStrip
+            position="top"
+            name={blackName}
+            color="black"
+            active={!isFinished && gameState?.currentPlayer === 'black'}
+            movesRemaining={gameState?.movesRemaining ?? 0}
+          />
+          <div className="gp-board-area">
             {gameState?.board && (
               <Board
                 board={gameState.board}
                 onSquareClick={() => {}}
+                interactive={false}
                 selectedPiece={null}
                 validMoves={[]}
                 playerColor="white"
-                lastMove={null}
+                lastMove={lastMove}
               />
             )}
           </div>
+          <PlayerStrip
+            position="bottom"
+            name={whiteName}
+            color="white"
+            active={!isFinished && gameState?.currentPlayer === 'white'}
+            movesRemaining={gameState?.movesRemaining ?? 0}
+          />
+        </section>
 
-          <div className="player-bar player-bar-bottom">
-            <span className="player-avatar" aria-hidden="true">{room.player1Name.charAt(0)}</span>
-            <span className="player-bar-name">{room.player1Name}</span>
-            {gameState?.currentPlayer === 'white' && <span className="player-bar-turn">Turno</span>}
+        <aside className="gp-side">
+          <div className={`gp-turn ${isFinished ? 'is-over' : ''}`} role="status" aria-live="polite">
+            <span className="gp-turn-kicker">{isFinished ? t('spectate:gameOver') : t('spectate:turn')}</span>
+            <span className="gp-turn-title">{isFinished ? t('spectate:gameOver') : turnName}</span>
           </div>
-        </div>
 
-        {/* Info panel */}
-        <div className="info-panel">
-          <div className="info-panel-actions">
-            <CurrentCard card={gameState?.currentCard} />
-          </div>
-
-          <div className="info-panel-footer">
-            <div className="compact-status">
-              <div className="status-chip status-chip-turn">
-                <span className={`turn-color-dot ${gameState?.currentPlayer === 'white' ? 'dot-white' : 'dot-black'}`} />
-                <span>{gameState?.currentPlayer === 'white' ? t('common:colors.white') : t('common:colors.black')}</span>
+          <div className="gp-cards">
+            <div className="gp-card-slot">
+              <span className="gp-slot-label">{t('game:infoPanel.currentCard')}</span>
+              <div className="gp-card-face">
+                {gameState?.currentCard ? <CurrentCard card={gameState.currentCard} /> : <div className="gp-card-empty" aria-hidden="true" />}
               </div>
-              {gameState?.check && (
-                <div className="status-chip check">{t('game:check', { defaultValue: 'Jaque!' })}</div>
-              )}
+            </div>
+            <div className="gp-card-slot">
+              <span className="gp-slot-label">{t('game:infoPanel.deck')}</span>
+              <div className="gp-card-face">
+                <div className="draw-deck gp-deck disabled" aria-hidden="true">
+                  <div className="draw-deck-inner">
+                    <img src="/logo-principal.svg" alt="" className="draw-deck-logo" />
+                  </div>
+                  {gameState?.deck && <span className="gp-deck-count">{gameState.deck.remainingCards}</span>}
+                </div>
+              </div>
             </div>
           </div>
 
-          {/* Move history */}
-          {gameState?.moveHistory && gameState.moveHistory.length > 0 && (
-            <div className="move-history-section">
-              <button
-                className="move-history-toggle"
-                onClick={() => setShowMoveHistory(!showMoveHistory)}
-              >
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
-                  <circle cx="12" cy="12" r="10"/>
-                  <polyline points="12 6 12 12 16 14"/>
-                </svg>
-                Jugadas ({gameState.moveHistory.length})
-              </button>
-              {showMoveHistory && (
-                <div className="move-history-list">
-                  {gameState.moveHistory.slice(-20).map((move: any, i: number) => (
-                    <div key={i} className="move-history-item">
-                      <span className="move-number">{move.turnNumber}.</span>
-                      <span className="move-piece">{move.piece}</span>
-                      <span className="move-squares">{move.from}→{move.to}</span>
-                      {move.captured && <span className="move-capture"><X size={14} weight="bold" /></span>}
-                    </div>
-                  ))}
-                </div>
-              )}
-            </div>
+          {gameState?.check && (
+            <div className="gp-chips"><span className="gp-chip gp-chip--danger">{t('spectate:check')}</span></div>
           )}
-        </div>
 
-        {/* Game over overlay */}
-        {isFinished && (
-          <div className="modal-overlay fade-in">
-            <div className="modal-card">
-              <img src="/logo-principal.svg" alt="" className="modal-logo" />
-              <h2 className="modal-title">{t('game:gameOver', { defaultValue: 'Partida finalizada' })}</h2>
-              <p className="modal-text">
-                {gameState?.winner === 'white' ? `${t('spectate:whiteWins')} (${room.player1Name})` :
-                 gameState?.winner === 'black' ? `${t('spectate:blackWins')} (${room.player2Name || '?'})` :
-                 t('spectate:drawResult')}
-              </p>
+          <section className="gp-history" aria-label={t('spectate:moves')}>
+            <div className="gp-history-head">
+              <ClockCounterClockwise size={16} weight="bold" />
+              <span>{t('spectate:moves')}</span>
+              <span className="gp-history-count">{moveHistory.length}</span>
+            </div>
+            <ol className="gp-history-list" ref={historyListRef}>
+              {moveHistory.length === 0 && <li className="gp-history-empty">{t('game:infoPanel.noMoves')}</li>}
+              {moveHistory.map((move: any, i: number) => (
+                <li key={i} className={`gp-history-item ${move.player === 'white' ? 'is-mine' : 'is-theirs'}${isSpecialMove(move) ? ' is-special' : ''}`}>
+                  <span className="gp-history-n">{i + 1}</span>
+                  <MoveEntry move={move} />
+                </li>
+              ))}
+            </ol>
+          </section>
+        </aside>
+      </div>
+
+      {/* Game over overlay */}
+      {/* Fin de partida: quién ganó y cómo, y salir de la sala */}
+      {isFinished && !endDismissed && (
+        <div className="modal-overlay fade-in">
+          <div className={`modal-card spectate-end ${isDraw ? '' : 'modal-win'}`} role="dialog" aria-modal="true" aria-labelledby="spectate-over-title">
+            <span className={`spectate-end-badge ${isDraw ? 'is-draw' : 'is-win'}`} aria-hidden="true">
+              {isDraw ? <Handshake weight="fill" /> : <Trophy weight="fill" />}
+            </span>
+            <span className="dsh-kicker spectate-end-kicker">{t('spectate:gameOver')}</span>
+            <h2 className="modal-title" id="spectate-over-title">
+              {isDraw ? t('spectate:drawTitle') : t('spectate:winnerTitle', { name: winnerName })}
+            </h2>
+            <p className="modal-text">{t(`spectate:endReason.${endReason}`)}</p>
+            <div className="modal-actions">
+              <button
+                className="modal-btn modal-btn-secondary"
+                onClick={() => { soundManager.play('button-click'); navigate(`/analysis/${room.id}`); }}
+              >
+                <ChartBar size={18} weight="fill" /> {t('spectate:viewAnalysis')}
+              </button>
               <button
                 className="modal-btn modal-btn-primary"
-                onClick={() => { soundManager.play('button-click'); navigate('/dashboard'); }}
+                onClick={() => { soundManager.play('button-click'); navigate(isAuthenticated ? '/dashboard' : '/'); }}
               >
-                {t('spectate:backToDashboard')}
+                <House size={18} weight="fill" /> {t('spectate:leaveRoom')}
               </button>
             </div>
+            <button
+              type="button"
+              className="spectate-end-stay"
+              onClick={() => { soundManager.play('button-click'); setEndDismissed(true); }}
+            >
+              {t('spectate:viewFinalBoard')}
+            </button>
           </div>
-        )}
-      </div>
+        </div>
+      )}
     </div>
   );
 };

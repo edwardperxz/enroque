@@ -4,6 +4,8 @@ import { useNavigate } from 'react-router-dom';
 import { soundManager } from '../../services/soundManager';
 import { GameCardsGrid, defaultGameCards } from '../components/GameCardsGrid';
 import { SafeHTML } from '../components/SafeHTML';
+import { PageHeader } from '../components/PageHeader';
+import { BookOpen } from '@phosphor-icons/react';
 import BackButton from '../components/BackButton';
 
 export const RulesPage: React.FC = () => {
@@ -19,11 +21,7 @@ export const RulesPage: React.FC = () => {
       <div className="rules-container">
         <BackButton />
 
-        <div className="rules-header">
-          <img src="/wordmark.svg" alt="ENROQUE" className="rules-wordmark" />
-          <h1 className="rules-title">{t('title')}</h1>
-          <p className="rules-subtitle">{t('intro')}</p>
-        </div>
+        <PageHeader icon={BookOpen} color="green" kicker={t('common:pageKicker.rules')} title={t('title')} subtitle={t('intro')} />
 
         <div className="rules-content">
           <section className="rules-section">

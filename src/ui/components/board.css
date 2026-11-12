@@ -1,0 +1,313 @@
+/* ============================================================
+   TABLERO (componente Board) — tamaño fluido
+   El tamaño lo decide cada pantalla con `--board-size` (lado del
+   tablero sin marco). Casillas, piezas, coordenadas y marcas
+   escalan con `--sq`, así ninguna media query toca píxeles sueltos.
+   Selectores con `.board-wrapper` para ganar a los estilos
+   heredados de index.css.
+   ============================================================ */
+
+.board-wrapper {
+  position: relative;
+  padding: var(--board-pad, 8px);
+  max-width: none;
+  border-radius: var(--radius-lg);
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
+.board-wrapper .board {
+  --sq: calc(var(--board-size, min(calc(100vw - 56px), 72vh, 640px)) / 8);
+  display: block;
+  width: calc(var(--sq) * 8);
+  border-radius: 10px;
+  overflow: hidden;
+  touch-action: manipulation;
+  /* Bisel interior: separa el tablero del marco. */
+  box-shadow: 0 0 0 3px var(--color-outline);
+}
+
+/* Sin scroll en la partida: el arrastre de piezas no compite con nada. */
+.board-wrapper .board.is-interactive {
+  touch-action: none;
+}
+
+.board-wrapper .rank {
+  display: flex;
+}
+
+.board-wrapper .square {
+  width: var(--sq);
+  height: var(--sq);
+  flex: 0 0 var(--sq);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  transition: background-color var(--duration-fast) var(--ease-smooth);
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Casillas con un leve relieve: luz arriba, sombra abajo. */
+.board-wrapper .square.light {
+  background-color: var(--color-board-light);
+  background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.35), rgba(255, 255, 255, 0) 55%);
+}
+
+.board-wrapper .square.dark {
+  background-color: var(--color-board-dark);
+  background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.07), rgba(0, 0, 0, 0.06));
+}
+
+.board-wrapper .square:hover {
+  filter: none;
+}
+
+.board-wrapper .board.is-interactive .square.is-own,
+.board-wrapper .board.is-interactive .square.valid-move {
+  cursor: pointer;
+}
+
+.board-wrapper .board.is-drag,
+.board-wrapper .board.is-drag .square {
+  cursor: grabbing !important;
+}
+
+@media (hover: hover) {
+  .board-wrapper .board.is-interactive:not(.is-drag) .square.is-own:hover .piece-svg-img {
+    transform: translateY(calc(var(--sq) * -0.04)) scale(1.06);
+  }
+
+  .board-wrapper .board.is-interactive .square.valid-move:hover {
+    filter: brightness(1.06);
+  }
+}
+
+.board-wrapper .square:not(:hover) .piece-svg-img {
+  transform: none;
+}
+
+/* Foco de teclado: solo visible al navegar con teclado. */
+.board-wrapper .square:focus {
+  outline: none;
+}
+
+.board-wrapper .square:focus-visible {
+  outline: 3px solid var(--color-card-yellow);
+  outline-offset: -3px;
+  z-index: 5;
+}
+
+/* ---------- Coordenadas ---------- */
+
+.board-wrapper .board-coord {
+  position: absolute;
+  z-index: 3;
+  font-family: var(--font-ui);
+  font-weight: 900;
+  font-size: max(8px, calc(var(--sq) * 0.2));
+  line-height: 1;
+  text-transform: lowercase;
+  pointer-events: none;
+  opacity: 0.85;
+}
+
+.board-wrapper .coord-rank { top: calc(var(--sq) * 0.06); left: calc(var(--sq) * 0.07); }
+.board-wrapper .coord-file { bottom: calc(var(--sq) * 0.05); right: calc(var(--sq) * 0.08); }
+
+.board-wrapper .square.light .board-coord { color: var(--color-board-dark); }
+.board-wrapper .square.dark .board-coord { color: var(--color-board-light); }
+
+/* ---------- Piezas ---------- */
+
+.board-wrapper .piece-wrapper {
+  position: relative;
+  z-index: 2;
+  display: inline-flex;
+  pointer-events: none;
+}
+
+.board-wrapper .piece-svg-img {
+  width: calc(var(--sq) * 0.9);
+  height: calc(var(--sq) * 0.9);
+  filter: drop-shadow(0 calc(var(--sq) * 0.025) 0 rgba(27, 24, 48, 0.45));
+  transition: transform var(--duration-fast) var(--ease-bounce);
+}
+
+.piece-svg-img .piece-ground {
+  fill: rgba(27, 24, 48, 0.28);
+  stroke: none;
+}
+
+/* La pieza recién movida "aterriza" en su casilla. */
+.board-wrapper .square.last-move-to .piece-wrapper {
+  animation: pieceLand 280ms var(--ease-bounce);
+}
+
+@keyframes pieceLand {
+  0%   { transform: scale(0.8) translateY(-14%); }
+  60%  { transform: scale(1.08) translateY(0); }
+  100% { transform: scale(1); }
+}
+
+/* Pieza en arrastre: el original queda como "fantasma" en su casilla. */
+.board-wrapper .piece-wrapper.is-dragging {
+  opacity: 0.3;
+  animation: none !important;
+}
+
+.board-drag-ghost {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 20;
+  width: calc(var(--board-size, 400px) / 8 * 1.2);
+  height: calc(var(--board-size, 400px) / 8 * 1.2);
+  pointer-events: none;
+  will-change: transform;
+}
+
+.board-drag-ghost .piece-svg-img {
+  width: 100%;
+  height: 100%;
+  filter: drop-shadow(0 10px 6px rgba(27, 24, 48, 0.45));
+}
+
+/* ---------- Resaltados ---------- */
+
+/* Última jugada: velo amarillo en origen y destino. */
+.board-wrapper .square.last-move {
+  box-shadow: none;
+}
+
+.board-wrapper .square.last-move::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: rgba(254, 217, 6, 0.42);
+  pointer-events: none;
+  z-index: 1;
+}
+
+/* Sobre violeta el amarillo se vuelve barro: se aclara la casilla. */
+.board-wrapper .square.dark.last-move {
+  background-color: #8A80D6;
+}
+
+.board-wrapper .square.dark.last-move::before {
+  background: rgba(254, 217, 6, 0.18);
+}
+
+/* Pieza seleccionada */
+.board-wrapper .square.selected {
+  background-color: var(--color-board-selected) !important;
+  background-image: none;
+  box-shadow: inset 0 0 0 calc(var(--sq) * 0.05) var(--color-outline);
+}
+
+.board-wrapper .square.selected::before {
+  display: none;
+}
+
+.board-wrapper .square.selected .board-coord {
+  color: var(--color-outline);
+}
+
+/* Casilla vacía alcanzable: punto verde con contorno. */
+.board-wrapper .valid-move-dot {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: calc(var(--sq) * 0.3);
+  height: calc(var(--sq) * 0.3);
+  border: max(2px, calc(var(--sq) * 0.04)) solid var(--color-outline);
+  border-radius: 50%;
+  background: var(--color-board-valid);
+  box-shadow: 0 calc(var(--sq) * 0.03) 0 rgba(27, 24, 48, 0.35);
+  transform: translate(-50%, -50%);
+  opacity: 0.92;
+  z-index: 3;
+  pointer-events: none;
+  animation: none;
+  transition: transform var(--duration-fast) var(--ease-bounce);
+}
+
+@media (hover: hover) {
+  .board-wrapper .square.valid-move:hover .valid-move-dot {
+    transform: translate(-50%, -50%) scale(1.25);
+    opacity: 1;
+  }
+}
+
+/* Captura posible: esquinas rojas (no tapan la pieza). */
+.board-wrapper .square.valid-move.has-piece::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  width: auto;
+  height: auto;
+  border: 0;
+  border-radius: 0;
+  background:
+    radial-gradient(circle at 0 0, var(--color-board-capture) 0 28%, transparent 29%),
+    radial-gradient(circle at 100% 0, var(--color-board-capture) 0 28%, transparent 29%),
+    radial-gradient(circle at 0 100%, var(--color-board-capture) 0 28%, transparent 29%),
+    radial-gradient(circle at 100% 100%, var(--color-board-capture) 0 28%, transparent 29%);
+  box-shadow: inset 0 0 0 calc(var(--sq) * 0.045) var(--color-board-capture);
+  z-index: 1;
+  pointer-events: none;
+}
+
+/* Destino bajo el dedo/cursor durante el arrastre. */
+.board-wrapper .square.drag-over {
+  box-shadow: inset 0 0 0 calc(var(--sq) * 0.07) var(--color-card-yellow), inset 0 0 0 calc(var(--sq) * 0.1) var(--color-outline);
+}
+
+.board-wrapper .square.drag-over .valid-move-dot {
+  transform: translate(-50%, -50%) scale(1.35);
+}
+
+.board-wrapper .square.drag-over-bad {
+  box-shadow: inset 0 0 0 calc(var(--sq) * 0.05) rgba(27, 24, 48, 0.35);
+}
+
+/* Rey en jaque: halo rojo radial que late. */
+.board-wrapper .square.check-square {
+  border-radius: 0;
+  animation: none;
+  background-image: radial-gradient(circle, rgba(230, 38, 44, 0.95) 0%, rgba(230, 38, 44, 0.6) 42%, rgba(230, 38, 44, 0) 74%);
+}
+
+.board-wrapper .square.check-square .piece-wrapper {
+  animation: checkShake 1.4s ease-in-out infinite;
+}
+
+@keyframes checkShake {
+  0%, 70%, 100% { transform: rotate(0); }
+  76% { transform: rotate(-7deg); }
+  84% { transform: rotate(7deg); }
+  92% { transform: rotate(-4deg); }
+}
+
+/* ---------- Giro del tablero (Reverse) ----------
+   Gira de canto hasta 90°, cambia la orientación justo ahí (Board.tsx
+   lo hace a mitad de la animación) y vuelve a 0°: nunca se ve espejado. */
+.board-wrapper .board.rotating {
+  animation: boardFlipClean 700ms var(--ease-smooth);
+}
+
+@keyframes boardFlipClean {
+  0%     { transform: perspective(1600px) rotateY(0deg); }
+  49.9%  { transform: perspective(1600px) rotateY(90deg); }
+  50%    { transform: perspective(1600px) rotateY(-90deg); }
+  100%   { transform: perspective(1600px) rotateY(0deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .board-wrapper .board.rotating,
+  .board-wrapper .square.last-move-to .piece-wrapper,
+  .board-wrapper .square.check-square .piece-wrapper {
+    animation: none;
+  }
+}

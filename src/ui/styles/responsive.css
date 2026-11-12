@@ -1,0 +1,213 @@
+/* ================================================================
+   RESPONSIVE GLOBAL — sintonía entre pantallas
+   ----------------------------------------------------------------
+   Se carga la última (main.tsx). No define estilo nuevo: solo fija
+   el sistema de anchos común y corrige desbordes, con los tokens
+   del brandbook (tokens.css).
+
+   Anchos de contenido (tres niveles, iguales en cualquier pantalla):
+   · amplio   (1120px): inicio, jugar contra la IA, análisis
+   · estándar  (980px): perfil, historial, rankings, reglas, sobre,
+                         ajustes, logros, torneos, cuadro, amigos
+   · estrecho  (720px): crear sala, sala de espera, matchmaking
+   ================================================================ */
+
+:root {
+  --page-w-wide: 1120px;
+  --page-w: 980px;
+  --page-w-narrow: 720px;
+}
+
+/* ---------- Anchos ---------- */
+
+.pa-container,
+.analysis-container {
+  width: 100%;
+  max-width: var(--page-w-wide);
+  margin-left: auto;
+  margin-right: auto;
+}
+
+.history-container,
+.profile-container,
+.rankings-container,
+.rules-container,
+.about-container,
+.settings-container,
+.achievements-container,
+.tournaments-container,
+.bracket-container,
+.friends-page {
+  width: 100%;
+  max-width: var(--page-w);
+  margin-left: auto;
+  margin-right: auto;
+}
+
+.play-ai-container--narrow,
+.wr-container,
+.mmk-container {
+  width: 100%;
+  max-width: var(--page-w-narrow);
+  margin-left: auto;
+  margin-right: auto;
+}
+
+/* ---------- Nada se sale de su caja ---------- */
+
+/* Hijos de rejillas y flex que contienen texto largo o inputs:
+   sin min-width:0 empujaban el ancho de la columna (p. ej. las
+   tarjetas de sección del inicio en móvil se cortaban). */
+.ph-text,
+.dsh-scard,
+.dsh-scard-inner,
+.friends-tab {
+  min-width: 0;
+}
+
+.ph-title,
+.ph-sub {
+  overflow-wrap: anywhere;
+}
+
+img,
+video,
+canvas {
+  max-width: 100%;
+}
+
+/* ---------- Amigos: pestañas en pantallas estrechas ---------- */
+
+@media (max-width: 480px) {
+  .friends-tabs {
+    gap: 0;
+    padding: 4px;
+  }
+
+  .friends-tab {
+    flex: 1 1 0;
+    padding: var(--space-2) var(--space-1);
+    font-size: var(--text-small);
+    letter-spacing: 0.02em;
+    gap: var(--space-1);
+  }
+}
+
+/* ---------- Formularios en táctil ---------- */
+
+/* iOS hace zoom al enfocar campos de menos de 16px y rompe el
+   encuadre de la pantalla. */
+@media (pointer: coarse) {
+  input:not([type='checkbox']):not([type='radio']):not([type='range']),
+  select,
+  textarea {
+    font-size: max(16px, 1em);
+  }
+}
+
+/* ---------- Mismo arranque en todas las pantallas ----------
+   Cada página traía su propio relleno superior (0/16/32/64px) y el
+   botón Volver dejaba 64px debajo: el título caía a alturas distintas
+   al cambiar de pantalla. */
+
+.profile-page,
+.history-page,
+.rankings-page,
+.rules-page,
+.about-page,
+.settings-page,
+.achievements-page,
+.tournaments-page,
+.tournament-bracket-page,
+.play-ai-page,
+.analysis-page,
+.wr-page,
+.friends-page {
+  padding-top: var(--space-2);
+}
+
+.play-ai-container,
+.pa-container,
+.mmk-container,
+.wr-container {
+  padding-top: 0;
+}
+
+.main-content .back-btn {
+  margin-bottom: var(--space-3);
+}
+
+/* ---------- Idioma: integrado, nunca flotante ----------
+   Vive en la barra superior (app y portada) y en el pie del acceso.
+   Antes flotaba fijo abajo a la derecha y tapaba botones y campos al
+   hacer scroll; en móvil ni siquiera se mostraba. */
+
+.sh-actions .lang-toggle,
+.lnd-nav .lang-toggle,
+.auth-footer-nav .lang-toggle {
+  position: static;
+  display: inline-flex;
+  flex-shrink: 0;
+  z-index: auto;
+}
+
+.sh .sh-actions .lang-toggle {
+  height: 42px;
+  padding: 0 12px;
+  border-radius: 12px;
+  background: var(--color-night-raised);
+  box-shadow: 0 3px 0 var(--color-outline);
+}
+
+.lnd-nav .lang-toggle {
+  height: 40px;
+  padding: 0 12px;
+}
+
+.auth-footer-nav .lang-toggle {
+  padding: 4px 10px;
+  box-shadow: 0 2px 0 var(--color-outline);
+}
+
+@media (max-width: 480px) {
+  .sh .sh-actions .lang-toggle {
+    height: 40px;
+    padding: 0 9px;
+    gap: 4px;
+  }
+}
+
+/* Con poco ancho basta el globo. */
+@media (max-width: 360px) {
+  .sh-actions .lang-toggle .lang-toggle-label,
+  .lnd-nav .lang-toggle .lang-toggle-label {
+    display: none;
+  }
+}
+
+/* ---------- Filtros de logros: una sola fila en móvil ---------- */
+@media (max-width: 480px) {
+  .achievements-filters {
+    flex-wrap: nowrap;
+  }
+
+  .achievements-filters .filter-btn {
+    flex: 1 1 0;
+    min-width: 0;
+    padding: 8px 6px;
+    justify-content: center;
+    white-space: nowrap;
+  }
+}
+
+@media (max-width: 360px) {
+  .achievements-filters .filter-btn {
+    overflow: hidden;
+    font-size: 0.7rem;
+    letter-spacing: 0.02em;
+  }
+
+  .achievements-filters .filter-btn svg {
+    display: none;
+  }
+}

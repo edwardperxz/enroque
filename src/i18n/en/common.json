@@ -22,7 +22,11 @@
   "start": "Start",
   "close": "Close",
   "accessibility": {
-    "skipToContent": "Skip to main content"
+    "skipToContent": "Skip to main content",
+    "board": "Chess board",
+    "squarePiece": "{{square}}: {{piece}}, {{color}}",
+    "squareEmpty": "{{square}}: empty",
+    "validMove": "legal move"
   },
   "pieces": {
     "king": "King",
@@ -83,5 +87,23 @@
     "skip": "⊘ Skip",
     "plus2Revive": "+2 Revive",
     "wild": "★ Wild"
+  },
+  "pageKicker": {
+    "history": "Your games",
+    "profile": "Player card",
+    "rankings": "Global standings",
+    "rules": "How to play",
+    "about": "About ENROQUE",
+    "settings": "Preferences",
+    "achievements": "Trophy case",
+    "tournaments": "Competition",
+    "friends": "Community",
+    "analysis": "Game review",
+    "playAi": "Training",
+    "matchmaking": "Online match",
+    "createRoom": "Private room",
+    "waiting": "Waiting room",
+    "spectate": "Spectator mode",
+    "bracket": "Tournament bracket"
   }
 }

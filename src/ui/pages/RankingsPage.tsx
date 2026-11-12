@@ -6,6 +6,7 @@ import userService from '../../services/userService';
 import type { RankingsPage as RankingsPageData } from '../../services/userService';
 import { useAuth } from '../../contexts/AuthContext';
 import { Medal, Fire, Trophy, CaretLeft, CaretRight } from '@phosphor-icons/react';
+import { PageHeader } from '../components/PageHeader';
 import BackButton from '../components/BackButton';
 
 const PAGE_SIZE = 10;
@@ -49,7 +50,7 @@ export const RankingsPage: React.FC = () => {
       }
     } catch (err: any) {
       console.error('Error loading rankings:', err);
-      setError('No se pudo cargar el ranking.');
+      setError(t('loadError'));
       setRankings([]);
       setTotal(0);
       setMyRank(null);
@@ -75,11 +76,7 @@ export const RankingsPage: React.FC = () => {
           </div>
         )}
 
-        <div className="rankings-header">
-          <img src="/wordmark.svg" alt="ENROQUE" className="rankings-wordmark" aria-hidden="true" />
-          <h1 className="rankings-title">{t('title')}</h1>
-          <p className="rankings-subtitle">{t('subtitle')}</p>
-        </div>
+        <PageHeader icon={Trophy} color="yellow" kicker={t('common:pageKicker.rankings')} title={t('title')} subtitle={t('subtitle')} />
 
         {loading ? (
           <div className="loading-state">{t('loading')}</div>

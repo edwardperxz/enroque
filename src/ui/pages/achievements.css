@@ -1,0 +1,160 @@
+/* ================================================================
+   LOGROS · insignias con medallón (mismo estilo que .lnd-badges)
+   Sin emojis: icono Phosphor sobre cara crema y anillo del color de
+   la carta. Colores de carta: .dsh-c-* (brand3d.css).
+   ================================================================ */
+
+.achievement-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: var(--space-4);
+}
+
+.achievement-card.ach-badge {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: var(--space-2);
+  padding: var(--space-5) var(--space-3) var(--space-4);
+  background: var(--color-night-panel);
+  border: 3px solid var(--color-outline);
+  border-radius: 22px;
+  box-shadow: 0 6px 0 var(--color-outline);
+  perspective: 600px;
+  transform: none;
+}
+
+.achievement-card.ach-badge:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 0 var(--color-outline);
+}
+
+.achievement-card.ach-badge.achievement-unlocked {
+  border-color: var(--color-outline);
+  background:
+    radial-gradient(circle at 50% 0%, color-mix(in srgb, var(--c) 22%, transparent) 0%, transparent 62%),
+    var(--color-night-panel);
+}
+
+/* ---------- Medallón ---------- */
+.ach-medal {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 92px;
+  height: 92px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: conic-gradient(from 210deg, var(--c), var(--c-dark), var(--c), var(--c-dark), var(--c));
+  border: 4px solid var(--color-outline);
+  box-shadow: 0 6px 0 var(--color-outline), inset 0 0 0 6px rgba(255, 255, 255, 0.25);
+  transition: transform 0.7s cubic-bezier(0.3, 1.4, 0.4, 1);
+  transform-style: preserve-3d;
+}
+
+.ach-badge:hover .ach-medal { transform: rotateY(360deg); }
+
+.ach-medal-face {
+  display: grid;
+  place-items: center;
+  width: 62px;
+  height: 62px;
+  border-radius: 50%;
+  background: var(--color-cream);
+  border: 3px solid var(--color-outline);
+  color: var(--c);
+}
+
+.ach-badge.dsh-c-yellow .ach-medal-face { color: var(--color-card-yellow-dark); }
+
+/* Sello de estado: check (conseguido) o candado (pendiente) */
+.ach-medal-state {
+  position: absolute;
+  right: -4px;
+  bottom: -2px;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  border: 3px solid var(--color-outline);
+  box-shadow: 0 2px 0 var(--color-outline);
+}
+
+.ach-medal-state.is-unlocked { background: var(--color-card-green); color: var(--color-white); }
+.ach-medal-state.is-locked { background: var(--color-night-raised); color: var(--color-text-secondary); }
+
+/* Pendiente: medallón apagado hasta conseguirlo */
+.ach-badge.is-locked .ach-medal {
+  background: conic-gradient(from 210deg, var(--color-night-raised), var(--color-night-panel), var(--color-night-raised), var(--color-night-panel), var(--color-night-raised));
+}
+
+.ach-badge.is-locked .ach-medal-face {
+  background: var(--color-night-border, #3a3658);
+  color: var(--color-text-muted);
+}
+
+/* ---------- Texto ---------- */
+.ach-badge .achievement-info {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-1);
+  width: 100%;
+  min-width: 0;
+}
+
+.ach-badge .achievement-name {
+  margin: var(--space-2) 0 0;
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-size: var(--text-lg);
+  color: var(--color-text-on-dark);
+}
+
+.ach-badge .achievement-desc {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-weight: 700;
+  font-size: var(--text-small);
+}
+
+.ach-badge .achievement-progress-bar {
+  width: 100%;
+  margin-top: var(--space-2);
+}
+
+.ach-badge .achievement-progress-fill { background: var(--c); }
+
+.ach-badge .achievement-unlocked-date {
+  margin-top: var(--space-1);
+  color: var(--c);
+  font-size: var(--text-small);
+  font-weight: 800;
+}
+
+.ach-badge.dsh-c-yellow .achievement-unlocked-date { color: var(--color-card-yellow); }
+
+/* Tema claro */
+body.theme-light .achievement-card.ach-badge { background: var(--color-white); }
+body.theme-light .ach-badge .achievement-name { color: var(--color-text-on-cream); }
+body.theme-light .ach-badge .achievement-desc { color: #6d6890; }
+
+/* ---------- Móvil: dos columnas, medallón más pequeño ---------- */
+@media (max-width: 520px) {
+  .achievement-cards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-3);
+  }
+
+  .achievement-card.ach-badge { padding: var(--space-4) var(--space-2) var(--space-3); }
+  .ach-medal { width: 72px; height: 72px; }
+  .ach-medal-face { width: 48px; height: 48px; }
+  .ach-medal-face svg { width: 26px; height: 26px; }
+  .ach-badge .achievement-name { font-size: var(--text-base); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ach-badge:hover .ach-medal { transform: none; }
+}

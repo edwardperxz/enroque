@@ -170,6 +170,9 @@ export function getApiUrl(): string {
 export function getSocketUrl(): string {
   if (import.meta.env.VITE_SOCKET_URL) return import.meta.env.VITE_SOCKET_URL;
   const apiUrl = import.meta.env.VITE_API_URL;
-  if (apiUrl) return apiUrl.replace(/\/api$/, '');
+  if (apiUrl && /^https?:\/\//.test(apiUrl)) return apiUrl.replace(/\/api\/?$/, '');
+  // Mismo origen, como la API ('/api'): en desarrollo pasa por el proxy /socket.io de Vite
+  // (que respeta VITE_API_TARGET) y en producción va al propio dominio.
+  if (typeof window !== 'undefined' && window.location?.origin) return window.location.origin;
   return 'http://localhost:3000';
 }

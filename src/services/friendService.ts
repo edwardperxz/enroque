@@ -3,6 +3,8 @@ import { socketService } from './socketService';
 
 export interface FriendUser {
   id: string;
+  /** Id del usuario amigo (en la lista de amigos `id` es el de la amistad). */
+  userId?: string;
   username: string;
   rating: number;
   gamesPlayed: number;
@@ -63,6 +65,7 @@ const getFriendsList = async (): Promise<FriendUser[]> => {
     // Mapeamos a FriendUser plano, usando el friendshipId como id para poder eliminar
     return items.map((item: any) => ({
       id: item.id, // friendshipId — necesario para removeFriend
+      userId: item.friend?.id, // id del usuario — necesario para invitarle
       username: item.friend?.username || '',
       rating: item.friend?.rating || 0,
       gamesPlayed: item.friend?.gamesPlayed || 0,
@@ -118,15 +121,19 @@ const getOnlineUsers = async (): Promise<FriendUser[]> => {
 
 const challengeFriend = async (friendId: string): Promise<string> => {
   try {
-    // Crear sala primero
-    const response = await api.post('/rooms', {
-      matchType: 'PRIVATE',
+    // Crear sala privada (el servidor la asigna al usuario del token)
+    const response = await api.post('/rooms/create', {
+      playerColor: 'white',
       allowSpectators: true,
     });
+    const { roomId, roomCode } = response.data;
 
-    const roomCode = response.data.room.roomCode;
+    // Sesión de sala para la sala de espera y la partida
+    localStorage.setItem('roomId', roomId);
+    localStorage.setItem('roomCode', roomCode);
+    localStorage.setItem('playerColor', response.data.playerColor || 'WHITE');
 
-    // Enviar invitación por socket
+    // Avisar al amigo (el servidor añade quién invita a partir del token del socket)
     socketService.send('game:invite', {
       toUserId: friendId,
       roomCode,

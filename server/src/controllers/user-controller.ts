@@ -1,4 +1,5 @@
 import { Request, Response } from 'express';
+import { finishIfOver } from '../utils/game-finalizer.js';
 import { z } from 'zod';
 import { HTTP_STATUS, errorResponse } from '../utils/http-status.js';
 import { prisma, connectedUsers } from '../index.js';
@@ -453,7 +454,10 @@ export const getMatchHistory = async (req: Request, res: Response) => {
       const opponent = opponentId ? (opponentNames.get(opponentId) || 'IA / Anónimo') : 'IA / Anónimo';
 
       return {
-        id: match.id,
+        // El análisis se busca por la sala: antes se devolvía el id del registro de
+        // historial y «Ver análisis» siempre acababa en «Partida no encontrada».
+        id: match.roomId,
+        matchId: match.id,
         date: match.playedAt.toISOString(),
         opponent,
         result,
@@ -489,8 +493,15 @@ export const getGameAnalysis = async (req: Request, res: Response) => {
     // Get all moves for the game
     const moves = await prisma.move.findMany({
       where: { roomId: id },
-      orderBy: { moveNumber: 'asc' },
+      orderBy: [{ moveNumber: 'asc' }, { timestamp: 'asc' }],
     });
+
+    // Partidas que terminaron antes de que el servidor las cerrara al acabar
+    // (quedaban «en curso» sin ganador): se cierran ahora con su estado final.
+    const pending = await prisma.gameRoom.findUnique({ where: { id }, select: { status: true, boardState: true } });
+    if (pending?.status === 'PLAYING') {
+      await finishIfOver(id, pending.boardState);
+    }
 
     // Get game room for metadata
     const room = await prisma.gameRoom.findUnique({
@@ -501,6 +512,9 @@ export const getGameAnalysis = async (req: Request, res: Response) => {
         player2Name: true,
         player1UserId: true,
         player2UserId: true,
+        player1Id: true,
+        player2Id: true,
+        player1Color: true,
         winnerId: true,
         status: true,
         startedAt: true,
@@ -510,8 +524,10 @@ export const getGameAnalysis = async (req: Request, res: Response) => {
       },
     });
 
-    if (!room || moves.length === 0) {
-      return res.status(HTTP_STATUS.NOT_FOUND).json(errorResponse('Partida no encontrada o sin movimientos'));
+    // Una partida sin jugadas (rendición inmediata) también tiene análisis:
+    // resultado, duración y rating.
+    if (!room) {
+      return res.status(HTTP_STATUS.NOT_FOUND).json(errorResponse('Partida no encontrada'));
     }
 
     // Analyze move quality
@@ -521,8 +537,10 @@ export const getGameAnalysis = async (req: Request, res: Response) => {
     const totalMoves = moves.length;
 
     moves.forEach((move) => {
-      const quality = move.quality || 'REGULAR';
-      qualityCounts[quality] = (qualityCounts[quality] || 0) + 1;
+      // Partidas antiguas guardaban la calidad en minúsculas y no se contaba.
+      const raw = String(move.quality || 'REGULAR').toUpperCase();
+      const quality = raw in qualityCounts ? raw : 'REGULAR';
+      qualityCounts[quality] += 1;
 
       if (move.captured) {
         captures.push({
@@ -541,16 +559,29 @@ export const getGameAnalysis = async (req: Request, res: Response) => {
     const finishedAt = room.finishedAt || room.updatedAt;
     const durationSec = Math.round((finishedAt.getTime() - startedAt.getTime()) / 1000);
 
+    // Quién empezó con cada ejército (el creador puede elegir negras) y quién ganó.
+    const p1StartsWhite = String(room.player1Color || 'WHITE').toUpperCase() !== 'BLACK';
+    const p1Name = room.player1Name;
+    const p2Name = room.player2Name || 'Sin rival';
+    const winnerSeat: 1 | 2 | null = !room.winnerId
+      ? null
+      : (room.winnerId === room.player1UserId || room.winnerId === room.player1Id || room.winnerId === room.player1Name ? 1 : 2);
+    const winnerName = winnerSeat === 1 ? p1Name : winnerSeat === 2 ? p2Name : null;
+    // Color con el que EMPEZÓ el ganador (los Reverse lo cambian durante la partida).
+    const resultColor: 'white' | 'black' | 'draw' = winnerSeat === null
+      ? 'draw'
+      : ((winnerSeat === 1) === p1StartsWhite ? 'white' : 'black');
+
     // Build analysis
     const analysis = {
       gameId: room.id,
       players: {
-        white: room.player1Name,
-        black: room.player2Name || 'Sin rival',
+        white: p1StartsWhite ? p1Name : p2Name,
+        black: p1StartsWhite ? p2Name : p1Name,
       },
-      result: room.winnerId
-        ? (room.winnerId === room.player1UserId || room.winnerId === room.player1Name ? 'white' : 'black')
-        : 'draw',
+      result: resultColor,
+      winnerName,
+      finished: room.status === 'FINISHED',
       duration: durationSec,
       totalMoves,
       qualityBreakdown: {
@@ -575,8 +606,11 @@ export const getGameAnalysis = async (req: Request, res: Response) => {
         from: m.from,
         to: m.to,
         captured: m.captured,
-        quality: m.quality,
-        cardPlayed: m.cardPlayed ? JSON.parse(m.cardPlayed) : null,
+        quality: String(m.quality || 'REGULAR').toUpperCase(),
+        cardPlayed: (() => {
+          if (!m.cardPlayed) return null;
+          try { return JSON.parse(m.cardPlayed); } catch { return null; }
+        })(),
         timestamp: m.timestamp.toISOString(),
       })),
       ratingChange: matchRecord
@@ -585,6 +619,10 @@ export const getGameAnalysis = async (req: Request, res: Response) => {
             player2: matchRecord.ratingChange2,
             player1Rating: matchRecord.player1Rating,
             player2Rating: matchRecord.player2Rating,
+            // Nombre de cada uno: el jugador 1 no siempre es el de blancas.
+            player1Name: p1Name,
+            player2Name: p2Name,
+            rated: matchRecord.ratingChange1 !== 0 || (matchRecord.ratingChange2 ?? 0) !== 0,
           }
         : null,
     };

@@ -1,0 +1,159 @@
+/* Selector de estilo del dashboard (página de Ajustes). Solo tokens de marca. */
+.dsp {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4) var(--space-4);
+}
+
+/* Se aísla del estilo global de <button> (fondo rojo, mayúsculas, hover). */
+.dsp .dsp-option,
+.dsp .dsp-option:hover:not(:disabled),
+.dsp .dsp-option:active:not(:disabled) {
+  background: var(--color-night-raised);
+}
+.dsp .dsp-option {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-2) var(--space-3);
+  text-align: left;
+  text-transform: none;
+  letter-spacing: normal;
+  font-family: var(--font-ui);
+  color: var(--color-text-on-dark);
+  border: 3px solid var(--color-outline);
+  border-radius: 16px;
+  box-shadow: 0 4px 0 var(--color-outline);
+  transition: transform 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease;
+}
+.dsp .dsp-option:hover:not(:disabled) {
+  transform: translateY(-3px);
+  box-shadow: 0 7px 0 var(--color-outline);
+}
+.dsp .dsp-option.is-active,
+.dsp .dsp-option.is-active:hover:not(:disabled) {
+  border-color: var(--color-card-yellow);
+  box-shadow: 0 4px 0 var(--color-outline), 0 0 0 3px var(--color-outline);
+}
+.dsp .dsp-option:focus-visible { outline: 3px solid var(--color-card-yellow); outline-offset: 3px; }
+.dsp .dsp-option:disabled { opacity: 0.5; cursor: not-allowed; }
+
+.dsp-name {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  font-family: var(--font-display);
+  font-size: var(--text-base);
+  letter-spacing: var(--tracking-display);
+  padding: 0 var(--space-1);
+}
+.dsp-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-family: var(--font-ui);
+  font-size: 10px;
+  font-weight: 900;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  color: var(--color-text-on-yellow);
+  background: var(--color-card-yellow);
+  border: 2px solid var(--color-outline);
+  border-radius: 999px;
+  padding: 1px 6px;
+}
+.dsp-desc {
+  font-size: var(--text-xs);
+  line-height: 1.4;
+  color: var(--color-text-muted);
+  padding: 0 var(--space-1);
+}
+
+/* ---- Miniaturas ---- */
+.dsp-preview {
+  position: relative;
+  display: block;
+  height: 104px;
+  border-radius: 10px;
+  overflow: hidden;
+  background: var(--color-night);
+  border: 2px solid var(--color-outline);
+}
+.dsp-halo {
+  position: absolute;
+  inset: 15%;
+  border-radius: 50%;
+  background: conic-gradient(var(--color-card-red), var(--color-card-yellow), var(--color-card-green), var(--color-card-blue), var(--color-card-wild), var(--color-card-red));
+  filter: blur(18px);
+  opacity: 0.5;
+}
+.dsp-knight {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  height: 92%;
+  filter: drop-shadow(0 4px 0 rgba(0, 0, 0, 0.35));
+  transform: perspective(200px) rotateY(-18deg);
+}
+
+.dsp-preview--board { perspective: 220px; }
+.dsp-board {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 84px;
+  height: 84px;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  border: 3px solid var(--color-board-frame);
+  transform: translate(-50%, -46%) rotateX(52deg) rotateZ(-8deg);
+}
+.dsp-sq { background: var(--color-board-light); }
+.dsp-sq.dark { background: var(--color-board-dark); }
+.dsp-mini-card {
+  position: absolute;
+  width: 12px;
+  height: 18px;
+  border-radius: 3px;
+  border: 2px solid var(--color-cream);
+  outline: 1.5px solid var(--color-outline);
+}
+
+.dsp-preview--hand {
+  display: flex;
+  justify-content: center;
+  align-items: flex-end;
+  padding-bottom: 8px;
+  background: radial-gradient(70% 70% at 50% 60%, rgba(4, 148, 106, 0.35), transparent 75%), var(--color-night);
+}
+.dsp-hand-card {
+  width: 34px;
+  height: 52px;
+  margin: 0 -5px;
+  border-radius: 6px;
+  border: 3px solid var(--color-cream);
+  outline: 2px solid var(--color-outline);
+  transform-origin: 50% 130%;
+  transform: rotate(calc(var(--o) * 12deg));
+}
+
+.dsp-mini-card.red, .dsp-hand-card.red { background: var(--color-card-red); }
+.dsp-mini-card.blue, .dsp-hand-card.blue { background: var(--color-card-blue); }
+.dsp-mini-card.green, .dsp-hand-card.green { background: var(--color-card-green); }
+.dsp-hand-card.wild { background: var(--color-card-wild); }
+
+@media (max-width: 640px) {
+  .dsp { grid-template-columns: 1fr; }
+  .dsp .dsp-option { display: grid; grid-template-columns: 110px 1fr; grid-template-rows: auto 1fr; column-gap: var(--space-3); }
+  .dsp-preview { grid-row: span 2; height: 84px; }
+  .dsp-name { padding-top: var(--space-1); }
+}
+
+body.theme-light .dsp .dsp-option,
+body.theme-light .dsp .dsp-option:hover:not(:disabled) {
+  background: var(--color-white);
+  color: var(--color-text-on-cream);
+}

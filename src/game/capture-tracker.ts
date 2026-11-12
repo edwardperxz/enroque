@@ -16,6 +16,18 @@ export class CaptureTracker {
     this.capturedPieces.set(piece.color, pieces);
   }
 
+  /**
+   * Copia independiente: las simulaciones (búsqueda de la IA) capturan piezas
+   * y no deben ensuciar el registro de la partida real.
+   */
+  clone(): CaptureTracker {
+    const copy = new CaptureTracker();
+    for (const color of ['white', 'black'] as PieceColor[]) {
+      copy.capturedPieces.set(color, [...(this.capturedPieces.get(color) || [])]);
+    }
+    return copy;
+  }
+
   /** Devuelve una copia: el array interno no debe mutarse desde fuera. */
   getCapturedPieces(color: PieceColor): Piece[] {
     return [...(this.capturedPieces.get(color) || [])];

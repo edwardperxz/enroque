@@ -10,6 +10,8 @@ import { useAuth } from '../../contexts/AuthContext';
 import api from '../../services/api';
 import { soundManager } from '../../services/soundManager';
 import { GameController, DiceFive } from '@phosphor-icons/react';
+import { PageHeader } from '../components/PageHeader';
+import BackButton from '../components/BackButton';
 
 type ColorChoice = 'white' | 'black' | 'random';
 
@@ -77,23 +79,10 @@ export const CreateRoomPage: React.FC = () => {
   if (createdRoom) {
     return (
       <div className="play-ai-page">
-        <div className="play-ai-container">
+        <div className="play-ai-container play-ai-container--narrow">
+          <BackButton to="/dashboard" />
           {/* Header */}
-          <div className="play-ai-header">
-            <span className="play-ai-icon"><GameController size={48} weight="fill" /></span>
-            <h1>{t('room:create.roomCreated')}</h1>
-            <p className="play-ai-subtitle">
-              {t('room:create.shareCodePrompt')}
-            </p>
-          </div>
-
-          {/* Back button */}
-          <button
-            className="play-ai-back"
-            onClick={() => { soundManager.play('button-click'); navigate('/dashboard'); }}
-          >
-            {t('room:create.backToDashboard')}
-          </button>
+          <PageHeader icon={GameController} color="blue" kicker={t('common:pageKicker.createRoom')} title={t('room:create.roomCreated')} subtitle={t('room:create.shareCodePrompt')} />
 
           {/* Room Code Display */}
           <div className="room-code-created">
@@ -136,23 +125,10 @@ export const CreateRoomPage: React.FC = () => {
   // Room creation form — same structure as PlayAIPage
   return (
     <div className="play-ai-page">
-      <div className="play-ai-container">
+      <div className="play-ai-container play-ai-container--narrow">
+        <BackButton to="/dashboard" />
         {/* Header */}
-        <div className="play-ai-header">
-          <span className="play-ai-icon"><GameController size={48} weight="fill" /></span>
-          <h1>{t('room:create.title')}</h1>
-          <p className="play-ai-subtitle">
-            {t('room:create.shareCodePrompt')}
-          </p>
-        </div>
-
-        {/* Back button */}
-        <button
-          className="play-ai-back"
-          onClick={() => { soundManager.play('button-click'); navigate('/dashboard'); }}
-        >
-          Volver al Dashboard
-        </button>
+        <PageHeader icon={GameController} color="blue" kicker={t('common:pageKicker.createRoom')} title={t('room:create.title')} subtitle={t('room:create.subtitle')} />
 
         {/* Color Selection */}
         <div className="color-selection">

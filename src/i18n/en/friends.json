@@ -36,6 +36,8 @@
     "accepted": "accepted the invitation!",
     "rejected": "rejected the invitation",
     "goToGame": "Go to Game",
-    "close": "Close"
+    "close": "Close",
+    "hint": "We'll create a private room and notify them right away. You'll wait for them in the waiting room.",
+    "error": "Couldn't send the invitation. Please try again."
   }
 }

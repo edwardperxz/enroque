@@ -35,7 +35,7 @@ const NOTIFICATION_COLORS: Record<string, string> = {
 };
 
 export function NotificationCenter({ onNavigate, onClose }: NotificationCenterProps) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const [notifications, setNotifications] = useState<Notification[]>([]);
   const [unreadCount, setUnreadCount] = useState(0);
   const [loading, setLoading] = useState(true);
@@ -62,47 +62,14 @@ export function NotificationCenter({ onNavigate, onClose }: NotificationCenterPr
     fetchNotifications();
   }, []);
 
-  // Listen for new notifications via socket
+  // Notificación nueva en tiempo real: se recarga la lista para tener el id real de la BD
+  // (marcarla como leída usa ese id). Solo se quita ESTE listener: offAll también borraba
+  // el del contador de la cabecera.
   useEffect(() => {
-    socketService.on('notification:new', (data: any) => {
-      setUnreadCount(prev => prev + 1);
-      // Add to local list
-      setNotifications(prev => [
-        {
-          id: Date.now().toString(),
-          type: data.type,
-          message: data.message,
-          link: data.link || null,
-          read: false,
-          createdAt: new Date().toISOString(),
-        },
-        ...prev,
-      ]);
-    });
-
+    const handleNew = () => { fetchNotifications(); };
+    socketService.on('notification:new', handleNew);
     return () => {
-      socketService.offAll('notification:new');
-    };
-  }, []);
-
-  // Listen for game invites
-  useEffect(() => {
-    socketService.on('game:invite-received', (data: any) => {
-      const inviteNotification: Notification = {
-        id: Date.now().toString(),
-        type: 'game_invite',
-        message: t('friends:inviteModal.sent'),
-        link: `/game/${data.roomCode}`,
-        read: false,
-        createdAt: new Date().toISOString(),
-      };
-
-      setUnreadCount(prev => prev + 1);
-      setNotifications(prev => [inviteNotification, ...prev]);
-    });
-
-    return () => {
-      socketService.offAll('game:invite-received');
+      socketService.off('notification:new', handleNew);
     };
   }, []);
 
@@ -153,7 +120,7 @@ export function NotificationCenter({ onNavigate, onClose }: NotificationCenterPr
     if (diffMins < 1) return t('common:time.now');
     if (diffMins < 60) return t('common:time.minutesAgo', { n: diffMins });
     if (diffMins < 1440) return t('common:time.hoursAgo', { n: Math.floor(diffMins / 60) });
-    return date.toLocaleDateString('es-ES');
+    return date.toLocaleDateString(i18n.language);
   };
 
   if (loading) {

@@ -18,5 +18,16 @@
   "notInProgress": "This match is not in progress",
   "joinError": "Couldn't join as spectator",
   "codeLabel": "Spectating — Code: {{code}}",
-  "drawResult": "The match ended in a draw"
+  "drawResult": "The match ended in a draw",
+  "winnerTitle": "{{name}} wins!",
+  "drawTitle": "It's a draw!",
+  "endReason": {
+    "resign": "Their opponent resigned.",
+    "king": "Captured the enemy king, which had no shield.",
+    "checkmate": "Checkmate.",
+    "draw": "Nobody could win: stalemate or empty deck."
+  },
+  "viewAnalysis": "View analysis",
+  "leaveRoom": "Leave the room",
+  "viewFinalBoard": "Keep viewing the final board"
 }

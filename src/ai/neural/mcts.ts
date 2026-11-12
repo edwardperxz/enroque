@@ -372,7 +372,7 @@ export class MCTS {
       board: state.board.clone(),
       players: new Map(state.players),
       moveHistory: [],
-      captureTracker: state.captureTracker,
+      captureTracker: state.captureTracker?.clone(),
       deck: state.deck
     };
 

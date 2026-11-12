@@ -17,7 +17,7 @@ interface GameChatProps {
 }
 
 export const GameChat: React.FC<GameChatProps> = ({ gameId, myUsername, isOpen, onToggle }) => {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [input, setInput] = useState('');
   const messagesEndRef = useRef<HTMLDivElement>(null);
@@ -82,7 +82,7 @@ export const GameChat: React.FC<GameChatProps> = ({ gameId, myUsername, isOpen, 
   };
 
   const formatTime = (date: Date) => {
-    return date.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' });
+    return date.toLocaleTimeString(i18n.language, { hour: '2-digit', minute: '2-digit' });
   };
 
   if (!isOpen) {
@@ -96,6 +96,7 @@ export const GameChat: React.FC<GameChatProps> = ({ gameId, myUsername, isOpen, 
         <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
           <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
         </svg>
+        <span className="chat-toggle-label">{t('chat:title')}</span>
       </button>
     );
   }

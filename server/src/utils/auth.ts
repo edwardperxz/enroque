@@ -34,3 +34,17 @@ export function requireAuth(req: Request, res: Response, next: NextFunction): vo
 }
 
 
+
+/**
+ * Usuario del token Bearer si viene uno válido; null si no hay token o no es válido.
+ * Para rutas que admiten tanto invitados como usuarios registrados (salas privadas).
+ */
+export function getOptionalUser(req: Request): TokenPayload | null {
+  const authHeader = req.headers.authorization;
+  if (!authHeader || !authHeader.startsWith('Bearer ')) return null;
+  try {
+    return verifyAccessToken(authHeader.substring(7));
+  } catch {
+    return null;
+  }
+}

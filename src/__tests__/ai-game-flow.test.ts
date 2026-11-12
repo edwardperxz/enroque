@@ -79,7 +79,15 @@ async function simulateFullTurn(aiPlayer: AIPlayer, gameState: GameState, tm: Tu
     tm.endTurn(gameState);
   }
 
-  return gameState.phase === 'playing';
+  return isValidPhaseAfterTurn(gameState);
+}
+
+/**
+ * Con una carta de 4+ movimientos la IA puede capturar el rey ya en el primer turno
+ * (p. ej. e4, Dh5, Dxf7, Dxe8), así que terminar la partida también es un resultado válido.
+ */
+function isValidPhaseAfterTurn(gameState: GameState): boolean {
+  return ['playing', 'king-captured', 'finished'].includes(gameState.phase);
 }
 
 describe('AI Game Flow - Turn Management', () => {
@@ -115,15 +123,19 @@ describe('AI Game Flow - Turn Management', () => {
     it('should switch player after all moves consumed', () => {
       const { state, tm } = createTestGame();
       const originalPlayer = state.currentPlayer; // 'white'
-      tm.startTurn(state);
+      // La carta robada se lee del resultado: Skip/+2 llaman a endTurn(), que limpia currentCard
+      const drawn = tm.startTurn(state).card?.type;
 
       // If Skip was drawn, endTurn was already called and player switched
-      if (state.currentCard?.type === 'skip' || state.currentCard?.type === 'draw-two') {
+      if (drawn === 'skip' || drawn === 'draw-two') {
         // Skip/+2 already called endTurn, so player should have changed
         expect(state.currentPlayer).not.toBe(originalPlayer);
         return;
       }
 
+      // currentPlayer es el EJÉRCITO que mueve: un Reverse lo cambia al robar la carta,
+      // así que la referencia es el ejército tras aplicar el efecto.
+      const armyThisTurn = state.currentPlayer;
       const movesToMake = state.movesRemaining;
 
       // Consume all moves
@@ -132,25 +144,25 @@ describe('AI Game Flow - Turn Management', () => {
       }
 
       expect(state.movesRemaining).toBe(0);
-      // makeMove calls endTurn internally when movesRemaining reaches 0
-      // So currentPlayer should have changed
-      expect(state.currentPlayer).not.toBe(originalPlayer);
+      // makeMove calls endTurn internally when movesRemaining reaches 0,
+      // so the other army should be on move now
+      expect(state.currentPlayer).not.toBe(armyThisTurn);
     });
 
     it('should complete a full white-then-black cycle', () => {
       const { state, tm } = createTestGame();
 
-      // White turn
-      tm.startTurn(state);
+      // White turn (la carta se lee del resultado: Skip/+2 limpian currentCard al cerrar el turno)
+      const whiteCard = tm.startTurn(state).card?.type;
 
       // Handle Skip/Draw-Two: endTurn already called, player switched
-      if (state.currentCard?.type === 'skip' || state.currentCard?.type === 'draw-two') {
+      if (whiteCard === 'skip' || whiteCard === 'draw-two') {
         expect(state.currentPlayer).toBe('black');
         return;
       }
 
       // Reverse: el jugador pasa a mandar sobre el otro ejército y juega 1 movimiento
-      if (state.currentCard?.type === 'reverse') {
+      if (whiteCard === 'reverse') {
         expect(state.currentPlayer).toBe('black');
         expect(state.movesRemaining).toBe(1);
         return;
@@ -170,12 +182,18 @@ describe('AI Game Flow - Turn Management', () => {
       expect(state.currentPlayer).toBe('black');
 
       // Black turn
-      tm.startTurn(state);
+      const cardType = tm.startTurn(state).card?.type as CardType | undefined;
 
       // Handle Skip/Draw-Two: endTurn already called, player switched back
-      const cardType = state.currentCard?.type as CardType | undefined;
       if (cardType === 'skip' || cardType === 'draw-two') {
         expect(state.currentPlayer).toBe('white');
+        return;
+      }
+
+      // Reverse en el turno de negras: pasa a mover el ejército blanco con 1 movimiento
+      if (cardType === 'reverse') {
+        expect(state.currentPlayer).toBe('white');
+        expect(state.movesRemaining).toBe(1);
         return;
       }
 
@@ -199,6 +217,11 @@ describe('AI Game Flow - Turn Management', () => {
       tm.startTurn(state);
 
       const decision = await aiPlayer.selectMove(state);
+      // Skip/+2 cierran el turno al robar: no quedan movimientos y la IA no debe proponer ninguno
+      if (state.movesRemaining === 0) {
+        expect(decision.moves.length).toBe(0);
+        return;
+      }
       expect(decision.moves.length).toBeGreaterThan(0);
 
       // Verify first move is valid - check that piece belongs to the current player
@@ -229,10 +252,10 @@ describe('AI Game Flow - Turn Management', () => {
       // If Skip was drawn, turn already passed to black
       // If Reverse was drawn, currentPlayer might still be white but colorSwapped is true
       // In normal case, turn passes to black
-      expect(state.phase).toBe('playing');
+      expect(isValidPhaseAfterTurn(state)).toBe(true);
 
       // Human should be able to start their turn if it's black's turn
-      if (state.currentPlayer === 'black') {
+      if (state.phase === 'playing' && state.currentPlayer === 'black') {
         tm.startTurn(state);
         expect(state.phase).toBe('playing');
       }
@@ -245,13 +268,13 @@ describe('AI Game Flow - Turn Management', () => {
       // Just verify that 2 turns can complete without errors
       for (let i = 0; i < 2 && state.phase === 'playing'; i++) {
         await simulateFullTurn(aiPlayer, state, tm);
-        expect(state.phase).toBe('playing');
+        expect(isValidPhaseAfterTurn(state)).toBe(true);
         // Consume remaining moves
         while (state.movesRemaining > 0 && state.phase === 'playing') {
           if (!makeMoveOrSkip(state, tm)) break;
         }
       }
-      expect(state.phase).toBe('playing');
+      expect(isValidPhaseAfterTurn(state)).toBe(true);
     }, { timeout: 30000 });
   });
 
@@ -272,10 +295,10 @@ describe('AI Game Flow - Turn Management', () => {
         // If Skip was drawn, turn already passed to black
         // If Reverse was drawn, currentPlayer is still white but colorSwapped is true
         // In normal case, turn passes to black
-        expect(state.phase).toBe('playing');
+        expect(isValidPhaseAfterTurn(state)).toBe(true);
 
         // Human can try to start their turn (may need to handle Skip/Reverse cases)
-        if (state.currentPlayer === 'black' || state.currentCard?.type === 'reverse') {
+        if (state.phase === 'playing' && (state.currentPlayer === 'black' || state.currentCard?.type === 'reverse')) {
           tm.startTurn(state);
           expect(state.phase).toBe('playing');
         }

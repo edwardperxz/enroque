@@ -6,6 +6,8 @@ import { useAuth } from '../../contexts/AuthContext';
 import { soundManager } from '../../services/soundManager';
 import { CheckCircle, Star, XCircle, Check } from '@phosphor-icons/react';
 import BackButton from '../components/BackButton';
+import { PageHeader } from '../components/PageHeader';
+import { Trophy } from '@phosphor-icons/react';
 
 export function TournamentBracketPage() {
   const { t } = useTranslation();
@@ -62,7 +64,8 @@ export function TournamentBracketPage() {
     if (!id) return;
     try {
       const { roomCode } = await tournamentService.startMatch(id, matchId);
-      navigate(`/game/${roomCode}`);
+      // La sala de espera guarda la sesión de sala y arranca la partida al entrar los jugadores
+      navigate(`/rooms/${roomCode}/waiting`);
     } catch (err: any) {
       setError(err.message);
     }
@@ -127,14 +130,19 @@ export function TournamentBracketPage() {
       <div className="bracket-container">
         <div className="bracket-header">
           <BackButton to="/tournaments" />
-          <div className="bracket-title-section">
-            <h1 className="bracket-title">{tournament.name}</h1>
-            <span className={`bracket-status status-${tournament.status.toLowerCase()}`}>
-              {tournament.status === 'REGISTRATION' && t('tournaments:status.registration')}
-              {tournament.status === 'IN_PROGRESS' && t('tournaments:status.ongoing')}
-              {tournament.status === 'FINISHED' && t('tournaments:status.finished')}
-            </span>
-          </div>
+          <PageHeader
+            icon={Trophy}
+            color="red"
+            kicker={t('common:pageKicker.bracket')}
+            title={tournament.name}
+            actions={
+              <span className={`bracket-status status-${tournament.status.toLowerCase()}`}>
+                {tournament.status === 'REGISTRATION' && t('tournaments:status.registration')}
+                {tournament.status === 'IN_PROGRESS' && t('tournaments:status.ongoing')}
+                {tournament.status === 'FINISHED' && t('tournaments:status.finished')}
+              </span>
+            }
+          />
         </div>
 
         {error && <div className="tournament-error">{error}</div>}
@@ -233,7 +241,7 @@ export function TournamentBracketPage() {
                           {match.roomCode && match.status === 'IN_PROGRESS' && (
                             <button
                               className="btn-play-match"
-                              onClick={() => navigate(`/game/${match.roomCode}`)}
+                              onClick={() => navigate(`/rooms/${match.roomCode}/waiting`)}
                             >
                               {t('tournaments:bracket.goToMatch')}
                             </button>

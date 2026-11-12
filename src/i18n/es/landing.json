@@ -1,112 +1,133 @@
 {
+  "nav": {
+    "rules": "Reglas",
+    "about": "Acerca de",
+    "login": "Iniciar sesión",
+    "register": "Crear cuenta",
+    "dashboard": "Ir a mi panel"
+  },
   "hero": {
+    "kicker": "Ajedrez + cartas",
     "title": "El ajedrez que te atreves a jugar",
     "subtitle": "¿Y si cada jugada dependiera de una carta? Fusionamos la estrategia del ajedrez con el caos de las cartas. Roba, improvisa, captura.",
-    "playNow": "Jugar Ahora",
-    "startPlaying": "Comenzar a Jugar",
-    "login": "Iniciar Sesión"
-  },
-  "badges": {
-    "title": "Colecciona tu gloria",
-    "subtitle": "Cada partida te acerca a un logro. ¿Cuál será el tuyo?",
-    "firstKing": {
-      "name": "Primer Rey Cazado",
-      "desc": "Captura tu primer rey"
-    },
-    "reverseMaster": {
-      "name": "Maestro del Reverse",
-      "desc": "Gana una partida cambiando de bando"
-    },
-    "unstreak": {
-      "name": "Racha Imparable",
-      "desc": "5 victorias consecutivas"
-    },
-    "nightStrategist": {
-      "name": "Estratega Nocturno",
-      "desc": "Juega después de medianoche"
+    "playNow": "Jugar ahora",
+    "startPlaying": "Empezar gratis",
+    "login": "Ya tengo cuenta",
+    "knightHint": "Toca el caballo para verlo saltar",
+    "chips": {
+      "free": "100% gratis",
+      "realtime": "Tiempo real",
+      "ai": "IA de 4 niveles"
     }
   },
+  "howto": {
+    "kicker": "Cómo se juega",
+    "title": "Cuatro cartas y estás dentro",
+    "step1": {
+      "title": "Roba tu destino",
+      "desc": "Empiezas cada turno robando una carta del mazo."
+    },
+    "step2": {
+      "title": "¿Qué te tocó?",
+      "desc": "Numérica: mueves piezas. Especial: un poder en tus manos."
+    },
+    "step3": {
+      "title": "Ataca, defiende, improvisa",
+      "desc": "Mueve tus piezas con la libertad que te da la carta."
+    },
+    "step4": {
+      "title": "El rey es tuyo",
+      "desc": "El objetivo es simple y brutal: captura al rey rival."
+    },
+    "fullRules": "Ver reglas completas"
+  },
   "features": {
+    "kicker": "Lo que lo hace distinto",
     "title": "Las reglas, reinventadas",
     "chess": {
       "title": "Tablero real, piezas reales",
-      "desc": "El tablero de siempre. Las piezas de siempre. Pero las reglas... eso es otra historia."
+      "desc": "El tablero de siempre, las piezas de siempre. Las reglas… eso es otra historia."
     },
     "cards": {
       "title": "Cada turno, una carta decide",
-      "desc": "Robas una carta y todo puede cambiar. Número, poder, caos. Tú decides."
+      "desc": "Robas una carta y todo puede cambiar: número, poder o caos."
     },
     "king": {
-      "title": "Aquí el rey CAE de verdad",
-      "desc": "El jaque mate existe, pero puedes salvarte. Si no, cazas al rey con las manos."
+      "title": "Aquí el rey cae de verdad",
+      "desc": "El jaque existe, pero puedes salvarte. Si no, te cazan al rey."
     },
     "reverse": {
-      "title": "Reverse: ahora juegas con las negras",
-      "desc": "Una carta y cambias de bando. El tablero se vuelve tuyo."
+      "title": "Reverse: cambia de bando",
+      "desc": "Una carta y el tablero se da la vuelta. Ahora juegas con el otro color."
     },
     "fast": {
       "title": "Partidas que enganchan",
-      "desc": "3 minutos por turno. Sin eternidades. Solo adrenalina."
+      "desc": "3 minutos por turno. Sin eternidades, solo adrenalina."
     },
     "elo": {
       "title": "Sube en el ranking",
-      "desc": "Cada partida cuenta. Tu ELO sube. Los demás miran."
+      "desc": "Cada partida clasificatoria cuenta: tu rating sube y los demás miran."
     }
   },
   "modes": {
+    "kicker": "Elige tu mesa",
     "title": "Tu partida, tus reglas",
     "private": {
       "title": "Sala privada",
-      "desc": "Crea tu sala, pon tus reglas, invita a quien quieras",
+      "desc": "Crea tu sala y comparte el código con quien quieras.",
       "list": [
-        "Código de 3 dígitos — así de simple",
-        "Reglas personalizables — tú mandas",
-        "Sin presión — juega a tu ritmo"
+        "Código de 3 dígitos, así de simple",
+        "Tú eliges con qué color juegas",
+        "Sin presión, a tu ritmo"
       ]
     },
     "ranked": {
-      "title": "Ranked online",
-      "desc": "Cola ranked. Sin excusas.",
+      "title": "Online clasificatoria",
+      "desc": "Entra a la cola y demuestra lo que vales.",
       "list": [
-        "Emparejamiento por ELO — rivales a tu nivel",
-        "Juego en tiempo real — sin pausa",
-        "Rating que sube o baja — demuéstralo"
+        "Emparejamiento por rating",
+        "Juego en tiempo real, sin pausas",
+        "Tu rating sube o baja con cada partida"
       ]
     },
     "ai": {
-      "title": "¿Primera vez? La IA te espera",
-      "desc": "¿Quieres tantear el terreno antes de lanzarte?",
+      "title": "Contra la IA",
+      "desc": "¿Primera vez? Tantea el terreno antes de lanzarte.",
       "list": [
-        "4 niveles — de principiante a bestia",
-        "IA inteligente — no te regala nada",
+        "4 niveles: de principiante a bestia",
+        "Una IA que no te regala nada",
         "Ideal para aprender las reglas"
       ]
     }
   },
-  "howto": {
-    "title": "En 4 pasos",
-    "step1": {
-      "title": "Roba tu destino",
-      "desc": "Empieza tu turno robando una carta del mazo"
+  "badges": {
+    "kicker": "Logros",
+    "title": "Colecciona tu gloria",
+    "subtitle": "Cada partida te acerca a un logro. ¿Cuál será el tuyo?",
+    "firstKing": {
+      "name": "Primer rey cazado",
+      "desc": "Captura tu primer rey"
     },
-    "step2": {
-      "title": "¿Qué te tocó?",
-      "desc": "Numérica: mueves piezas. Especial: poder en tus manos."
+    "reverseMaster": {
+      "name": "Maestro del Reverse",
+      "desc": "Gana una partida después de cambiar de bando"
     },
-    "step3": {
-      "title": "Ataca, defiende, improvisa",
-      "desc": "Mueve las piezas del ajedrez con la libertad que te da la carta"
+    "unstreak": {
+      "name": "Racha imparable",
+      "desc": "5 victorias seguidas"
     },
-    "step4": {
-      "title": "El rey es tuyo",
-      "desc": "El objetivo es simple y brutal: captura al rey rival"
-    },
-    "fullRules": "Reglas completas"
+    "nightStrategist": {
+      "name": "Estratega nocturno",
+      "desc": "Juega después de medianoche"
+    }
   },
   "cta": {
     "title": "El tablero te está esperando",
     "subtitle": "¿Vas a dejar que se enfríe?",
-    "dashboard": "Ir al Dashboard",
-    "createAccount": "Crear Cuenta Gratis"
+    "dashboard": "Ir a mi panel",
+    "createAccount": "Crear cuenta gratis"
+  },
+  "footer": {
+    "tagline": "Ajedrez con cartas. Hecho para atreverse."
   }
 }

@@ -6,6 +6,7 @@ import { soundManager } from '../../services/soundManager';
 import userService, { UserProfile } from '../../services/userService';
 import { GameController, Trophy, Skull, Handshake, Fire, Star } from '@phosphor-icons/react';
 import BackButton from '../components/BackButton';
+import { PageHeader } from '../components/PageHeader';
 
 const DEFAULT_STATS: UserProfile = {
   id: '',
@@ -89,11 +90,14 @@ export const ProfilePage: React.FC = () => {
         )}
 
         {/* Cabecera del perfil */}
-        <div className="profile-header">
-          <div className="profile-avatar" aria-hidden="true">{getInitial(profile.username)}</div>
-          <h1 className="profile-name">{profile.username}</h1>
-          <p className="profile-subtitle">{t('profile:rating', { rating: profile.rating, peak: Math.max(profile.ratingPeak ?? 0, profile.rating) })}</p>
-        </div>
+        <PageHeader
+          icon={Trophy}
+          color="yellow"
+          kicker={t('common:pageKicker.profile')}
+          title={profile.username}
+          subtitle={t('profile:rating', { rating: profile.rating, peak: Math.max(profile.ratingPeak ?? 0, profile.rating) })}
+          visual={<div className="profile-avatar ph-avatar" aria-hidden="true">{getInitial(profile.username)}</div>}
+        />
 
         {/* Estadísticas principales */}
         <div className="profile-stats-grid">

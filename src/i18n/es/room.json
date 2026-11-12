@@ -12,7 +12,8 @@
     "enterRoom": "Entrar a la Sala",
     "createRoom": "Crear Sala",
     "creating": "Creando...",
-    "backToDashboard": "Volver al Dashboard"
+    "backToDashboard": "Volver al Dashboard",
+    "subtitle": "Elige tu color y te daremos un código para invitar a un amigo."
   },
   "waiting": {
     "title": "Sala de Espera",
@@ -27,7 +28,9 @@
     "white": "Blancas",
     "black": "Negras",
     "joining": "Uniéndote a la sala...",
-    "waitForCreator": "Espera a que el creador inicie la partida."
+    "waitForCreator": "Espera a que el creador inicie la partida.",
+    "codeLabel": "Código de la sala",
+    "codeHint": "Pásaselo a tu rival: lo escribe en «Unirse a partida» desde su inicio."
   },
   "errors": {
     "enterName": "Ingresa tu nombre",

@@ -4,6 +4,10 @@ import { Router } from './router';
 import { AuthProvider } from './contexts/AuthContext';
 import './i18n/config';
 import './index.css';
+import './ui/styles/brand3d.css';
+import './ui/styles/theme3d.css';
+import './ui/styles/layout3d.css';
+import './ui/styles/responsive.css';
 
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>

@@ -7,7 +7,8 @@
     "board": "Board",
     "language": "Language",
     "theme": "Theme",
-    "privacy": "Privacy"
+    "privacy": "Privacy",
+    "appearance": "Appearance"
   },
   "toggles": {
     "soundEffects": "Sound effects",
@@ -33,5 +34,25 @@
   "reset": {
     "button": "Reset all",
     "saved": "Saved"
+  },
+  "dashboardStyle": {
+    "label": "Home dashboard style",
+    "desc": "Choose how your dashboard looks. Applies when you go back home.",
+    "noWebgl": "Requires 3D (WebGL), not available in this browser.",
+    "active": "Active",
+    "options": {
+      "knight": {
+        "name": "3D Knight",
+        "desc": "The logo's knight in 3D, with its card mane, greets you and jumps when tapped."
+      },
+      "board": {
+        "name": "Travel board",
+        "desc": "A 3D board where every square is a section: the knight jumps to it."
+      },
+      "hand": {
+        "name": "Card hand",
+        "desc": "Your sections as a hand of flipping cards. Lightweight, no 3D."
+      }
+    }
   }
 }

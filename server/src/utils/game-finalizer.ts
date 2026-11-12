@@ -16,7 +16,7 @@ export async function finalizeGame(
       where: { id: gameId },
       include: {
         moves: {
-          orderBy: { moveNumber: 'asc' }
+          orderBy: [{ moveNumber: 'asc' }, { timestamp: 'asc' }]
         }
       }
     });
@@ -26,11 +26,9 @@ export async function finalizeGame(
       return;
     }
 
-    // Solo aplicar ELO en partidas multijugador (MATCHMAKED)
-    if (room.matchType !== 'MATCHMAKED') {
-      logger.info(`Partida ${gameId} es ${room.matchType}, no se actualizan ratings ELO`);
-      return;
-    }
+    // Solo las partidas de emparejamiento cambian el rating; las privadas entre dos
+    // cuentas también quedan en el historial (para poder abrir su análisis), sin ELO.
+    const rated = room.matchType === 'MATCHMAKED';
 
     // Solo procesar si ambos jugadores tienen userId (partidas entre usuarios)
     if (!room.player1UserId || !room.player2UserId) {
@@ -54,14 +52,14 @@ export async function finalizeGame(
       return;
     }
 
-    // Calcular nuevos ratings
-    const { ratingChange1, ratingChange2, newRating1, newRating2 } = calculateNewRatings(
-      player1.rating,
-      player2.rating,
-      winnerId,
-      room.player1UserId,
-      room.player2UserId
-    );
+    // Calcular nuevos ratings (sin cambio en partidas no puntuadas)
+    const { ratingChange1, ratingChange2, newRating1, newRating2 } = rated
+      ? calculateNewRatings(player1.rating, player2.rating, winnerId, room.player1UserId, room.player2UserId)
+      : { ratingChange1: 0, ratingChange2: 0, newRating1: player1.rating, newRating2: player2.rating };
+
+    // Una partida solo se registra una vez (roomId es único en el historial)
+    const alreadyRecorded = await prisma.matchHistory.findUnique({ where: { roomId: gameId } });
+    if (alreadyRecorded) return;
 
     // Calcular duración de la partida
     const startTime = room.startedAt || room.createdAt;
@@ -122,3 +120,52 @@ export async function finalizeGame(
     logger.error('Error al finalizar partida y actualizar ratings:', error);
   }
 }
+
+// ---------- Fin de partida ----------
+export const parseJson = (raw: unknown): any => {
+  if (typeof raw !== 'string') return null;
+  try { return JSON.parse(raw); } catch { return null; }
+};
+
+/**
+ * Asiento (1 = creador de la sala, 2 = rival) que controla un color ahora mismo.
+ * Cada Reverse intercambia los ejércitos, así que el color inicial no basta.
+ */
+export const seatControlling = (room: any, color: string, colorSwapped: boolean): 1 | 2 => {
+  const p1Start = String(room.player1Color || 'WHITE').toUpperCase() === 'BLACK' ? 'BLACK' : 'WHITE';
+  const p1Now = colorSwapped ? (p1Start === 'WHITE' ? 'BLACK' : 'WHITE') : p1Start;
+  return String(color).toUpperCase() === p1Now ? 1 : 2;
+};
+
+export const seatPlayerId = (room: any, seat: 1 | 2): string | null =>
+  seat === 1 ? (room.player1UserId || room.player1Id || null) : (room.player2UserId || room.player2Id || null);
+
+/**
+ * Si el estado que envía el cliente dice que la partida terminó (jaque mate, rey
+ * capturado sin escudo, tablas), se cierra también en el servidor: estado
+ * FINISHED, ganador, historial y rating. Antes solo se cerraba al rendirse, y el
+ * resto de partidas quedaban «en curso» y el análisis las daba por tablas.
+ */
+export const finishIfOver = async (gameId: string, boardState: unknown): Promise<void> => {
+  const state = parseJson(boardState);
+  const phase = state?.phase;
+  if (phase !== 'finished' && phase !== 'draw') return;
+
+  const room = await prisma.gameRoom.findUnique({ where: { id: gameId } });
+  if (!room || room.status !== 'PLAYING') return;
+
+  let winnerId: string | null = null;
+  if (phase === 'finished' && (state.winner === 'white' || state.winner === 'black')) {
+    winnerId = seatPlayerId(room, seatControlling(room, state.winner, !!state.colorSwapped));
+  }
+
+  // Solo la primera notificación cierra la partida (pueden llegar dos casi a la vez).
+  const closed = await prisma.gameRoom.updateMany({
+    where: { id: gameId, status: 'PLAYING' },
+    data: { status: 'FINISHED', winnerId, finishedAt: new Date() },
+  });
+  if (closed.count > 0) {
+    await finalizeGame(gameId, winnerId);
+    logger.info(`Partida ${gameId} terminada (${phase}) · ganador: ${winnerId ?? 'tablas'}`);
+  }
+};

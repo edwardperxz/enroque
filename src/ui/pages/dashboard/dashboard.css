@@ -1,0 +1,554 @@
+/* ============================================================
+   DASHBOARD 3D · ENROQUE
+   Tres estilos: Caballo 3D (knight), Tablero viajero (board),
+   Mano de cartas (hand). Solo tokens de brand/tokens.css.
+   Prefijo .dsh-* para no chocar con estilos heredados.
+   ============================================================ */
+
+.dsh-page {
+  position: relative;
+  max-width: 1180px;
+  margin: 0 auto;
+  padding-bottom: var(--space-7);
+  isolation: isolate;
+}
+
+/* ---------- Estadísticas ---------- */
+.dsh-stats {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: var(--space-3);
+}
+.dsh-stat {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto 1fr;
+  grid-template-rows: auto auto;
+  column-gap: var(--space-2);
+  align-items: center;
+  padding: 12px 14px;
+  background: var(--dsh-surface);
+  border: 3px solid var(--color-outline);
+  border-radius: 16px;
+  box-shadow: 0 5px 0 var(--color-outline);
+  animation: dsh-pop 0.45s cubic-bezier(0.2, 0.9, 0.3, 1.4) both;
+  animation-delay: calc(var(--i, 0) * 50ms + 120ms);
+}
+.dsh-stat::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto;
+  height: 6px;
+  border-radius: 12px 12px 0 0;
+  background: var(--c);
+}
+.dsh-stat-icon {
+  grid-row: span 2;
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  color: var(--c-ink);
+  background: var(--c);
+  border: 2px solid var(--color-outline);
+}
+.dsh-stat-value {
+  font-family: var(--font-display);
+  font-size: var(--text-2xl);
+  line-height: 1;
+  color: var(--dsh-text);
+}
+.dsh-stat-label {
+  font-size: var(--text-badge);
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  color: var(--dsh-text-3);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Variante "mazo": stats como cartas apiladas */
+.dsh-stats--deck .dsh-stat {
+  grid-template-columns: 1fr;
+  justify-items: center;
+  text-align: center;
+  row-gap: 4px;
+  padding: 16px 8px 12px;
+  border-radius: 14px;
+  transform: rotate(calc((var(--i) - 2.5) * 1.6deg));
+  box-shadow: 0 5px 0 var(--color-outline), 6px 8px 0 -2px var(--c);
+  transition: transform 0.25s cubic-bezier(0.2, 0.9, 0.3, 1.4);
+}
+.dsh-stats--deck .dsh-stat:hover { transform: translateY(-6px) rotate(0deg); }
+.dsh-stats--deck .dsh-stat-icon { grid-row: auto; }
+
+/* ---------- Tarjetas de sección (3D tilt) ---------- */
+.dsh-grid {
+  display: grid;
+  gap: var(--space-4);
+}
+.dsh-grid--play { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.dsh-grid--explore { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-3); }
+
+.dsh-scard {
+  min-width: 0;
+  --rx: 0deg;
+  --ry: 0deg;
+  --mx: 50%;
+  --my: 50%;
+  perspective: 900px;
+  animation: dsh-pop 0.5s cubic-bezier(0.2, 0.9, 0.3, 1.3) both;
+  animation-delay: calc(var(--i, 0) * 70ms + 200ms);
+}
+.dsh-scard-inner {
+  position: relative;
+  height: 100%;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-2);
+  padding: var(--space-5) var(--space-4) var(--space-4);
+  background: var(--dsh-surface);
+  border: 3px solid var(--color-outline);
+  border-radius: var(--dsh-radius);
+  box-shadow: 0 8px 0 var(--color-outline);
+  transform: rotateX(var(--rx)) rotateY(var(--ry));
+  transform-style: preserve-3d;
+  transition: transform 0.18s ease-out, box-shadow 0.2s ease;
+  color: var(--dsh-text);
+  text-align: left;
+  font: inherit;
+  overflow: hidden;
+}
+.dsh-scard-inner::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto;
+  height: 72px;
+  background: linear-gradient(180deg, var(--c-soft), transparent);
+  pointer-events: none;
+}
+.dsh-scard:hover .dsh-scard-inner { box-shadow: 0 12px 0 var(--color-outline), 0 18px 40px -12px var(--c); }
+.dsh-scard:hover .dsh-minicard { transform: rotate(4deg) translateY(-4px) translateZ(30px); }
+.dsh-scard-shine {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(circle at var(--mx) var(--my), rgba(255, 255, 255, 0.14), transparent 45%);
+  opacity: 0;
+  transition: opacity 0.2s;
+}
+.dsh-scard:hover .dsh-scard-shine { opacity: 1; }
+
+.dsh-scard--lg .dsh-minicard { margin-bottom: var(--space-2); transform: rotate(-6deg) translateZ(20px); }
+.dsh-scard--lg .dsh-scard-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-size: var(--text-xl);
+  letter-spacing: var(--tracking-display);
+  transform: translateZ(18px);
+}
+.dsh-scard--lg .dsh-scard-title svg { color: var(--c); }
+.dsh-scard--lg .dsh-scard-desc {
+  margin: 0 0 auto;
+  color: var(--dsh-text-2);
+  font-size: var(--text-small);
+  font-weight: 600;
+  line-height: 1.45;
+  padding-bottom: var(--space-3);
+}
+.dsh-scard--lg .dsh-btn { width: 100%; transform: translateZ(24px); }
+.dsh-scard--lg .dsh-btn:hover:not(:disabled) { transform: translateZ(24px) translateY(-2px); }
+.dsh-scard-hint { color: var(--dsh-text-3); font-size: var(--text-badge); font-weight: 700; }
+
+.dsh-scard--sm .dsh-scard-inner {
+  flex-direction: row;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border-radius: 18px;
+  box-shadow: 0 5px 0 var(--color-outline);
+  cursor: pointer;
+}
+.dsh-scard--sm .dsh-scard-inner::before { height: 100%; width: 70px; background: linear-gradient(90deg, var(--c-soft), transparent); }
+.dsh-scard--sm:hover .dsh-scard-inner { box-shadow: 0 8px 0 var(--color-outline); }
+.dsh-scard--sm .dsh-scard-inner:focus-visible { outline: 3px solid var(--color-card-yellow); outline-offset: 3px; }
+.dsh-scard-text { display: flex; flex-direction: column; min-width: 0; position: relative; }
+.dsh-scard--sm .dsh-scard-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 900;
+  font-size: var(--text-base);
+}
+.dsh-scard--sm .dsh-scard-desc {
+  color: var(--dsh-text-3);
+  font-size: var(--text-badge);
+  font-weight: 700;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* ---------- Unirse con código ---------- */
+.dsh-join {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  width: 100%;
+}
+.dsh-join-input {
+  flex: 1 1 90px;
+  min-width: 0;
+  font-family: var(--font-display);
+  font-size: var(--text-2xl);
+  letter-spacing: 8px;
+  text-align: center;
+  text-transform: uppercase;
+  color: var(--color-text-on-cream);
+  background: var(--color-cream);
+  border: 3px solid var(--color-outline);
+  border-radius: 14px;
+  padding: 6px 10px;
+  box-shadow: inset 0 4px 0 var(--color-cream-dark);
+}
+.dsh-join-input::placeholder { color: rgba(27, 24, 48, 0.3); }
+.dsh-join-input:focus { outline: 3px solid var(--color-card-yellow); outline-offset: 2px; }
+.dsh-join .dsh-btn { flex: 0 0 auto; width: auto; }
+.dsh-join-error {
+  flex-basis: 100%;
+  color: var(--color-card-red);
+  font-weight: 800;
+  font-size: var(--text-small);
+}
+
+/* ---------- Partidas recientes ---------- */
+.dsh-recent {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  background: var(--dsh-surface);
+  border: 3px solid var(--color-outline);
+  border-radius: var(--dsh-radius);
+  box-shadow: 0 8px 0 var(--color-outline);
+}
+.dsh-recent .dsh-section-title { margin-top: 0; }
+.dsh-recent-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-2); }
+.dsh-recent-item {
+  --c: var(--color-card-blue);
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  grid-template-areas: 'badge opp color' 'badge date color';
+  column-gap: var(--space-3);
+  align-items: center;
+  padding: 10px 12px;
+  background: var(--dsh-surface-2);
+  border: 2px solid var(--dsh-border);
+  border-left: 8px solid var(--c);
+  border-radius: 12px;
+  animation: dsh-pop 0.4s ease both;
+  animation-delay: calc(var(--i, 0) * 60ms + 250ms);
+}
+.dsh-result-win { --c: var(--color-card-green); }
+.dsh-result-loss { --c: var(--color-card-red); }
+.dsh-result-draw { --c: var(--color-card-yellow); }
+.dsh-recent-badge {
+  grid-area: badge;
+  font-family: var(--font-display);
+  font-size: var(--text-small);
+  color: #fff;
+  background: var(--c);
+  border: 2px solid var(--color-outline);
+  border-radius: 8px;
+  padding: 4px 8px;
+  min-width: 78px;
+  text-align: center;
+}
+.dsh-result-draw .dsh-recent-badge { color: var(--color-text-on-yellow); }
+.dsh-recent-opponent { grid-area: opp; font-weight: 800; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dsh-recent-date { grid-area: date; color: var(--dsh-text-3); font-size: var(--text-badge); font-weight: 700; }
+.dsh-recent-color {
+  grid-area: color;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  border: 2px solid var(--color-outline);
+}
+.dsh-piece-white { background: var(--color-piece-white); }
+.dsh-piece-black { background: var(--color-piece-black); box-shadow: inset 0 0 0 2px var(--color-text-muted); }
+.dsh-recent-empty {
+  margin: 0;
+  padding: var(--space-4);
+  text-align: center;
+  color: var(--dsh-text-2);
+  font-weight: 700;
+  border: 3px dashed var(--dsh-border);
+  border-radius: 14px;
+}
+.dsh-recent-skeleton { display: flex; flex-direction: column; gap: var(--space-2); }
+.dsh-recent-skeleton span {
+  height: 52px;
+  border-radius: 12px;
+  background: linear-gradient(90deg, var(--dsh-surface-2), var(--dsh-border), var(--dsh-surface-2));
+  background-size: 200% 100%;
+  animation: dsh-shimmer 1.2s linear infinite;
+}
+@keyframes dsh-shimmer { to { background-position: -200% 0; } }
+
+/* Variante "descarte": partidas como cartas tiradas sobre la mesa */
+.dsh-recent--discard .dsh-recent-list { flex-direction: row; flex-wrap: wrap; gap: var(--space-3); }
+.dsh-recent--discard .dsh-recent-item {
+  flex: 1 1 170px;
+  grid-template-columns: 1fr auto;
+  grid-template-areas: 'badge color' 'opp opp' 'date date';
+  row-gap: 6px;
+  border-left-width: 2px;
+  border-top: 8px solid var(--c);
+  transform: rotate(calc((var(--i) - 2) * 1.8deg));
+  box-shadow: 0 4px 0 var(--color-outline);
+}
+.dsh-recent--discard .dsh-recent-badge { justify-self: start; }
+
+/* ---------- Héroe ---------- */
+.dsh-hero {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1.05fr 1fr;
+  align-items: center;
+  gap: var(--space-5);
+  min-height: 440px;
+}
+.dsh-hero-actions { display: flex; flex-wrap: wrap; gap: var(--space-3); margin-top: var(--space-5); }
+.dsh-hero-stage {
+  position: relative;
+  height: 460px;
+  border-radius: 32px;
+}
+.dsh-stage-loading {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font-weight: 800;
+  color: var(--dsh-text-2);
+}
+
+/* Héroe compacto (tablero y mano) */
+.dsh-hero--compact {
+  grid-template-columns: auto 1fr;
+  min-height: 0;
+  gap: var(--space-4);
+}
+.dsh-hero-logo {
+  width: 120px;
+  height: 120px;
+  object-fit: contain;
+  filter: drop-shadow(0 6px 0 rgba(27, 24, 48, 0.35));
+  animation: dsh-bob 4s ease-in-out infinite;
+}
+@keyframes dsh-bob { 50% { transform: translateY(-8px) rotate(-3deg); } }
+
+.dsh-split {
+  display: grid;
+  grid-template-columns: 1.3fr 1fr;
+  gap: var(--space-5);
+  align-items: start;
+}
+
+/* ---------- Variante B: tablero ---------- */
+.dsh-board-layout {
+  display: grid;
+  grid-template-columns: 1.6fr 1fr;
+  gap: var(--space-5);
+  align-items: start;
+}
+/* Altura fija: si dependiera del panel lateral, el lienzo 3D se redimensionaba
+   (y el tablero "saltaba") cada vez que cambiaba la sección seleccionada. */
+.dsh-board-stage {
+  position: relative;
+  height: 560px;
+  border-radius: 28px;
+  background: radial-gradient(70% 60% at 50% 45%, rgba(132, 94, 247, 0.25), transparent 75%);
+  border: 3px solid transparent;
+  outline: none;
+}
+.dsh-board-stage:focus-visible { border-color: var(--color-card-yellow); }
+.dsh-board-label {
+  display: inline-block;
+  white-space: nowrap;
+  font-family: var(--font-display);
+  font-size: 15px;
+  color: var(--c-ink);
+  background: var(--c);
+  border: 3px solid var(--color-outline);
+  border-radius: 10px;
+  padding: 3px 10px;
+  box-shadow: 0 4px 0 var(--color-outline);
+  animation: dsh-pop 0.25s ease both;
+}
+.dsh-board-panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  padding: var(--space-5) var(--space-4);
+  background: var(--dsh-surface);
+  border: 3px solid var(--color-outline);
+  border-radius: var(--dsh-radius);
+  box-shadow: 0 8px 0 var(--color-outline);
+  transition: box-shadow 0.3s;
+}
+.dsh-board-detail {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-2);
+  animation: dsh-pop 0.3s cubic-bezier(0.2, 0.9, 0.3, 1.4) both;
+}
+.dsh-board-detail .dsh-minicard { margin-bottom: var(--space-2); }
+.dsh-board-detail-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-size: var(--text-2xl);
+}
+.dsh-board-detail-title svg { color: var(--c); }
+.dsh-board-detail-desc { margin: 0 0 var(--space-2); color: var(--dsh-text-2); font-weight: 600; }
+.dsh-board-detail .dsh-btn {
+  width: 100%;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  justify-content: center;
+}
+/* Altura constante del detalle: si cambiaba según la sección, la leyenda de
+   debajo se desplazaba entre mousedown y mouseup y el clic se perdía. */
+.dsh-board-detail {
+  min-height: 300px;
+}
+.dsh-board-detail .dsh-join { flex-wrap: nowrap; position: relative; }
+.dsh-board-detail .dsh-join .dsh-btn { width: auto; flex: 0 0 auto; }
+.dsh-board-detail .dsh-join-error {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  font-size: var(--text-small);
+}
+.dsh-board-legend {
+  list-style: none;
+  margin: 0;
+  padding: var(--space-3) 0 0;
+  border-top: 3px dashed var(--dsh-border);
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+}
+.dsh-legend-btn {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  padding: 7px 10px;
+  font: inherit;
+  font-size: var(--text-small);
+  font-weight: 800;
+  color: var(--dsh-text);
+  background: var(--dsh-surface-2);
+  border: 2px solid var(--dsh-border);
+  border-radius: 10px;
+  cursor: pointer;
+  text-align: left;
+  transition: transform 0.15s, background 0.15s, border-color 0.15s;
+}
+.dsh-legend-btn span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dsh-legend-btn svg { color: var(--c); flex-shrink: 0; }
+.dsh-legend-btn:hover,
+.dsh-legend-btn.is-active { border-color: var(--color-outline); background: var(--c-soft); transform: translateX(3px); }
+.dsh-legend-btn:focus-visible { outline: 3px solid var(--color-card-yellow); outline-offset: 2px; }
+
+/* ---------- Aislamiento del estilo global de <button> (index.css) ----------
+   El botón global pinta fondo rojo en hover y fuerza mayúsculas; aquí cada
+   botón del dashboard conserva su propio aspecto en todos los estados. */
+.dsh-link-btn,
+.dsh-link-btn:hover:not(:disabled),
+.dsh-link-btn:active:not(:disabled) {
+  background: none;
+  box-shadow: none;
+  transform: none;
+  padding-left: 0;
+  padding-right: 0;
+}
+.dsh-scard--sm .dsh-scard-inner:hover:not(:disabled),
+.dsh-scard--sm .dsh-scard-inner:active:not(:disabled) {
+  background: var(--dsh-surface);
+  transform: rotateX(var(--rx)) rotateY(var(--ry));
+}
+.dsh-legend-btn { box-shadow: none; }
+/* Vista previa (hover/foco): resalte suave, sin desplazar el botón */
+.dsh-legend-btn:hover:not(:disabled),
+.dsh-legend-btn.is-preview:not(:disabled) {
+  background: var(--c-soft);
+  border-color: var(--dsh-border);
+  box-shadow: none;
+  transform: none;
+  filter: none;
+}
+/* Seleccionado (fijado con clic/Enter) */
+.dsh-legend-btn.is-active,
+.dsh-legend-btn.is-active:hover:not(:disabled) {
+  color: var(--c-ink);
+  background: var(--c);
+  border-color: var(--color-outline);
+  box-shadow: 0 3px 0 var(--color-outline);
+  transform: none;
+}
+.dsh-legend-btn.is-active svg { color: inherit; }
+
+/* ---------- Responsive ---------- */
+@media (max-width: 1024px) {
+  .dsh-stats { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .dsh-grid--play { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .dsh-split,
+  .dsh-board-layout { grid-template-columns: 1fr; }
+}
+
+@media (max-width: 760px) {
+  .dsh-hero { grid-template-columns: 1fr; min-height: 0; gap: var(--space-3); }
+  .dsh-hero-stage { height: 340px; order: -1; }
+  .dsh-hero-text { text-align: center; }
+  .dsh-hero-sub { margin: 0 auto; }
+  .dsh-hero-actions { justify-content: center; }
+  .dsh-hero--compact { grid-template-columns: 1fr; justify-items: center; }
+  .dsh-hero-logo { width: 96px; height: 96px; }
+  .dsh-board-stage { height: 380px; }
+}
+
+@media (max-width: 520px) {
+  .dsh-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-2); }
+  .dsh-grid--play,
+  .dsh-grid--explore { grid-template-columns: minmax(0, 1fr); }
+  .dsh-board-legend { grid-template-columns: 1fr 1fr; }
+  .dsh-hero-actions .dsh-btn { flex: 1 1 100%; }
+}
+
+/* Mini-carta con el icono de la sección (panel del tablero viajero) */
+.dsh-minicard--icon .dsh-minicard-icon {
+  width: 62%;
+  height: auto;
+  color: var(--c);
+  filter: drop-shadow(2px 0 0 var(--color-outline)) drop-shadow(-2px 0 0 var(--color-outline))
+    drop-shadow(0 2px 0 var(--color-outline)) drop-shadow(0 -2px 0 var(--color-outline));
+}
+.dsh-minicard--icon.dsh-c-yellow .dsh-minicard-icon { color: #c79a00; }

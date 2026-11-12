@@ -18,5 +18,16 @@
   "notInProgress": "La partida no está en curso",
   "joinError": "Error al unirse como espectador",
   "codeLabel": "Espectando — Código: {{code}}",
-  "drawResult": "La partida terminó en empate"
+  "drawResult": "La partida terminó en empate",
+  "winnerTitle": "¡Ganó {{name}}!",
+  "drawTitle": "¡Tablas!",
+  "endReason": {
+    "resign": "Su rival se rindió.",
+    "king": "Capturó al rey rival, que no tenía escudo.",
+    "checkmate": "Jaque mate.",
+    "draw": "Nadie pudo ganar: tablas por ahogado o por mazo agotado."
+  },
+  "viewAnalysis": "Ver análisis",
+  "leaveRoom": "Salir de la sala",
+  "viewFinalBoard": "Seguir viendo el tablero final"
 }
