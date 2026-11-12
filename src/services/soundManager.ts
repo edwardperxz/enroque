@@ -1,8 +1,10 @@
 /**
  * Sound Manager para ENROQUE
  *
- * Reproduce el banco Foley de /public/sounds (madera, cartulina, mecanismos y
- * marimba, "grabados" en la misma sala). Cada sonido tiene varias tomas y en
+ * Reproduce el banco Foley de /public/sounds. Cada sonido cuenta lo que pasa en
+ * la mesa: la pieza que se apoya, el choque de una captura, el rey que cae, la
+ * carta que se voltea, el tablero que gira con un Reverse, el reloj que pasa el
+ * turno con un Skip, las dos piezas que vuelven con un +2… Cada sonido tiene varias tomas y en
  * cada reproducción se elige una distinta, con una mínima variación de tono y
  * de nivel, para que nunca suene dos veces exactamente igual.
  *
@@ -26,7 +28,10 @@ type SoundName =
   | 'wild-deck'
   | 'draw'
   | 'timer-warning'
-  | 'block';
+  | 'block'
+  | 'reverse'
+  | 'skip'
+  | 'draw-two';
 
 interface SoundSpec {
   /** Número de tomas: /sounds/<nombre>-1.mp3 … -N.mp3 */
@@ -40,11 +45,14 @@ interface SoundSpec {
 const SOUNDS: Record<SoundName, SoundSpec> = {
   move: { takes: 6, pitch: 0.03, gain: 1 },
   capture: { takes: 4, pitch: 0.025, gain: 1 },
-  'king-capture': { takes: 2, pitch: 0.02, gain: 1 },
+  'king-capture': { takes: 2, pitch: 0.015, gain: 1 },
   'card-draw': { takes: 4, pitch: 0.04, gain: 1 },
   'special-card': { takes: 3, pitch: 0.03, gain: 1 },
-  'wild-draw': { takes: 2, pitch: 0.03, gain: 1 },
-  'wild-apply': { takes: 2, pitch: 0.02, gain: 1 },
+  reverse: { takes: 2, pitch: 0.02, gain: 1 },
+  skip: { takes: 2, pitch: 0.02, gain: 1 },
+  'draw-two': { takes: 2, pitch: 0.02, gain: 1 },
+  'wild-draw': { takes: 2, pitch: 0, gain: 1 },
+  'wild-apply': { takes: 2, pitch: 0, gain: 1 },
   'wild-deck': { takes: 2, pitch: 0.04, gain: 1 },
   'button-click': { takes: 4, pitch: 0.05, gain: 0.9 },
   'copy-code': { takes: 2, pitch: 0.03, gain: 1 },
@@ -86,7 +94,7 @@ class SoundManager {
       this.masterGain.connect(this.ctx.destination);
       this.initialized = true;
       // Primero los de interfaz y tablero; el resto, después.
-      const order: SoundName[] = ['button-click', 'move', 'capture', 'card-draw', 'special-card', 'check'];
+      const order: SoundName[] = ['button-click', 'move', 'capture', 'card-draw', 'check', 'reverse', 'skip', 'draw-two'];
       for (const name of order) void this.load(name);
       for (const name of Object.keys(SOUNDS) as SoundName[]) {
         if (!order.includes(name)) void this.load(name);
@@ -116,6 +124,22 @@ class SoundManager {
     void this.load(name).then((takes) => {
       if (performance.now() - requested <= MAX_LATE_MS) this.start(name, takes);
     });
+  }
+
+  /**
+   * Sonido de la carta según su tipo: número, Reverse, Skip, +2 o Wild.
+   */
+  playCard(type?: string | null): void {
+    switch (type) {
+      case 'wild': this.play('wild-draw'); break;
+      case 'reverse': this.play('reverse'); break;
+      case 'skip': this.play('skip'); break;
+      case 'draw-two': this.play('draw-two'); break;
+      case 'number':
+      case undefined:
+      case null: this.play('card-draw'); break;
+      default: this.play('special-card');
+    }
   }
 
   // ==========================================

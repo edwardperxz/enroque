@@ -32,6 +32,10 @@ export const GamePage: React.FC = () => {
   const navigate = useNavigate();
   const location = useLocation();
   const { user } = useAuth();
+  const userIdRef = useRef<string | undefined>(user?.id);
+  userIdRef.current = user?.id;
+  /** Momento en que este cliente hizo sonar su propia carta (para no repetirla con el eco del servidor). */
+  const localCardSoundAt = useRef(0);
   const [room, setRoom] = useState<RoomData | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -458,13 +462,7 @@ export const GamePage: React.FC = () => {
           return;
         }
         setMessage(describeCardEffect(t, drawResult.effect, drawResult.card) || translateReason(t, drawResult.reason) || '');
-        if (!drawResult.card || drawResult.card.type === 'number') {
-          soundManager.play('card-draw');
-        } else if (drawResult.card.type === 'wild') {
-          soundManager.play('wild-draw');
-        } else {
-          soundManager.play('special-card');
-        }
+        soundManager.playCard(drawResult.card?.type);
         setGameState({ ...gs });
         saveAIGame(gs);
 
@@ -525,13 +523,7 @@ export const GamePage: React.FC = () => {
         const humanResult = turnMgr.startTurn(gs);
         if (!humanResult.skipped) {
           setMessage(describeCardEffect(t, humanResult.effect, humanResult.card) || translateReason(t, humanResult.reason) || '');
-          if (!humanResult.card || humanResult.card.type === 'number') {
-            soundManager.play('card-draw');
-          } else if (humanResult.card.type === 'wild') {
-            soundManager.play('wild-draw');
-          } else {
-            soundManager.play('special-card');
-          }
+          soundManager.playCard(humanResult.card?.type);
         } else {
           setMessage(t('game:effects.aiNoMoves') + ' ' + translateReason(t, humanResult.reason));
         }
@@ -775,13 +767,7 @@ export const GamePage: React.FC = () => {
           const humanResult = turnMgr.startTurn(gs);
           if (!humanResult.skipped) {
             setMessage(`${translateReason(t, rescueResult.reason)} → ${describeCardEffect(t, humanResult.effect, humanResult.card) || translateReason(t, humanResult.reason) || ''}`);
-            if (!humanResult.card || humanResult.card.type === 'number') {
-              soundManager.play('card-draw');
-            } else if (humanResult.card.type === 'wild') {
-              soundManager.play('wild-draw');
-            } else {
-              soundManager.play('special-card');
-            }
+            soundManager.playCard(humanResult.card?.type);
           }
           setGameState({ ...gs });
           saveAIGame(gs);
@@ -1064,7 +1050,12 @@ export const GamePage: React.FC = () => {
   const handleOpponentMove = useCallback((data: any) => {
     if (data.state) {
       applyServerState(data.state);
-      soundManager.play('move');
+      // El servidor reenvía la jugada también a quien la hizo: solo suena la del rival.
+      if (!data.move?.userId || data.move.userId !== userIdRef.current) {
+        const captured = String(data.move?.captured || '').toLowerCase();
+        soundManager.play(captured ? 'capture' : 'move');
+        if (captured === 'king') soundManager.play('king-capture');
+      }
       setMessage(`${data.move?.from} → ${data.move?.to}`);
 
       const from = parseSquare(data.move?.from);
@@ -1077,13 +1068,8 @@ export const GamePage: React.FC = () => {
     if (data.state) {
       applyServerState(data.state);
       const card = data.card || data.state?.currentCard;
-      if (card?.type === 'wild') {
-        soundManager.play('wild-draw');
-      } else if (card?.type === 'number') {
-        soundManager.play('card-draw');
-      } else {
-        soundManager.play('special-card');
-      }
+      // El servidor también devuelve la carta a quien la jugó: ese ya la oyó.
+      if (Date.now() - localCardSoundAt.current > 2000) soundManager.playCard(card?.type);
     }
   }, [applyServerState]);
 
@@ -1195,7 +1181,7 @@ export const GamePage: React.FC = () => {
       // Mensaje prioritario: jaque mate > jaque > coronacin > captura
       if (result.checkmate) {
         setMessage(t('game:checkmateWinner', { color: t(`game:${newState.winner === 'white' ? 'white' : 'black'}`) }));
-        soundManager.play('special-card');
+        soundManager.play('check');
       } else if (result.check) {
         setMessage(t('game:check'));
         soundManager.play('check');
@@ -1411,13 +1397,8 @@ export const GamePage: React.FC = () => {
     setValidMoves([]);
     setMessage(describeCardEffect(t, result.effect, result.card) || translateReason(t, result.reason) || '');
 
-    if (!card || card.type === 'number') {
-      soundManager.play('card-draw');
-    } else if (card.type === 'wild') {
-      soundManager.play('wild-draw');
-    } else {
-      soundManager.play('special-card');
-    }
+    soundManager.playCard(card?.type);
+    localCardSoundAt.current = Date.now();
 
     if (!isVsAI && id) {
       try {
