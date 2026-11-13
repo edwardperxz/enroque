@@ -12,9 +12,9 @@ import { FloatingCardsBg } from '../components/FloatingCardsBg';
 export const AuthLayout: React.FC = () => {
   const { t } = useTranslation(['auth', 'common']);
   const features = [
-    { key: 'online', icon: <Lightning size={22} weight="fill" />, color: 'red' },
-    { key: 'ai', icon: <Robot size={22} weight="fill" />, color: 'blue' },
-    { key: 'ranked', icon: <Trophy size={22} weight="fill" />, color: 'green' },
+    { key: 'online', icon: <Lightning size={18} weight="fill" />, color: 'red' },
+    { key: 'ai', icon: <Robot size={18} weight="fill" />, color: 'blue' },
+    { key: 'ranked', icon: <Trophy size={18} weight="fill" />, color: 'green' },
   ];
 
   return (
@@ -35,8 +35,8 @@ export const AuthLayout: React.FC = () => {
           <ul className="auth-features">
             {features.map((f) => (
               <li key={f.key} className="auth-feature">
-                <span className={`auth-feature-chip auth-chip--${f.color}`} aria-hidden="true">
-                  {f.icon}
+                <span className={`auth-mini-card auth-mc--${f.color}`} aria-hidden="true">
+                  <span className="auth-mini-oval">{f.icon}</span>
                 </span>
                 <span>
                   <b>{t(`auth:layout.features.${f.key}.title`)}</b>
@@ -46,11 +46,22 @@ export const AuthLayout: React.FC = () => {
             ))}
           </ul>
 
+          {/* Mismas cartas que en la partida (.ucv): color plano y óvalo blanco */}
           <div className="auth-fan" aria-hidden="true">
-            <span className="auth-fan-card auth-chip--blue">3</span>
-            <span className="auth-fan-card auth-chip--wild">★</span>
-            <span className="auth-fan-card auth-chip--red">5</span>
-            <span className="auth-fan-card auth-chip--yellow">+2</span>
+            <div className="ucv blue auth-fan-card">
+              <span className="ucv-face">3</span>
+            </div>
+            <div className="ucv wild auth-fan-card">
+              <span className="ucv-face ucv-wild-face">
+                <img src="/logo-principal.svg" alt="" className="ucv-wild-logo" />
+              </span>
+            </div>
+            <div className="ucv red auth-fan-card">
+              <span className="ucv-face">5</span>
+            </div>
+            <div className="ucv yellow auth-fan-card">
+              <span className="ucv-face ucv-bold">+2</span>
+            </div>
           </div>
         </aside>
 

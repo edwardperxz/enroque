@@ -31,8 +31,10 @@ export const ForgotPasswordPage: React.FC = () => {
 
   return (
     <>
-      <div className="auth-icon-badge auth-chip--yellow" aria-hidden="true">
-        <EnvelopeSimple size={30} weight="fill" />
+      <div className="auth-mini-card auth-mini-card--lg auth-mc--yellow" aria-hidden="true">
+        <span className="auth-mini-oval">
+          <EnvelopeSimple size={24} weight="fill" />
+        </span>
       </div>
       <h1 className="auth-title">{t('auth:forgot.title')}</h1>
       <p className="auth-subtitle">{t('auth:forgot.subtitle')}</p>

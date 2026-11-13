@@ -42,7 +42,7 @@
   position: relative;
   color: var(--color-text-on-dark);
   text-align: left;
-  padding-bottom: 170px;
+  padding-bottom: 205px;
 }
 
 .auth-tagline {
@@ -98,59 +98,71 @@
   font-weight: 600;
 }
 
-/* Mini-carta de marca: color de la carta, borde crema y contorno oscuro */
-.auth-feature-chip,
-.auth-icon-badge,
-.auth-fan-card {
+/* Mini-carta con el estilo de las cartas del juego (.ucv): color plano,
+   contorno oscuro y óvalo blanco inclinado con el símbolo. */
+.auth-mini-card {
   --c: var(--color-card-red);
   display: grid;
   place-items: center;
   flex: none;
-  color: #fff;
-  background: var(--c);
-  border: 3px solid var(--color-cream);
-  box-shadow: 0 0 0 3px var(--color-outline), 0 5px 0 3px var(--color-outline);
-}
-.auth-feature-chip {
   width: 42px;
-  height: 56px;
-  border-radius: 10px;
-  transform: rotate(-5deg);
+  height: 62px;
+  background: var(--c);
+  border: 3px solid var(--color-outline);
+  border-radius: 9px;
+  box-shadow: 0 4px 0 var(--color-outline);
+  transform: rotate(-6deg);
 }
-.auth-feature:nth-child(2) .auth-feature-chip { transform: rotate(4deg); }
-.auth-chip--red { --c: var(--color-card-red); }
-.auth-chip--blue { --c: var(--color-card-blue); }
-.auth-chip--green { --c: var(--color-card-green); }
-.auth-chip--yellow { --c: var(--color-card-yellow); color: var(--color-outline); }
-.auth-chip--wild { --c: var(--color-card-wild); }
+.auth-feature:nth-child(2) .auth-mini-card { transform: rotate(5deg); }
+.auth-mini-oval {
+  display: grid;
+  place-items: center;
+  width: 27px;
+  height: 40px;
+  color: var(--color-outline);
+  background: var(--color-white);
+  border: 2px solid var(--color-outline);
+  border-radius: 50% / 42%;
+  transform: rotate(-14deg);
+}
+.auth-mini-oval svg { transform: rotate(14deg); }
+.auth-mc--red { --c: var(--color-card-red); }
+.auth-mc--blue { --c: var(--color-card-blue); }
+.auth-mc--green { --c: var(--color-card-green); }
+.auth-mc--yellow { --c: var(--color-card-yellow); }
 
-/* Abanico de cartas */
+.auth-mini-card--lg {
+  width: 58px;
+  height: 86px;
+  margin: var(--space-2) auto var(--space-4);
+  border-radius: var(--radius-card);
+  box-shadow: 0 6px 0 var(--color-outline);
+}
+.auth-mini-card--lg .auth-mini-oval { width: 37px; height: 56px; border-width: 3px; }
+
+/* Abanico de cartas del juego */
 .auth-fan {
   position: absolute;
-  left: 40px;
+  left: 30px;
   bottom: 0;
-  width: 340px;
-  height: 150px;
+  width: 360px;
+  height: 160px;
   pointer-events: none;
 }
-.auth-fan-card {
+.auth-layout .auth-fan .auth-fan-card {
   position: absolute;
   bottom: 0;
-  width: 84px;
-  height: 120px;
-  border-width: 5px;
-  border-radius: var(--radius-card);
-  font-family: var(--font-display);
-  font-size: 2.6rem;
-  -webkit-text-stroke: 2px var(--color-outline);
-  paint-order: stroke fill;
+  cursor: default;
   transform-origin: 50% 120%;
   animation: auth-fan-float 5s ease-in-out infinite;
 }
-.auth-fan-card:nth-child(1) { left: 0; transform: rotate(-16deg); animation-delay: -1s; }
-.auth-fan-card:nth-child(2) { left: 70px; transform: rotate(-5deg); animation-delay: -2s; }
-.auth-fan-card:nth-child(3) { left: 140px; transform: rotate(6deg); animation-delay: -3s; }
-.auth-fan-card:nth-child(4) { left: 210px; transform: rotate(17deg); animation-delay: -4s; font-size: 2.1rem; }
+.auth-layout .auth-fan .auth-fan-card:nth-child(1) { left: 0; transform: rotate(-16deg); animation-delay: -1s; }
+.auth-layout .auth-fan .auth-fan-card:nth-child(2) { left: 74px; transform: rotate(-5deg); animation-delay: -2s; }
+.auth-layout .auth-fan .auth-fan-card:nth-child(3) { left: 148px; transform: rotate(6deg); animation-delay: -3s; }
+.auth-layout .auth-fan .auth-fan-card:nth-child(4) { left: 222px; transform: rotate(17deg); animation-delay: -4s; }
+/* La cara de las cartas en el abanico: número grande como en la partida */
+.auth-layout .auth-fan .ucv-face { font-size: 42px; }
+.auth-layout .auth-fan .ucv-face.ucv-bold { font-size: 32px; }
 @keyframes auth-fan-float {
   50% { translate: 0 -8px; }
 }
@@ -188,14 +200,6 @@
   margin: 0 0 var(--space-5);
   font-weight: 600;
   text-align: center;
-}
-
-.auth-icon-badge {
-  width: 52px;
-  height: 70px;
-  margin: var(--space-2) auto var(--space-4);
-  border-radius: 12px;
-  transform: rotate(-6deg);
 }
 
 /* ---------- Pestañas Entrar / Crear cuenta ---------- */

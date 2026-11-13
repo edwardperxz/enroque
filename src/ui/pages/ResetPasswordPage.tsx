@@ -57,8 +57,10 @@ export const ResetPasswordPage: React.FC = () => {
 
   return (
     <>
-      <div className="auth-icon-badge auth-chip--blue" aria-hidden="true">
-        <Key size={30} weight="fill" />
+      <div className="auth-mini-card auth-mini-card--lg auth-mc--blue" aria-hidden="true">
+        <span className="auth-mini-oval">
+          <Key size={24} weight="fill" />
+        </span>
       </div>
       <h1 className="auth-title">{t('auth:reset.title')}</h1>
 
