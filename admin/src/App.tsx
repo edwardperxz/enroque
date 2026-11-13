@@ -111,7 +111,7 @@ function Shell() {
     <div className="adm">
       <aside className={`adm-side ${menuOpen ? 'open' : ''}`} onClick={(e) => e.target === e.currentTarget && setMenuOpen(false)}>
         <div className="adm-brand">
-          <img src="/favicon.svg" alt="" />
+          <img src="/favicon-128.png" alt="" />
           <div>
             <b>ENROQUE</b>
             <small>Administración</small>
