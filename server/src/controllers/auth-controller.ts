@@ -21,12 +21,12 @@ const registerSchema = z.object({
   username: z.string().min(USERNAME_MIN_LENGTH, 'El nombre de usuario debe tener al menos 3 caracteres')
     .max(USERNAME_MAX_LENGTH, 'El nombre de usuario no puede exceder 20 caracteres')
     .regex(/^[a-zA-Z0-9_]+$/, 'El nombre de usuario solo puede contener letras, números y guiones bajos'),
-  email: z.string().email('Email inválido'),
+  email: z.string().trim().toLowerCase().email('Email inválido'),
   password: z.string().min(PASSWORD_MIN_LENGTH, 'La contraseña debe tener al menos 6 caracteres')
 });
 
 const loginSchema = z.object({
-  email: z.string().email('Email inválido'),
+  email: z.string().trim().toLowerCase().email('Email inválido'),
   password: z.string().min(1, 'La contraseña es requerida')
 });
 
@@ -34,7 +34,7 @@ const updateProfileSchema = z.object({
   username: z.string().min(USERNAME_MIN_LENGTH).max(USERNAME_MAX_LENGTH)
     .regex(/^[a-zA-Z0-9_]+$/, 'El nombre de usuario solo puede contener letras, números y guiones bajos')
     .optional(),
-  email: z.string().email('Email inválido').optional()
+  email: z.string().trim().toLowerCase().email('Email inválido').optional()
 });
 
 /**

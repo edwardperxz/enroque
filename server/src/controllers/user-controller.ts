@@ -13,7 +13,7 @@ const updateProfileSchema = z.object({
     .max(USERNAME_MAX_LENGTH, 'El nombre de usuario no puede exceder 20 caracteres')
     .regex(/^[a-zA-Z0-9_]+$/, 'El nombre de usuario solo puede contener letras, números y guiones bajos')
     .optional(),
-  email: z.string().email('Email inválido').optional(),
+  email: z.string().trim().toLowerCase().email('Email inválido').optional(),
 });
 
 /**

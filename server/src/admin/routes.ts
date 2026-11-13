@@ -266,7 +266,7 @@ dataRouter.get(
 const userPatch = z
   .object({
     username: z.string().trim().min(3).max(20).regex(/^[a-zA-Z0-9_]+$/, 'Solo letras, números y _'),
-    email: z.string().trim().email().max(200),
+    email: z.string().trim().toLowerCase().email().max(200),
     rating: z.number().int().min(0).max(10000),
     ratingPeak: z.number().int().min(0).max(10000),
     gamesPlayed: z.number().int().min(0),

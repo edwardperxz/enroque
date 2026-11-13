@@ -13,8 +13,8 @@ datasource db {
 // Modelo de Usuario (nuevo para autenticación)
 model User {
   id            String    @id @default(cuid())
-  username      String    @unique
-  email         String    @unique
+  username      String    @unique @db.Citext // citext: "carlos" y "Carlos" son el mismo nombre
+  email         String    @unique @db.Citext // citext: el email no distingue mayúsculas
   passwordHash  String
   rating        Int       @default(300)
   gamesPlayed   Int       @default(0)
