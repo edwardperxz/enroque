@@ -377,6 +377,10 @@ if (process.env.NODE_ENV === 'production') {
   const distPath = path.join(__dirname, '../../dist');
   app.use('/assets', express.static(path.join(distPath, 'assets'), { immutable: true, maxAge: '1y' }));
   app.use(express.static(distPath, { index: false, maxAge: '1h' }));
+  // Los navegadores piden /favicon.ico por su cuenta: se sirve el PNG
+  app.get('/favicon.ico', (_req, res) => {
+    res.type('image/png').sendFile(path.join(distPath, 'favicon-128.png'), { maxAge: '1d' });
+  });
 
   // SPA fallback: rutas de la app (sin extensión) van al index.html. Un archivo
   // inexistente (p. ej. /assets/hash-antiguo.js tras un redespliegue) responde 404

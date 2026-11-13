@@ -120,8 +120,12 @@ export function createAdminApp(distPath: string) {
   if (isProd) {
     const adminIndex = path.join(distPath, 'admin', 'index.html');
     app.use('/assets', express.static(path.join(distPath, 'assets'), { immutable: true, maxAge: '1y' }));
-    app.get(['/favicon.svg', '/favicon-128.png', '/wordmark-cream.svg'], (req, res) => {
+    app.get(['/favicon.svg', '/favicon-128.png', '/apple-touch-icon.png', '/wordmark-cream.svg'], (req, res) => {
       res.sendFile(path.join(distPath, req.path));
+    });
+    // Los navegadores piden /favicon.ico por su cuenta: se sirve el PNG
+    app.get('/favicon.ico', (_req, res) => {
+      res.type('image/png').sendFile(path.join(distPath, 'favicon-128.png'));
     });
     app.get('*', (req, res) => {
       if (path.extname(req.path)) {
