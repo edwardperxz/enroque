@@ -22,6 +22,7 @@ model User {
   gamesLost     Int       @default(0)
   ratingPeak    Int       @default(0)
   allowFriendRequests Boolean @default(true) // Permitir solicitudes de amistad
+  lastLoginAt   DateTime? // Último acceso: login o renovación de sesión (analíticas del panel)
   createdAt     DateTime  @default(now())
   updatedAt     DateTime  @updatedAt
 
@@ -230,6 +231,7 @@ model Notification {
   message   String
   link      String?  // URL para navegar al hacer click
   read      Boolean  @default(false)
+  broadcastId String? // Envío del panel de administración que la generó
   createdAt DateTime @default(now())
 
   user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
@@ -238,6 +240,7 @@ model Notification {
   @@index([read])
   @@index([createdAt])
   @@index([type])
+  @@index([broadcastId])
   @@map("notifications")
 }
 
@@ -324,4 +327,77 @@ model ReferralClick {
   @@index([source])
   @@index([createdAt])
   @@map("referral_clicks")
+}
+
+// Enlace de redes sociales gestionado desde el panel (/go/:slug)
+model ReferralLink {
+  id          String   @id @default(cuid())
+  slug        String   @unique // instagram, tiktok...
+  label       String   // Nombre visible
+  destination String   @default("/") // Ruta interna o URL https a la que redirige
+  enabled     Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@map("referral_links")
+}
+
+// ---------- Panel de administración ----------
+
+model AdminUser {
+  id                 String    @id @default(cuid())
+  username           String    @unique
+  passwordHash       String    // scrypt$N$r$p$sal$hash
+  mustChangePassword Boolean   @default(true)
+  failedAttempts     Int       @default(0)
+  lockedUntil        DateTime?
+  lastLoginAt        DateTime?
+  passwordChangedAt  DateTime?
+  createdAt          DateTime  @default(now())
+
+  sessions AdminSession[]
+
+  @@map("admin_users")
+}
+
+model AdminSession {
+  id        String   @id @default(cuid())
+  adminId   String
+  tokenHash String   @unique // sha256 del token de la cookie
+  ip        String?
+  userAgent String?
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+
+  admin AdminUser @relation(fields: [adminId], references: [id], onDelete: Cascade)
+
+  @@index([adminId])
+  @@index([expiresAt])
+  @@map("admin_sessions")
+}
+
+model AdminAuditLog {
+  id        String   @id @default(cuid())
+  adminId   String?
+  action    String   // login, login_failed, user.update, db.delete...
+  target    String?
+  details   String?  // JSON
+  ip        String?
+  createdAt DateTime @default(now())
+
+  @@index([createdAt])
+  @@index([action])
+  @@map("admin_audit_logs")
+}
+
+model AdminBroadcast {
+  id             String   @id @default(cuid())
+  message        String
+  link           String?
+  audience       String   // ALL o USERS
+  recipientCount Int      @default(0)
+  createdAt      DateTime @default(now())
+
+  @@index([createdAt])
+  @@map("admin_broadcasts")
 }

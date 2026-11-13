@@ -31,6 +31,7 @@ import achievementRoutes from './routes/achievement.routes.js';
 import notificationRoutes from './routes/notification.routes.js';
 import tournamentRoutes from './routes/tournament.routes.js';
 import { goRouter } from './routes/go.routes.js';
+import { createAdminApp, isAdminRequest } from './admin/app.js';
 import { handleSocketMatchmaking, startMatchmakingSweep } from './controllers/matchmaking-controller.js';
 import { validateChessMove, validatePlayerInGame } from './utils/game-validator.js';
 import { finalizeGame, finishIfOver, parseJson, seatControlling, seatPlayerId } from './utils/game-finalizer.js';
@@ -59,6 +60,18 @@ if (process.env.NODE_ENV === 'production') {
   });
 }
 const httpServer = createServer(app);
+
+// Panel de administración: solo en su subdominio (ADMIN_HOST). Va antes de CORS, Helmet y
+// los límites de la web porque tiene los suyos. En el dominio principal /admin no existe.
+const adminApp = createAdminApp(path.join(__dirname, '../../dist'));
+app.use((req, res, next) => {
+  if (isAdminRequest(req)) return adminApp(req, res, next);
+  if (req.path === '/admin' || req.path.startsWith('/admin/') || req.path.startsWith('/admin-api')) {
+    res.status(404).json({ success: false, error: 'Ruta no encontrada' });
+    return;
+  }
+  next();
+});
 
 // Definir orígenes permitidos desde variable de entorno
 const corsOriginsEnv = process.env.CORS_ALLOWED_ORIGINS;

@@ -150,6 +150,9 @@ export async function login(req: Request, res: Response): Promise<void> {
     const accessToken = generateAccessToken(tokenPayload);
     const refreshToken = generateRefreshToken({ userId: user.id });
 
+    // Último acceso (analíticas del panel de administración)
+    await prisma.user.update({ where: { id: user.id }, data: { lastLoginAt: new Date() } });
+
     // Guardar refresh token en la base de datos
     await prisma.session.create({
       data: {
@@ -245,6 +248,9 @@ export async function refresh(req: Request, res: Response): Promise<void> {
         }
       });
     });
+
+    // Último acceso: el refresh se hace en cada visita, así cuenta a quien sigue con la sesión abierta
+    await prisma.user.update({ where: { id: user.id }, data: { lastLoginAt: new Date() } });
 
     // Establecer nuevo refresh token como cookie httpOnly
     setRefreshTokenCookie(res, newRefreshToken);
