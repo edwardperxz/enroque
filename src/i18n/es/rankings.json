@@ -12,5 +12,15 @@
   "cta": "Jugar ahora",
   "back": "Volver",
   "yourRank": "Tu posición",
-  "loadError": "No se pudo cargar el ranking."
+  "loadError": "No se pudo cargar el ranking.",
+  "you": "Tú",
+  "podium": "Podio",
+  "record": "V / P",
+  "winsOf": "{{wins}} victorias de {{games}}",
+  "retry": "Reintentar",
+  "pagination": "Páginas del ranking",
+  "prev": "Anterior",
+  "next": "Siguiente",
+  "ctaTitle": "¿Te ves en el podio?",
+  "ctaText": "Cada partida online cuenta para tu ELO. Sube posiciones partida a partida."
 }

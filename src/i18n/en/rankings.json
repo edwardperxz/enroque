@@ -12,5 +12,15 @@
   "cta": "Play now",
   "back": "Back",
   "yourRank": "Your rank",
-  "loadError": "Couldn't load the rankings."
+  "loadError": "Couldn't load the rankings.",
+  "you": "You",
+  "podium": "Podium",
+  "record": "W / G",
+  "winsOf": "{{wins}} wins of {{games}}",
+  "retry": "Retry",
+  "pagination": "Ranking pages",
+  "prev": "Previous",
+  "next": "Next",
+  "ctaTitle": "See yourself on the podium?",
+  "ctaText": "Every online game counts toward your ELO. Climb one match at a time."
 }

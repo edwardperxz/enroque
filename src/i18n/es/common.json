@@ -105,5 +105,6 @@
     "waiting": "Sala de espera",
     "spectate": "Modo espectador",
     "bracket": "Cuadro del torneo"
-  }
+  },
+  "deckCount": "{{count}} de {{total}} en el mazo"
 }

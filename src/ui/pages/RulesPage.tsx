@@ -1,82 +1,172 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useNavigate } from 'react-router-dom';
+import { Link } from 'react-router-dom';
+import {
+  ArrowsClockwise, BookOpen, Cards, Checkerboard, CheckCircle, Crown, Play, Shield, ShieldCheck, Skull, Sword, Timer,
+} from '@phosphor-icons/react';
 import { soundManager } from '../../services/soundManager';
-import { GameCardsGrid, defaultGameCards } from '../components/GameCardsGrid';
+import { useAuth } from '../../contexts/AuthContext';
 import { SafeHTML } from '../components/SafeHTML';
 import { PageHeader } from '../components/PageHeader';
-import { BookOpen } from '@phosphor-icons/react';
+import { InfoSection } from '../components/InfoSection';
+import { CardGuide, deckCards } from '../components/CardGuide';
+import { BrandCard } from '../components/BrandCard';
 import BackButton from '../components/BackButton';
+
+const SECTIONS = ['setup', 'objective', 'turnFlow', 'cards', 'chessRules', 'kingCapture', 'time'] as const;
+type SectionId = (typeof SECTIONS)[number];
 
 export const RulesPage: React.FC = () => {
   const { t } = useTranslation('rules');
-  const navigate = useNavigate();
+  const auth = useAuth();
+  const isAuthenticated = auth?.isAuthenticated ?? false;
+  const [active, setActive] = useState<SectionId>('setup');
 
   useEffect(() => {
     soundManager.init();
   }, []);
 
-  return (
-    <div className="rules-page">
-      <div className="rules-container">
-        <BackButton />
+  // Resalta en el índice la sección que se está leyendo
+  useEffect(() => {
+    const els = SECTIONS.map((id) => document.getElementById(`rules-${id}`)).filter(Boolean) as HTMLElement[];
+    const io = new IntersectionObserver(
+      (entries) => {
+        const visible = entries.filter((e) => e.isIntersecting).sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top);
+        if (visible[0]) setActive(visible[0].target.id.replace('rules-', '') as SectionId);
+      },
+      { rootMargin: '-20% 0px -60% 0px' },
+    );
+    els.forEach((el) => io.observe(el));
+    return () => io.disconnect();
+  }, []);
 
+  const goTo = (id: SectionId) => (e: React.MouseEvent) => {
+    e.preventDefault();
+    document.getElementById(`rules-${id}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    setActive(id);
+  };
+
+  const steps = t('turnFlow.steps', { returnObjects: true }) as string[];
+  const chessItems = t('chessRules.items', { returnObjects: true }) as string[];
+  const kingItems = t('kingCapture.items', { returnObjects: true }) as string[];
+  const quick = t('quick.steps', { returnObjects: true }) as { title: string; text: string }[];
+  const quickCards = [
+    <BrandCard key="1" kind="number" color="blue" value={1} className="ip-quick-card" />,
+    <BrandCard key="2" kind="number" color="green" value={2} className="ip-quick-card" />,
+    <BrandCard key="3" kind="number" color="red" value={3} className="ip-quick-card" />,
+  ];
+
+  return (
+    <div className="ip-page">
+      <div className="ip-container">
+        <BackButton />
         <PageHeader icon={BookOpen} color="green" kicker={t('common:pageKicker.rules')} title={t('title')} subtitle={t('intro')} />
 
-        <div className="rules-content">
-          <section className="rules-section">
-            <h2>{t('sections.setup')}</h2>
-            <SafeHTML html={t('setup.text')} as="p" />
-          </section>
+        {/* En 30 segundos */}
+        <section className="ip-quick" aria-labelledby="rules-quick-title">
+          <h2 id="rules-quick-title" className="ip-eyebrow">{t('quick.title')}</h2>
+          <ol className="ip-quick-steps">
+            {quick.map((s, i) => (
+              <li key={i} className="ip-quick-step">
+                {quickCards[i]}
+                <div>
+                  <h3>{s.title}</h3>
+                  <p>{s.text}</p>
+                </div>
+              </li>
+            ))}
+          </ol>
+        </section>
 
-          <section className="rules-section">
-            <h2>{t('sections.objective')}</h2>
-            <SafeHTML html={t('objective.text')} as="p" />
-          </section>
+        <div className="ip-layout">
+          <nav className="ip-toc" aria-label={t('toc')}>
+            <span className="ip-toc-title">{t('toc')}</span>
+            {SECTIONS.map((id) => (
+              <a key={id} href={`#rules-${id}`} onClick={goTo(id)} className={active === id ? 'is-active' : ''}>
+                {t(`sections.${id}`)}
+              </a>
+            ))}
+          </nav>
 
-          <section className="rules-section">
-            <h2>{t('sections.turnFlow')}</h2>
-            <ol>
-              {(t('turnFlow.steps', { returnObjects: true }) as string[]).map((step, i) => (
-                <SafeHTML key={i} html={step} as="li" />
-              ))}
-            </ol>
-          </section>
+          <div className="ip-sections">
+            <div className="ip-pair">
+              <InfoSection id="rules-setup" icon={Shield} tone="wild" title={t('sections.setup')}>
+                <SafeHTML html={t('setup.text')} as="p" />
+              </InfoSection>
+              <InfoSection id="rules-objective" icon={Crown} tone="yellow" title={t('sections.objective')}>
+                <SafeHTML html={t('objective.text')} as="p" />
+              </InfoSection>
+            </div>
 
-          <section className="rules-section">
-            <h2>{t('sections.cards')}</h2>
-            <GameCardsGrid cards={defaultGameCards(t)} />
-          </section>
+            <InfoSection id="rules-turnFlow" icon={ArrowsClockwise} tone="blue" title={t('sections.turnFlow')}>
+              <ol className="ip-steps">
+                {steps.map((step, i) => (
+                  <li key={i} className="ip-step">
+                    <span className="ip-step-num" aria-hidden="true">{i + 1}</span>
+                    <SafeHTML html={step} as="p" />
+                  </li>
+                ))}
+              </ol>
+            </InfoSection>
 
-          <section className="rules-section">
-            <h2>{t('sections.chessRules')}</h2>
-            <p>{t('chessRules.text')}</p>
-            <ul>
-            {(t('chessRules.items', { returnObjects: true }) as string[]).map((item, i) => (
-                <SafeHTML key={i} html={item} as="li" />
-              ))}
-            </ul>
-          </section>
+            <InfoSection id="rules-cards" icon={Cards} tone="red" title={t('sections.cards')}>
+              <p className="ip-lead">{t('cardsIntro')}</p>
+              <CardGuide cards={deckCards(t, 'rules')} />
+            </InfoSection>
 
-          <section className="rules-section">
-            <h2>{t('sections.kingCapture')}</h2>
-            <p>{t('kingCapture.intro')}</p>
-            <ul>
-            {(t('kingCapture.items', { returnObjects: true }) as string[]).map((item, i) => (
-                <SafeHTML key={i} html={item} as="li" />
-              ))}
-            </ul>
-          </section>
+            <InfoSection id="rules-chessRules" icon={Checkerboard} tone="green" title={t('sections.chessRules')}>
+              <p>{t('chessRules.text')}</p>
+              <ul className="ip-checks">
+                {chessItems.map((item, i) => (
+                  <li key={i}>
+                    <CheckCircle size={20} weight="fill" aria-hidden="true" />
+                    <SafeHTML html={item} as="span" />
+                  </li>
+                ))}
+              </ul>
+            </InfoSection>
 
-          <section className="rules-section">
-            <h2>{t('sections.time')}</h2>
-            <SafeHTML html={t('time.text')} as="p" />
-          </section>
+            <InfoSection id="rules-kingCapture" icon={Sword} tone="red" title={t('sections.kingCapture')}>
+              <p>{t('kingCapture.intro')}</p>
+              <div className="ip-outcomes">
+                <div className="ip-outcome ip-outcome--good">
+                  <ShieldCheck size={28} weight="fill" aria-hidden="true" />
+                  <SafeHTML html={kingItems[0] ?? ''} as="p" />
+                </div>
+                <div className="ip-outcome ip-outcome--bad">
+                  <Skull size={28} weight="fill" aria-hidden="true" />
+                  <SafeHTML html={kingItems[1] ?? ''} as="p" />
+                </div>
+              </div>
+            </InfoSection>
+
+            <InfoSection id="rules-time" icon={Timer} tone="yellow" title={t('sections.time')}>
+              <div className="ip-timer">
+                <span className="ip-timer-clock" aria-hidden="true">3:00</span>
+                <SafeHTML html={t('time.text')} as="p" />
+              </div>
+            </InfoSection>
+          </div>
         </div>
 
-        <button onClick={() => navigate('/')} className="rules-cta-btn">
-          {t('playNow')}
-        </button>
+        <section className="ip-cta">
+          <div className="ip-cta-cards" aria-hidden="true">
+            <BrandCard kind="wild" />
+            <BrandCard kind="number" color="yellow" value={5} />
+          </div>
+          <div className="ip-cta-text">
+            <h2>{t('cta.title')}</h2>
+            <p>{t('cta.text')}</p>
+          </div>
+          <div className="ip-cta-actions">
+            <Link to={isAuthenticated ? '/play-ai' : '/register'} className="btn-primary ip-btn" onClick={() => soundManager.play('button-click')}>
+              <Play size={18} weight="fill" /> {isAuthenticated ? t('cta.playAi') : t('playNow')}
+            </Link>
+            <Link to="/rankings" className="ip-btn-ghost">
+              {t('cta.rankings')}
+            </Link>
+          </div>
+        </section>
       </div>
     </div>
   );

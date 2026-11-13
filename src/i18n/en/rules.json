@@ -66,5 +66,30 @@
   "time": {
     "text": "Each turn lasts <strong>3 minutes</strong> max. If time runs out, you lose your turn."
   },
-  "playNow": "Play now!"
+  "playNow": "Play now!",
+  "quick": {
+    "title": "In 30 seconds",
+    "steps": [
+      {
+        "title": "Draw a card",
+        "text": "Every turn starts by drawing a card from the deck."
+      },
+      {
+        "title": "Play your moves",
+        "text": "The card tells you how many moves you get or which power kicks in."
+      },
+      {
+        "title": "Capture the king",
+        "text": "Take the rival king when they don't have their Wild shield."
+      }
+    ]
+  },
+  "toc": "On this page",
+  "cardsIntro": "A 42-card deck: most cards give you moves; the special ones change the game.",
+  "cta": {
+    "title": "Ready for your first game?",
+    "text": "The best way to learn is to play: start against the AI on easy.",
+    "playAi": "Play the AI",
+    "rankings": "See the rankings"
+  }
 }

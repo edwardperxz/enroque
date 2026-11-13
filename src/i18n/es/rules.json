@@ -66,5 +66,30 @@
   "time": {
     "text": "Cada turno dura <strong>3 minutos</strong> como máximo. Si se te acaba el tiempo, pierdes el turno."
   },
-  "playNow": "¡Jugar ahora!"
+  "playNow": "¡Jugar ahora!",
+  "quick": {
+    "title": "En 30 segundos",
+    "steps": [
+      {
+        "title": "Roba una carta",
+        "text": "Cada turno empieza sacando una carta del mazo."
+      },
+      {
+        "title": "Juega tus movimientos",
+        "text": "La carta dice cuántas jugadas tienes o qué poder se activa."
+      },
+      {
+        "title": "Captura al rey",
+        "text": "Cómete al rey rival cuando no tenga su Wild de escudo."
+      }
+    ]
+  },
+  "toc": "En esta página",
+  "cardsIntro": "Un mazo de 42 cartas: la mayoría te dan jugadas; las especiales cambian la partida.",
+  "cta": {
+    "title": "¿Listo para tu primera partida?",
+    "text": "Lo mejor para aprender es jugar: empieza contra la IA en nivel fácil.",
+    "playAi": "Jugar contra la IA",
+    "rankings": "Ver el ranking"
+  }
 }

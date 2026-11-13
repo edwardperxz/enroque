@@ -105,5 +105,6 @@
     "waiting": "Waiting room",
     "spectate": "Spectator mode",
     "bracket": "Tournament bracket"
-  }
+  },
+  "deckCount": "{{count}} of {{total}} in the deck"
 }

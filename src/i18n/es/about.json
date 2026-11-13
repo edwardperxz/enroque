@@ -36,5 +36,25 @@
   "rules": "¿No sabes cómo jugar?",
   "rulesDescription": "Consulta las reglas completas antes de entrar a una partida.",
   "viewRules": "Ver reglas del juego",
-  "cta": "El tablero te espera"
+  "cta": "El tablero te espera",
+  "subtitle": "El ajedrez de siempre, con cartas que lo cambian todo.",
+  "factsLabel": "ENROQUE en cifras",
+  "facts": [
+    {
+      "value": "42",
+      "label": "cartas en el mazo"
+    },
+    {
+      "value": "5",
+      "label": "tipos de carta"
+    },
+    {
+      "value": "4",
+      "label": "niveles de IA"
+    },
+    {
+      "value": "3 min",
+      "label": "por turno"
+    }
+  ]
 }

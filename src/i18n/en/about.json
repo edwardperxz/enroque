@@ -36,5 +36,25 @@
   "rules": "Don't know how to play?",
   "rulesDescription": "Check the full rules before jumping into a match.",
   "viewRules": "View game rules",
-  "cta": "The board awaits"
+  "cta": "The board awaits",
+  "subtitle": "Classic chess, with cards that change everything.",
+  "factsLabel": "ENROQUE in numbers",
+  "facts": [
+    {
+      "value": "42",
+      "label": "cards in the deck"
+    },
+    {
+      "value": "5",
+      "label": "card types"
+    },
+    {
+      "value": "4",
+      "label": "AI levels"
+    },
+    {
+      "value": "3 min",
+      "label": "per turn"
+    }
+  ]
 }
