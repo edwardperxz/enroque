@@ -4,7 +4,7 @@ import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../../contexts/AuthContext';
 import { soundManager } from '../../services/soundManager';
 import userService, { UserProfile } from '../../services/userService';
-import { GameController, Trophy, Skull, Handshake, Fire, Star } from '@phosphor-icons/react';
+import { GameController, Trophy, Skull, Handshake, Fire, Star, CalendarCheck, CalendarStar, WarningCircle } from '@phosphor-icons/react';
 import BackButton from '../components/BackButton';
 import { PageHeader } from '../components/PageHeader';
 
@@ -21,6 +21,9 @@ const DEFAULT_STATS: UserProfile = {
   winRate: 0,
   currentStreak: 0,
   bestStreak: 0,
+  dayStreak: 0,
+  bestDayStreak: 0,
+  playedToday: false,
   totalCaptures: 0,
   totalKingCaptures: 0,
   favoritePiece: '—',
@@ -130,7 +133,22 @@ export const ProfilePage: React.FC = () => {
             <div className="streak-value">{profile.bestStreak}</div>
             <div className="streak-label">{t('profile:bestStreak')}</div>
           </div>
+          <div className={`streak-card streak-card--days ${profile.dayStreak > 0 && profile.playedToday ? 'is-active' : ''}`}>
+            <div className="streak-icon"><CalendarCheck size={24} weight="fill" /></div>
+            <div className="streak-value">{profile.dayStreak ?? 0}</div>
+            <div className="streak-label">{t('profile:dayStreak')}</div>
+          </div>
+          <div className="streak-card streak-card--days">
+            <div className="streak-icon"><CalendarStar size={24} weight="fill" /></div>
+            <div className="streak-value">{profile.bestDayStreak ?? 0}</div>
+            <div className="streak-label">{t('profile:bestDayStreak')}</div>
+          </div>
         </div>
+        {profile.dayStreak > 0 && !profile.playedToday && (
+          <p className="day-streak-warning" role="status">
+            <WarningCircle size={18} weight="fill" /> {t('profile:dayStreakWarning', { count: profile.dayStreak })}
+          </p>
+        )}
 
         {/* Detalles adicionales */}
         <div className="profile-details">

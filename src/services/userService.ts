@@ -13,6 +13,11 @@ export interface UserProfile {
   winRate: number;
   currentStreak: number;
   bestStreak: number;
+  /** Días seguidos con al menos una partida online (0 si se rompió). */
+  dayStreak: number;
+  bestDayStreak: number;
+  /** Si ya jugó hoy; si no, la racha de días se pierde al acabar el día. */
+  playedToday: boolean;
   totalCaptures: number;
   totalKingCaptures: number;
   favoritePiece: string;
@@ -31,6 +36,9 @@ export interface RankingEntry {
   winRate: number;
   peakRating: number;
   streak: number;
+  dayStreak: number;
+  bestDayStreak: number;
+  playedToday: boolean;
 }
 
 export interface MatchRecord {

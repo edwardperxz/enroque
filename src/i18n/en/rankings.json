@@ -22,5 +22,9 @@
   "prev": "Previous",
   "next": "Next",
   "ctaTitle": "See yourself on the podium?",
-  "ctaText": "Every online game counts toward your ELO. Climb one match at a time."
+  "ctaText": "Every online game counts toward your ELO. Climb one match at a time.",
+  "dayStreak": "Days",
+  "dayStreakTitle": "Days in a row playing online",
+  "winStreakTitle": "Wins in a row",
+  "daysOf": "{{count}}-day streak"
 }

@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
-import { CaretLeft, CaretRight, Crown, Fire, Play, Trophy } from '@phosphor-icons/react';
+import { CalendarCheck, CaretLeft, CaretRight, Crown, Fire, Play, Trophy } from '@phosphor-icons/react';
 import { soundManager } from '../../services/soundManager';
 import userService from '../../services/userService';
 import type { RankingsPage as RankingsPageData } from '../../services/userService';
@@ -22,6 +22,9 @@ interface Entry {
   winRate: number;
   peakRating?: number;
   streak: number;
+  /** Días seguidos con partida online (0 si se rompió). */
+  dayStreak?: number;
+  playedToday?: boolean;
 }
 
 const TONES = ['red', 'blue', 'green', 'yellow'] as const;
@@ -100,10 +103,19 @@ export const RankingsPage: React.FC = () => {
         </span>
         <b>{e.winRate.toFixed(0)}%</b>
       </span>
-      <span className={`rk-streak ${e.streak >= 3 ? 'is-hot' : ''}`}>
+      <span className={`rk-streak ${e.streak >= 3 ? 'is-hot' : ''}`} title={t('winStreakTitle')}>
         {e.streak > 0 ? (
           <>
             <Fire size={16} weight="fill" aria-hidden="true" /> {e.streak}
+          </>
+        ) : (
+          '—'
+        )}
+      </span>
+      <span className={`rk-days ${e.dayStreak && e.playedToday ? 'is-today' : ''}`} title={t('dayStreakTitle')}>
+        {e.dayStreak ? (
+          <>
+            <CalendarCheck size={16} weight="fill" aria-hidden="true" /> {e.dayStreak}
           </>
         ) : (
           '—'
@@ -152,11 +164,17 @@ export const RankingsPage: React.FC = () => {
                       </span>
                       <span className="rk-podium-meta">
                         {t('winsOf', { wins: e.wins, games: e.games })}
+                      </span>
+                      <span className="rk-podium-streaks">
                         {e.streak > 0 && (
-                          <>
-                            {' · '}
+                          <span className="rk-pill rk-pill--fire" title={t('winStreakTitle')}>
                             <Fire size={14} weight="fill" aria-hidden="true" /> {e.streak}
-                          </>
+                          </span>
+                        )}
+                        {!!e.dayStreak && (
+                          <span className={`rk-pill rk-pill--days ${e.playedToday ? 'is-today' : ''}`} title={t('dayStreakTitle')}>
+                            <CalendarCheck size={14} weight="fill" aria-hidden="true" /> {t('daysOf', { count: e.dayStreak })}
+                          </span>
                         )}
                       </span>
                     </div>
@@ -176,9 +194,10 @@ export const RankingsPage: React.FC = () => {
                   <span>{t('rating')}</span>
                   <span>{t('record')}</span>
                   <span>{t('winRate')}</span>
-                  <span>
+                  <span title={t('winStreakTitle')}>
                     <Fire size={16} weight="fill" />
                   </span>
+                  <span title={t('dayStreakTitle')}>{t('dayStreak')}</span>
                 </div>
                 <ol className="rk-list">
                   {rest.map((e) => (

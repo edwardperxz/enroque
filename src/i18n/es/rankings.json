@@ -22,5 +22,9 @@
   "prev": "Anterior",
   "next": "Siguiente",
   "ctaTitle": "¿Te ves en el podio?",
-  "ctaText": "Cada partida online cuenta para tu ELO. Sube posiciones partida a partida."
+  "ctaText": "Cada partida online cuenta para tu ELO. Sube posiciones partida a partida.",
+  "dayStreak": "Días",
+  "dayStreakTitle": "Días seguidos jugando online",
+  "winStreakTitle": "Victorias seguidas",
+  "daysOf": "{{count}} días seguidos"
 }

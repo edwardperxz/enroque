@@ -23,6 +23,10 @@ model User {
   ratingPeak    Int       @default(0)
   allowFriendRequests Boolean @default(true) // Permitir solicitudes de amistad
   lastLoginAt   DateTime? // Último acceso: login o renovación de sesión (analíticas del panel)
+  // Racha de días con al menos una partida online (base para logros y futuros beneficios)
+  dayStreak     Int       @default(0) // racha guardada; vale si lastPlayedDay es hoy o ayer
+  bestDayStreak Int       @default(0)
+  lastPlayedDay String?   // YYYY-MM-DD en la zona horaria de las rachas (STREAK_TZ)
   createdAt     DateTime  @default(now())
   updatedAt     DateTime  @updatedAt
 

@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
 import { soundManager } from '../../services/soundManager';
 import api from '../../services/api';
-import { Target, TrendUp, Fire, Star, Check, Trophy, LockKey } from '@phosphor-icons/react';
+import { Target, TrendUp, Fire, Star, Check, Trophy, LockKey, CalendarCheck } from '@phosphor-icons/react';
 import { PageHeader } from '../components/PageHeader';
 import BackButton from '../components/BackButton';
 import { AchievementMedal, achievementArt } from '../components/AchievementMedal';
@@ -32,6 +32,7 @@ const CATEGORY_ICONS: Record<string, React.ElementType> = {
   combat: Target,
   rating: TrendUp,
   streak: Fire,
+  daily: CalendarCheck,
   special: Star,
 };
 
@@ -40,6 +41,7 @@ const CATEGORY_KEYS: Record<string, string> = {
   combat: 'combat',
   rating: 'rating',
   streak: 'streaks',
+  daily: 'daily',
   special: 'special',
 };
 

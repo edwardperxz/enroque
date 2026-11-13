@@ -20,6 +20,12 @@ const ACHIEVEMENT_DEFS = [
   { key: 'perfect_game', name: 'Partida perfecta', description: 'Gana una partida sin cometer errores', icon: '💎', category: 'special', threshold: 1 },
   { key: 'first_friend', name: 'Socializador', description: 'Agrega a tu primer amigo', icon: '🤝', category: 'special', threshold: 1 },
   { key: 'five_friends', name: 'Popular', description: 'Ten 5 amigos', icon: '👥', category: 'special', threshold: 5 },
+  // Constancia: días seguidos con al menos una partida online (cuenta la mejor racha)
+  { key: 'daily_3', name: 'Constante', description: 'Juega online 3 días seguidos', icon: 'calendar', category: 'daily', threshold: 3 },
+  { key: 'daily_7', name: 'Semana completa', description: 'Juega online 7 días seguidos', icon: 'calendar', category: 'daily', threshold: 7 },
+  { key: 'daily_14', name: 'Dos semanas', description: 'Juega online 14 días seguidos', icon: 'calendar', category: 'daily', threshold: 14 },
+  { key: 'daily_30', name: 'Un mes sin parar', description: 'Juega online 30 días seguidos', icon: 'calendar', category: 'daily', threshold: 30 },
+  { key: 'daily_100', name: 'Imparable', description: 'Juega online 100 días seguidos', icon: 'calendar', category: 'daily', threshold: 100 },
 ];
 
 /**
@@ -69,6 +75,7 @@ export const getMyAchievements = async (req: Request, res: Response) => {
         gamesWon: true,
         rating: true,
         ratingPeak: true,
+        bestDayStreak: true,
       },
     });
 
@@ -138,6 +145,13 @@ export const getMyAchievements = async (req: Request, res: Response) => {
         case 'five_friends':
           progress = friendCount;
           break;
+        case 'daily_3':
+        case 'daily_7':
+        case 'daily_14':
+        case 'daily_30':
+        case 'daily_100':
+          progress = user?.bestDayStreak ?? 0;
+          break;
       }
 
       const isUnlocked = progress >= def.threshold;
@@ -205,7 +219,7 @@ export const checkAchievements = async (req: Request, res: Response) => {
 
     const user = await prisma.user.findUnique({
       where: { id: userId },
-      select: { gamesPlayed: true, gamesWon: true, ratingPeak: true, rating: true },
+      select: { gamesPlayed: true, gamesWon: true, ratingPeak: true, rating: true, bestDayStreak: true },
     });
 
     if (!user) {
@@ -261,6 +275,13 @@ export const checkAchievements = async (req: Request, res: Response) => {
         case 'first_friend':
         case 'five_friends':
           progress = friendCount;
+          break;
+        case 'daily_3':
+        case 'daily_7':
+        case 'daily_14':
+        case 'daily_30':
+        case 'daily_100':
+          progress = user.bestDayStreak;
           break;
       }
 

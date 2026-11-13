@@ -12,7 +12,8 @@
     "combat": "Combat",
     "rating": "Rating",
     "streaks": "Streaks",
-    "special": "Special"
+    "special": "Special",
+    "daily": "Consistency"
   },
   "unlockedOn": "Unlocked on {{date}}",
   "error": "Failed to load achievements",
@@ -72,6 +73,26 @@
     "five_friends": {
       "name": "Popular",
       "desc": "Have 5 friends"
+    },
+    "daily_3": {
+      "name": "Consistent",
+      "desc": "Play online 3 days in a row"
+    },
+    "daily_7": {
+      "name": "Full week",
+      "desc": "Play online 7 days in a row"
+    },
+    "daily_14": {
+      "name": "Two weeks",
+      "desc": "Play online 14 days in a row"
+    },
+    "daily_30": {
+      "name": "A month nonstop",
+      "desc": "Play online 30 days in a row"
+    },
+    "daily_100": {
+      "name": "Unstoppable",
+      "desc": "Play online 100 days in a row"
     }
   }
 }

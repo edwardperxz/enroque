@@ -1,6 +1,7 @@
 import { prisma } from '../index.js';
 import { calculateNewRatings } from './elo.js';
 import logger from './logger.js';
+import { registerOnlineDay } from './day-streak.js';
 
 /**
  * Finaliza una partida y actualiza los ratings de los jugadores
@@ -86,6 +87,9 @@ export async function finalizeGame(
         playedAt: endTime
       }
     });
+
+    // Racha de días: la partida online cuenta para los dos jugadores
+    await Promise.all([registerOnlineDay(room.player1UserId, endTime), registerOnlineDay(room.player2UserId, endTime)]);
 
     // Actualizar ratings de ambos jugadores
     await prisma.user.update({

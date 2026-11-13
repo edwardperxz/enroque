@@ -7,10 +7,13 @@
   "losses": "Losses",
   "draws": "Draws",
   "winRate": "win rate",
-  "currentStreak": "Current streak",
-  "bestStreak": "Best streak",
+  "currentStreak": "Wins in a row",
+  "bestStreak": "Best win streak",
   "details": "Details",
   "memberSince": "Member since",
   "mostUsedPiece": "Most used piece",
-  "playGame": "Play a game!"
+  "playGame": "Play a game!",
+  "dayStreak": "Days in a row playing",
+  "bestDayStreak": "Best day streak",
+  "dayStreakWarning": "You haven't played online today: play a game to keep your {{count}}-day streak."
 }

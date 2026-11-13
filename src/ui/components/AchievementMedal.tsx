@@ -17,6 +17,11 @@ import {
   Medal,
   Check,
   LockKey,
+  CalendarCheck,
+  CalendarStar,
+  Plant,
+  Mountains,
+  Rocket,
 } from '@phosphor-icons/react';
 
 type MedalColor = 'yellow' | 'red' | 'blue' | 'green' | 'wild';
@@ -40,6 +45,11 @@ const ACHIEVEMENT_ART: Record<string, { icon: React.ElementType; color: MedalCol
   perfect_game: { icon: Diamond, color: 'blue' },
   first_friend: { icon: Handshake, color: 'green' },
   five_friends: { icon: UsersThree, color: 'blue' },
+  daily_3: { icon: Plant, color: 'green' },
+  daily_7: { icon: CalendarCheck, color: 'blue' },
+  daily_14: { icon: CalendarStar, color: 'yellow' },
+  daily_30: { icon: Mountains, color: 'red' },
+  daily_100: { icon: Rocket, color: 'wild' },
 };
 
 /** Para logros nuevos que aún no estén en la tabla: según su categoría. */
@@ -47,6 +57,7 @@ const CATEGORY_ART: Record<string, { icon: React.ElementType; color: MedalColor 
   combat: { icon: Target, color: 'red' },
   rating: { icon: TrendUp, color: 'green' },
   streak: { icon: Fire, color: 'red' },
+  daily: { icon: CalendarCheck, color: 'green' },
   special: { icon: Star, color: 'wild' },
 };
 

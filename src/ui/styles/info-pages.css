@@ -596,7 +596,7 @@
 .rk-head,
 .rk-row {
   display: grid;
-  grid-template-columns: 52px minmax(0, 1fr) 84px 84px 150px 64px;
+  grid-template-columns: 52px minmax(0, 1fr) 84px 84px 140px 56px 64px;
   align-items: center;
   gap: var(--space-3);
 }
@@ -665,6 +665,44 @@
 .rk-winrate b { width: 38px; text-align: right; font-size: var(--text-small); }
 .rk-streak { display: inline-flex; align-items: center; justify-content: center; gap: 3px; font-weight: 800; color: var(--color-text-muted); }
 .rk-streak.is-hot { color: #ff8a3d; }
+.rk-days { display: inline-flex; align-items: center; justify-content: center; gap: 3px; font-weight: 800; color: var(--color-text-muted); }
+.rk-days:not(:empty) svg { color: var(--color-card-green); }
+.rk-days.is-today { color: #6fe3bb; }
+
+/* Rachas en el podio */
+.rk-podium-streaks { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px; min-height: 22px; margin-top: 2px; }
+.rk-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 1px 8px;
+  font-size: var(--text-badge);
+  font-weight: 800;
+  border: 2px solid var(--color-outline);
+  border-radius: var(--radius-pill);
+}
+.rk-pill--fire { color: #fff; background: #ff8a3d; }
+.rk-pill--days { color: var(--color-outline); background: var(--color-cream-dark); }
+.rk-pill--days.is-today { color: #fff; background: var(--color-card-green); }
+
+/* Perfil: tarjetas de racha de días y aviso */
+.profile-streaks { flex-wrap: wrap; }
+.profile-streaks .streak-card { min-width: 140px; }
+.streak-card--days .streak-icon { color: var(--color-card-green); }
+.streak-card--days.is-active { border-color: var(--color-card-green); }
+.day-streak-warning {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: calc(var(--space-6) * -0.5) 0 var(--space-6);
+  padding: var(--space-3) var(--space-4);
+  color: var(--color-outline);
+  font-weight: 800;
+  background: var(--color-card-yellow);
+  border: 3px solid var(--color-outline);
+  border-radius: var(--radius-md);
+  box-shadow: 0 4px 0 var(--color-outline);
+}
 
 .rk-pagination { display: flex; justify-content: center; gap: var(--space-2); }
 .rk-page-btn {
@@ -736,7 +774,12 @@
   .rk-place-1 .rk-step span { font-size: 2.4rem; }
 
   .rk-head,
-  .rk-row { grid-template-columns: 36px minmax(0, 1fr) 64px 56px; gap: var(--space-2); }
+  .rk-row { grid-template-columns: 26px minmax(0, 1fr) 50px 38px 42px; gap: 6px; }
+  .rk-row .rk-me-chip { display: none; }
+  .rk-row .rk-avatar--sm { width: 28px; height: 28px; font-size: 0.85rem; border-width: 2px; }
+  .rk-player { gap: var(--space-2); }
+  .rk-rank, .rk-rating { font-size: 1.1rem; }
+  .rk-podium-streaks { display: none; }
   .rk-head span:nth-child(4),
   .rk-head span:nth-child(5),
   .rk-row .rk-record,

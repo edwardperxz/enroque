@@ -7,10 +7,13 @@
   "losses": "Derrotas",
   "draws": "Empates",
   "winRate": "de victorias",
-  "currentStreak": "Racha actual",
-  "bestStreak": "Mejor racha",
+  "currentStreak": "Victorias seguidas",
+  "bestStreak": "Mejor racha de victorias",
   "details": "Detalles",
   "memberSince": "Miembro desde",
   "mostUsedPiece": "Pieza más usada",
-  "playGame": "¡Jugar una partida!"
+  "playGame": "¡Jugar una partida!",
+  "dayStreak": "Días seguidos jugando",
+  "bestDayStreak": "Mejor racha de días",
+  "dayStreakWarning": "Hoy aún no has jugado online: juega una partida para no perder tu racha de {{count}} días."
 }

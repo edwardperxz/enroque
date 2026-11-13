@@ -6,6 +6,7 @@ import { prisma, connectedUsers } from '../index.js';
 import { USERNAME_MIN_LENGTH, USERNAME_MAX_LENGTH } from '../config/constants.js';
 import logger from '../utils/logger.js';
 import { verifyAccessToken } from '../utils/jwt.js';
+import { dayStreakInfo } from '../utils/day-streak.js';
 
 // Schema de validación para actualización de perfil
 const updateProfileSchema = z.object({
@@ -39,6 +40,9 @@ export const getMyProfile = async (req: Request, res: Response) => {
         gamesLost: true,
         ratingPeak: true,
         createdAt: true,
+        dayStreak: true,
+        bestDayStreak: true,
+        lastPlayedDay: true,
       }
     });
 
@@ -107,8 +111,10 @@ export const getMyProfile = async (req: Request, res: Response) => {
       ? pieceMoves[0].pieceType
       : '—';
 
+    const { dayStreak: _ds, bestDayStreak: _bds, lastPlayedDay: _lpd, ...publicUser } = user;
     res.json({
-      ...user,
+      ...publicUser,
+      ...dayStreakInfo(user),
       gamesDrawn,
       winRate,
       currentStreak,
@@ -232,6 +238,9 @@ export const getRankings = async (req: Request, res: Response) => {
         gamesWon: true,
         gamesLost: true,
         ratingPeak: true,
+        dayStreak: true,
+        bestDayStreak: true,
+        lastPlayedDay: true,
       }
     });
 
@@ -277,6 +286,7 @@ export const getRankings = async (req: Request, res: Response) => {
         winRate,
         peakRating: user.ratingPeak,
         streak: streakMap.get(user.id) ?? 0,
+        ...dayStreakInfo(user),
       };
     });
 
@@ -299,6 +309,9 @@ export const getRankings = async (req: Request, res: Response) => {
               gamesWon: true,
               gamesLost: true,
               ratingPeak: true,
+              dayStreak: true,
+              bestDayStreak: true,
+              lastPlayedDay: true,
             }
           });
 
@@ -343,6 +356,7 @@ export const getRankings = async (req: Request, res: Response) => {
               winRate,
               peakRating: currentUser.ratingPeak,
               streak,
+              ...dayStreakInfo(currentUser),
             };
           }
         }

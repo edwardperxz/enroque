@@ -12,7 +12,8 @@
     "combat": "Combate",
     "rating": "Rating",
     "streaks": "Rachas",
-    "special": "Especial"
+    "special": "Especial",
+    "daily": "Constancia"
   },
   "unlockedOn": "Desbloqueado el {{date}}",
   "error": "No se pudieron cargar los logros",
@@ -72,6 +73,26 @@
     "five_friends": {
       "name": "Popular",
       "desc": "Ten 5 amigos"
+    },
+    "daily_3": {
+      "name": "Constante",
+      "desc": "Juega online 3 días seguidos"
+    },
+    "daily_7": {
+      "name": "Semana completa",
+      "desc": "Juega online 7 días seguidos"
+    },
+    "daily_14": {
+      "name": "Dos semanas",
+      "desc": "Juega online 14 días seguidos"
+    },
+    "daily_30": {
+      "name": "Un mes sin parar",
+      "desc": "Juega online 30 días seguidos"
+    },
+    "daily_100": {
+      "name": "Imparable",
+      "desc": "Juega online 100 días seguidos"
     }
   }
 }
