@@ -3,17 +3,38 @@ import helmet from 'helmet';
 import cookieParser from 'cookie-parser';
 import rateLimit, { ipKeyGenerator } from 'express-rate-limit';
 import path from 'path';
+import { timingSafeEqual } from 'crypto';
 import logger from '../utils/logger.js';
 import { authRouter } from './auth.js';
 import { dataRouter } from './routes.js';
 import { clientIp } from './security.js';
 
 const isProd = process.env.NODE_ENV === 'production';
-/** Subdominio del panel, p. ej. "abc123.enroque.lat". Sin él, el panel no existe en producción. */
+/** Subdominio del panel, p. ej. "abc123.enroque.lat". */
 const ADMIN_HOST = (process.env.ADMIN_HOST || '').trim().toLowerCase();
+/**
+ * Clave que añade el Worker de Cloudflare del subdominio al reenviar las peticiones
+ * (Railway no permite más dominios propios en el plan actual). Sin ella, el panel no existe.
+ */
+const GATE_SECRET = process.env.ADMIN_GATE_SECRET || '';
 
-/** ¿La petición va al panel? Solo por el subdominio secreto (en desarrollo también /admin-api en localhost). */
+const gateOk = (value: string | undefined): boolean => {
+  if (!GATE_SECRET || GATE_SECRET.length < 32 || !value) return false;
+  const a = Buffer.from(value);
+  const b = Buffer.from(GATE_SECRET);
+  return a.length === b.length && timingSafeEqual(a, b);
+};
+
+/**
+ * ¿La petición va al panel? Llega por el Worker con la clave correcta, o directamente al
+ * subdominio si algún día se añade como dominio en Railway. En desarrollo, /admin-api en localhost.
+ */
 export function isAdminRequest(req: Request): boolean {
+  if (gateOk(req.get('x-admin-gate'))) {
+    // IP real del visitante: la manda el Worker (el cliente no puede falsearla, el Worker la sobrescribe)
+    (req as any).adminClientIp = (req.get('x-admin-client-ip') || '').slice(0, 64);
+    return true;
+  }
   // Cabecera Host real (no X-Forwarded-Host, que cualquiera puede inventarse)
   const host = (req.get('host') || '').split(':')[0].toLowerCase();
   if (ADMIN_HOST && host === ADMIN_HOST) return true;
@@ -77,7 +98,7 @@ export function createAdminApp(distPath: string) {
     let sameOrigin = true;
     if (origin) {
       try {
-        sameOrigin = new URL(origin).host === req.get('host');
+        sameOrigin = new URL(origin).host === (ADMIN_HOST || req.get('host'));
       } catch {
         sameOrigin = false;
       }

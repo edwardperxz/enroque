@@ -43,9 +43,9 @@ export const DUMMY_HASH =
 export const newSessionToken = () => randomBytes(32).toString('base64url');
 export const hashToken = (token: string) => createHash('sha256').update(token).digest('hex');
 
-/** IP real: Cloudflare manda CF-Connecting-IP; si no, la que ve Express. */
+/** IP real: la que reenvía el Worker del panel; si no, CF-Connecting-IP; si no, la que ve Express. */
 export const clientIp = (req: Request): string =>
-  (req.get('cf-connecting-ip') || req.ip || '').slice(0, 64);
+  ((req as any).adminClientIp || req.get('cf-connecting-ip') || req.ip || '').slice(0, 64);
 
 /** Política mínima: 12+ caracteres, letras y números o símbolos, sin espacios al borde. */
 export function passwordProblem(password: string): string | null {
