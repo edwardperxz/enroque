@@ -314,3 +314,14 @@ model TournamentMatch {
   @@index([player2Id])
   @@map("tournament_matches")
 }
+
+// Clic en un enlace de redes sociales (/go/:source). Sin IP ni datos personales.
+model ReferralClick {
+  id        String   @id @default(cuid())
+  source    String   // instagram, tiktok, x...
+  createdAt DateTime @default(now())
+
+  @@index([source])
+  @@index([createdAt])
+  @@map("referral_clicks")
+}

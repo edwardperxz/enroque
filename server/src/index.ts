@@ -30,6 +30,7 @@ import matchmakingRoutes from './routes/matchmaking.routes.js';
 import achievementRoutes from './routes/achievement.routes.js';
 import notificationRoutes from './routes/notification.routes.js';
 import tournamentRoutes from './routes/tournament.routes.js';
+import { goRouter } from './routes/go.routes.js';
 import { handleSocketMatchmaking, startMatchmakingSweep } from './controllers/matchmaking-controller.js';
 import { validateChessMove, validatePlayerInGame } from './utils/game-validator.js';
 import { finalizeGame, finishIfOver, parseJson, seatControlling, seatPlayerId } from './utils/game-finalizer.js';
@@ -290,6 +291,9 @@ const registerLimiter = rateLimit({
   message: { error: 'Demasiados registros desde esta IP, intenta de nuevo más tarde' },
 });
 app.use('/api/auth/register', registerLimiter);
+
+// Enlaces de redes sociales (/go/:red) y su recuento (/api/stats/referrals)
+app.use(goRouter);
 
 // Rutas API
 app.use('/api/auth', authRoutes);
