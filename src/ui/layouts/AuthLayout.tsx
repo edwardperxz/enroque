@@ -12,9 +12,9 @@ import { FloatingCardsBg } from '../components/FloatingCardsBg';
 export const AuthLayout: React.FC = () => {
   const { t } = useTranslation(['auth', 'common']);
   const features = [
-    { key: 'online', icon: <Lightning size={18} weight="fill" />, color: 'red' },
-    { key: 'ai', icon: <Robot size={18} weight="fill" />, color: 'blue' },
-    { key: 'ranked', icon: <Trophy size={18} weight="fill" />, color: 'green' },
+    { key: 'online', icon: <Lightning size={22} weight="fill" />, color: 'red' },
+    { key: 'ai', icon: <Robot size={22} weight="fill" />, color: 'blue' },
+    { key: 'ranked', icon: <Trophy size={22} weight="fill" />, color: 'green' },
   ];
 
   return (
