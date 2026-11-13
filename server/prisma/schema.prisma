@@ -37,6 +37,7 @@ model User {
   notifications          Notification[]
   tournamentParticipants TournamentParticipant[]
   createdTournaments     Tournament[]  @relation("TournamentCreator")
+  passwordResets         PasswordResetToken[]
 
   @@index([rating])
   @@index([username])
@@ -400,4 +401,22 @@ model AdminBroadcast {
 
   @@index([createdAt])
   @@map("admin_broadcasts")
+}
+
+// Enlace para restablecer la contraseña (lo pide el usuario o lo envía el panel)
+model PasswordResetToken {
+  id          String    @id @default(cuid())
+  userId      String
+  tokenHash   String    @unique // sha256 del token del enlace; el token en claro solo va en el correo
+  requestedBy String    @default("user") // user | admin
+  ip          String?
+  expiresAt   DateTime
+  usedAt      DateTime?
+  createdAt   DateTime  @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([expiresAt])
+  @@map("password_reset_tokens")
 }

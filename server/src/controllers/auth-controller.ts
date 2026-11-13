@@ -12,6 +12,7 @@ import { BCRYPT_ROUNDS, USERNAME_MIN_LENGTH, USERNAME_MAX_LENGTH, PASSWORD_MIN_L
 import { HTTP_STATUS, errorResponse } from '../utils/http-status.js';
 import logger from '../utils/logger.js';
 import { setRefreshTokenCookie, clearRefreshTokenCookie, getRefreshTokenFromCookie } from '../utils/cookies.js';
+import { hashResetToken, sendPasswordResetEmail } from '../utils/password-reset.js';
 
 const prisma = new PrismaClient();
 
@@ -393,6 +394,93 @@ export async function updateProfile(req: Request, res: Response): Promise<void> 
     res.json({ user });
   } catch (error) {
     logger.error('Error en updateProfile:', error);
+    res.status(HTTP_STATUS.INTERNAL_ERROR).json(errorResponse('Error interno del servidor'));
+  }
+}
+
+// ---------------------------------------------------------------- Recuperar contraseña
+
+const forgotSchema = z.object({ email: z.string().trim().email('Email inválido').max(200) });
+const resetSchema = z.object({
+  token: z.string().min(20).max(200),
+  password: z
+    .string()
+    .min(PASSWORD_MIN_LENGTH, 'La contraseña debe tener al menos 6 caracteres')
+    .max(200, 'La contraseña es demasiado larga'),
+});
+const RESET_COOLDOWN_MS = 60_000; // como mucho un correo por minuto a la misma cuenta
+
+/**
+ * POST /api/auth/forgot-password
+ * Envía un enlace para restablecer la contraseña. Responde siempre igual, exista o no la
+ * cuenta, para no revelar qué emails están registrados.
+ */
+export async function forgotPassword(req: Request, res: Response): Promise<void> {
+  const parsed = forgotSchema.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(HTTP_STATUS.BAD_REQUEST).json(errorResponse('Email inválido'));
+    return;
+  }
+  res.json({ success: true, message: 'Si el email está registrado, te hemos enviado un enlace.' });
+
+  // El envío va después de responder: el tiempo de respuesta no delata si la cuenta existe.
+  const ip = (req.get('cf-connecting-ip') || req.ip || '').slice(0, 64);
+  try {
+    const user = await prisma.user.findFirst({
+      where: { email: { equals: parsed.data.email, mode: 'insensitive' } },
+      select: { id: true, email: true, username: true },
+    });
+    if (!user) return;
+    const recent = await prisma.passwordResetToken.findFirst({
+      where: { userId: user.id, createdAt: { gt: new Date(Date.now() - RESET_COOLDOWN_MS) } },
+    });
+    if (recent) return;
+    await sendPasswordResetEmail(user, 'user', ip);
+  } catch (error) {
+    logger.error('Error enviando el correo de recuperación:', error);
+  }
+}
+
+/** Busca un enlace vigente (sin usar y sin caducar). */
+async function findValidReset(token: string) {
+  const row = await prisma.passwordResetToken.findUnique({ where: { tokenHash: hashResetToken(token) } });
+  if (!row || row.usedAt || row.expiresAt < new Date()) return null;
+  return row;
+}
+
+/** GET /api/auth/reset-password/check?token=... — ¿sigue valiendo el enlace? */
+export async function checkResetToken(req: Request, res: Response): Promise<void> {
+  const token = typeof req.query.token === 'string' ? req.query.token : '';
+  const valid = token.length >= 20 && token.length <= 200 && !!(await findValidReset(token));
+  res.json({ valid });
+}
+
+/**
+ * POST /api/auth/reset-password
+ * Cambia la contraseña con el token del enlace y cierra todas las sesiones del usuario.
+ */
+export async function resetPassword(req: Request, res: Response): Promise<void> {
+  try {
+    const parsed = resetSchema.safeParse(req.body);
+    if (!parsed.success) {
+      res.status(HTTP_STATUS.BAD_REQUEST).json(errorResponse(parsed.error.issues[0]?.message || 'Datos inválidos'));
+      return;
+    }
+    const row = await findValidReset(parsed.data.token);
+    if (!row) {
+      res.status(HTTP_STATUS.BAD_REQUEST).json(errorResponse('El enlace no es válido o ha caducado. Pide uno nuevo.'));
+      return;
+    }
+    const passwordHash = await bcrypt.hash(parsed.data.password, BCRYPT_ROUNDS);
+    await prisma.$transaction([
+      prisma.user.update({ where: { id: row.userId }, data: { passwordHash } }),
+      prisma.passwordResetToken.update({ where: { id: row.id }, data: { usedAt: new Date() } }),
+      prisma.passwordResetToken.deleteMany({ where: { userId: row.userId, id: { not: row.id } } }),
+      prisma.session.deleteMany({ where: { userId: row.userId } }),
+    ]);
+    res.json({ success: true });
+  } catch (error) {
+    logger.error('Error restableciendo la contraseña:', error);
     res.status(HTTP_STATUS.INTERNAL_ERROR).json(errorResponse('Error interno del servidor'));
   }
 }

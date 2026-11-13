@@ -5566,6 +5566,51 @@ button.accent:hover:not(:disabled) {
   font-size: var(--text-body);
 }
 
+.auth-forgot {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: calc(var(--space-2) * -1);
+}
+
+.auth-forgot a {
+  color: var(--color-card-red);
+  font-size: var(--text-small);
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.auth-forgot a:hover {
+  text-decoration: underline;
+  color: var(--color-card-red-dark);
+}
+
+.auth-success {
+  background: var(--color-card-green);
+  border: var(--border-cartoon);
+  border-radius: var(--radius-md);
+  padding: var(--space-3) var(--space-4);
+  margin-bottom: var(--space-4);
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  color: #ffffff;
+  font-size: var(--text-small);
+  font-weight: 800;
+  line-height: 1.4;
+  box-shadow: var(--shadow-cartoon);
+}
+
+.auth-success svg {
+  flex: none;
+}
+
+.auth-link-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-decoration: none;
+}
+
 .auth-switch {
   margin-top: var(--space-4);
   color: var(--color-text-on-cream);

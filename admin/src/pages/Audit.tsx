@@ -25,6 +25,8 @@ const LABELS: Record<string, [string, string]> = {
   'user.update': ['Usuario editado', 'badge-blue'],
   'user.delete': ['Usuario eliminado', 'badge-red'],
   'user.logout': ['Sesiones de usuario cerradas', 'badge-yellow'],
+  'user.password_reset_sent': ['Enlace de contraseña enviado', 'badge-wild'],
+  'user.password_reset_failed': ['Fallo al enviar enlace', 'badge-red'],
   'link.create': ['Enlace creado', 'badge-blue'],
   'link.update': ['Enlace editado', 'badge-blue'],
   'link.reset': ['Clics a cero', 'badge-yellow'],

@@ -14,6 +14,8 @@ import { ScrollToTop } from './components/ScrollToTop';
 import { LandingPage } from './ui/pages/landing/LandingPage';
 import { LoginPage } from './ui/pages/LoginPage';
 import { RegisterPage } from './ui/pages/RegisterPage';
+import { ForgotPasswordPage } from './ui/pages/ForgotPasswordPage';
+import { ResetPasswordPage } from './ui/pages/ResetPasswordPage';
 const DashboardPage = lazy(() => import('./ui/pages/dashboard/DashboardPage').then((m) => ({ default: m.DashboardPage })));
 const GamePage = lazy(() => import('./ui/pages/GamePage').then((m) => ({ default: m.GamePage })));
 const RulesPage = lazy(() => import('./ui/pages/RulesPage').then((m) => ({ default: m.RulesPage })));
@@ -54,6 +56,8 @@ export const Router: React.FC = () => {
         <Route element={<AuthLayout />}>
           <Route path="/login" element={<LoginPage />} />
           <Route path="/register" element={<RegisterPage />} />
+          <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+          <Route path="/reset-password" element={<ResetPasswordPage />} />
         </Route>
 
         {/* Rutas principales con layout (MainLayout) */}

@@ -306,6 +306,17 @@ const registerLimiter = rateLimit({
 });
 app.use('/api/auth/register', registerLimiter);
 
+// Recuperar contraseña: pocos intentos por IP (cada uno puede enviar un correo)
+const passwordResetLimiter = rateLimit({
+  windowMs: 60 * 60 * 1000,
+  max: process.env.NODE_ENV === 'production' ? 12 : 100,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { error: 'Demasiadas solicitudes. Inténtalo de nuevo más tarde.' },
+});
+app.use('/api/auth/forgot-password', passwordResetLimiter);
+app.use('/api/auth/reset-password', passwordResetLimiter);
+
 // Enlaces de redes sociales (/go/:red) y su recuento (/api/stats/referrals)
 app.use(goRouter);
 

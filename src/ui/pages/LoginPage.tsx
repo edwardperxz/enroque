@@ -107,6 +107,10 @@ export const LoginPage: React.FC = () => {
           />
         </FormGroup>
 
+        <div className="auth-forgot">
+          <Link to="/forgot-password">{t('auth:login.forgotLink')}</Link>
+        </div>
+
         <button
           type="submit"
           className="btn-primary btn-full"

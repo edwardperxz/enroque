@@ -3,9 +3,11 @@ import { Prisma } from '@prisma/client';
 import { z } from 'zod';
 import { prisma, getIO, connectedUsers } from '../index.js';
 import logger from '../utils/logger.js';
-import { audit } from './security.js';
+import { audit, clientIp } from './security.js';
 import { requireAdmin } from './auth.js';
 import { invalidateLinkCache } from '../routes/go.routes.js';
+import { sendPasswordResetEmail } from '../utils/password-reset.js';
+import { emailConfigured } from '../utils/email.js';
 
 export const dataRouter = Router();
 dataRouter.use(requireAdmin());
@@ -299,6 +301,32 @@ dataRouter.post(
     const { count } = await prisma.session.deleteMany({ where: { userId: req.params.id } });
     await audit(req, 'user.logout', req.params.id, { sessions: count });
     res.json({ success: true, closed: count });
+  }),
+);
+
+dataRouter.post(
+  '/users/:id/send-reset',
+  h(async (req, res) => {
+    if (!emailConfigured()) {
+      res.status(503).json({ success: false, error: 'El envío de correos no está configurado (falta RESEND_API_KEY en Railway)' });
+      return;
+    }
+    const user = await prisma.user.findUnique({
+      where: { id: req.params.id },
+      select: { id: true, email: true, username: true },
+    });
+    if (!user) {
+      res.status(404).json({ success: false, error: 'Usuario no encontrado' });
+      return;
+    }
+    try {
+      const { expiresAt } = await sendPasswordResetEmail(user, 'admin', clientIp(req));
+      await audit(req, 'user.password_reset_sent', user.username, { email: user.email, expiresAt });
+      res.json({ success: true, email: user.email, expiresAt });
+    } catch (error) {
+      await audit(req, 'user.password_reset_failed', user.username, { error: (error as Error).message });
+      res.status(502).json({ success: false, error: (error as Error).message });
+    }
   }),
 );
 

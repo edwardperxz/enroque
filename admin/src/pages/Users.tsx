@@ -137,7 +137,7 @@ function UserModal({ id, onClose, onChanged }: { id: string; onClose: () => void
   const { data, error, loading, reload } = useAsync(() => api<Detail>(`/users/${encodeURIComponent(id)}`), [id]);
   const [form, setForm] = useState<Partial<AdminUser>>({});
   const [saving, setSaving] = useState(false);
-  const [confirm, setConfirm] = useState<null | 'delete' | 'logout'>(null);
+  const [confirm, setConfirm] = useState<null | 'delete' | 'logout' | 'reset'>(null);
   const [note, setNote] = useState('');
   const [noteLink, setNoteLink] = useState('');
   const [sending, setSending] = useState(false);
@@ -201,6 +201,9 @@ function UserModal({ id, onClose, onChanged }: { id: string; onClose: () => void
             </button>
             <button className="btn" onClick={() => setConfirm('logout')}>
               Cerrar sus sesiones
+            </button>
+            <button className="btn" onClick={() => setConfirm('reset')}>
+              Enviar enlace de contraseña
             </button>
             <span className="spacer" />
             <button className="btn btn-primary" disabled={!dirty || saving} onClick={save}>
@@ -330,6 +333,27 @@ function UserModal({ id, onClose, onChanged }: { id: string; onClose: () => void
               toast('ok', 'Usuario eliminado');
               onChanged();
               onClose();
+            } catch (e) {
+              toast('err', (e as Error).message);
+            }
+          }}
+        />
+      )}
+      {confirm === 'reset' && data && (
+        <Confirm
+          title="Enviar enlace para restablecer la contraseña"
+          confirmLabel="Enviar correo"
+          message={
+            <>
+              Se enviará a <b>{data.user.email}</b> un enlace para que {data.user.username} elija una contraseña nueva. Caduca en 1 hora y solo
+              sirve una vez; al usarlo se cierran todas sus sesiones. Su contraseña actual sigue valiendo hasta entonces.
+            </>
+          }
+          onClose={() => setConfirm(null)}
+          onConfirm={async () => {
+            try {
+              const r = await api<{ email: string }>(`/users/${encodeURIComponent(id)}/send-reset`, { method: 'POST' });
+              toast('ok', `Enlace enviado a ${r.email}`);
             } catch (e) {
               toast('err', (e as Error).message);
             }
