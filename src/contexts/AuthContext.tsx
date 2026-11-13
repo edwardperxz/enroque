@@ -12,6 +12,10 @@ export interface User {
   gamesLost: number;
   ratingPeak: number;
   createdAt: string;
+  /** Días seguidos con partida online (0 si se rompió). */
+  dayStreak?: number;
+  bestDayStreak?: number;
+  playedToday?: boolean;
 }
 
 interface AuthContextType {

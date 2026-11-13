@@ -15,7 +15,10 @@
     "games": "Games",
     "wins": "Wins",
     "winRate": "Win rate",
-    "streak": "Streak"
+    "streak": "Win streak",
+    "dayStreak": "Day streak",
+    "dayStreakHint": "Days in a row with at least one online game",
+    "dayStreakAtRisk": "You haven't played online today: play a game to keep your streak"
   },
   "groups": {
     "play": "Let's play",

@@ -20,6 +20,9 @@ export interface DashboardStats {
   draws: number;
   winRate: number;
   streak: number;
+  /** Días seguidos jugando online y si ya jugó hoy. */
+  dayStreak: number;
+  playedToday: boolean;
 }
 
 const readLocalHistory = (): RecentGame[] => {
@@ -44,9 +47,15 @@ const computeStreak = (games: RecentGame[]): number => {
 };
 
 export const useDashboardData = () => {
-  const { user } = useAuth();
+  const { user, refreshUser } = useAuth();
   const [recent, setRecent] = useState<RecentGame[]>([]);
   const [loadingRecent, setLoadingRecent] = useState(true);
+
+  // Al entrar, datos frescos del usuario (rating, partidas, racha de días tras jugar)
+  useEffect(() => {
+    refreshUser().catch(() => {});
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   useEffect(() => {
     let cancelled = false;
@@ -85,6 +94,8 @@ export const useDashboardData = () => {
       draws: Math.max(0, games - wins - losses),
       winRate: games > 0 ? Math.round((wins / games) * 100) : 0,
       streak: computeStreak(recent),
+      dayStreak: user?.dayStreak ?? 0,
+      playedToday: user?.playedToday ?? false,
     };
   }, [user, recent]);
 

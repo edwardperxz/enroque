@@ -15,7 +15,10 @@
     "games": "Partidas",
     "wins": "Victorias",
     "winRate": "Efectividad",
-    "streak": "Racha"
+    "streak": "Victorias seguidas",
+    "dayStreak": "Días seguidos",
+    "dayStreakHint": "Días seguidos con al menos una partida online",
+    "dayStreakAtRisk": "Hoy aún no has jugado online: juega una partida para no perder la racha"
   },
   "groups": {
     "play": "A jugar",

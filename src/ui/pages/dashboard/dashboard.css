@@ -16,7 +16,7 @@
 /* ---------- Estadísticas ---------- */
 .dsh-stats {
   display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
+  grid-template-columns: repeat(7, minmax(0, 1fr));
   gap: var(--space-3);
 }
 .dsh-stat {
@@ -65,9 +65,9 @@
   text-transform: uppercase;
   letter-spacing: 1px;
   color: var(--dsh-text-3);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  line-height: 1.2;
+  /* Etiquetas largas («Victorias seguidas») en dos líneas en vez de cortarse */
+  overflow-wrap: normal;
 }
 
 /* Variante "mazo": stats como cartas apiladas */
@@ -78,7 +78,7 @@
   row-gap: 4px;
   padding: 16px 8px 12px;
   border-radius: 14px;
-  transform: rotate(calc((var(--i) - 2.5) * 1.6deg));
+  transform: rotate(calc((var(--i) - 3) * 1.6deg));
   box-shadow: 0 5px 0 var(--color-outline), 6px 8px 0 -2px var(--c);
   transition: transform 0.25s cubic-bezier(0.2, 0.9, 0.3, 1.4);
 }
@@ -517,8 +517,25 @@
 .dsh-legend-btn.is-active svg { color: inherit; }
 
 /* ---------- Responsive ---------- */
+/* Siete tarjetas en una fila: icono, número y etiqueta apilados para que todo quepa */
+@media (min-width: 1201px) {
+  .dsh-stats--strip .dsh-stat {
+    grid-template-columns: 1fr;
+    align-content: start;
+    justify-items: center;
+    row-gap: 4px;
+    padding: 14px 8px 12px;
+    text-align: center;
+  }
+  .dsh-stats--strip .dsh-stat-icon { grid-row: auto; }
+}
+
+@media (max-width: 1200px) {
+  .dsh-stats { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+
 @media (max-width: 1024px) {
-  .dsh-stats { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .dsh-stats { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   .dsh-grid--play { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .dsh-split,
   .dsh-board-layout { grid-template-columns: 1fr; }
@@ -552,3 +569,23 @@
     drop-shadow(0 2px 0 var(--color-outline)) drop-shadow(0 -2px 0 var(--color-outline));
 }
 .dsh-minicard--icon.dsh-c-yellow .dsh-minicard-icon { color: #c79a00; }
+
+/* Racha de días: aviso si hoy aún no se ha jugado, marca si ya se jugó */
+.dsh-stat.is-at-risk::after,
+.dsh-stat.is-done::after {
+  content: '';
+  position: absolute;
+  top: -7px;
+  right: -7px;
+  width: 16px;
+  height: 16px;
+  border: 3px solid var(--color-outline);
+  border-radius: 50%;
+}
+.dsh-stat.is-at-risk::after {
+  background: var(--color-card-yellow);
+  animation: dsh-risk-pulse 1.4s ease-in-out infinite;
+}
+.dsh-stat.is-done::after { background: var(--color-card-green); }
+@keyframes dsh-risk-pulse { 50% { transform: scale(1.25); } }
+@media (prefers-reduced-motion: reduce) { .dsh-stat.is-at-risk::after { animation: none; } }

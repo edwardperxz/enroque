@@ -13,6 +13,7 @@ import { HTTP_STATUS, errorResponse } from '../utils/http-status.js';
 import logger from '../utils/logger.js';
 import { setRefreshTokenCookie, clearRefreshTokenCookie, getRefreshTokenFromCookie } from '../utils/cookies.js';
 import { hashResetToken, sendPasswordResetEmail } from '../utils/password-reset.js';
+import { dayStreakInfo } from '../utils/day-streak.js';
 
 const prisma = new PrismaClient();
 
@@ -106,7 +107,8 @@ export async function register(req: Request, res: Response): Promise<void> {
         gamesWon: user.gamesWon,
         gamesLost: user.gamesLost,
         ratingPeak: user.ratingPeak,
-        createdAt: user.createdAt
+        createdAt: user.createdAt,
+        ...dayStreakInfo(user),
       },
       accessToken,
       // refreshToken se envía como cookie httpOnly, no en el body
@@ -177,7 +179,8 @@ export async function login(req: Request, res: Response): Promise<void> {
         gamesWon: user.gamesWon,
         gamesLost: user.gamesLost,
         ratingPeak: user.ratingPeak,
-        createdAt: user.createdAt
+        createdAt: user.createdAt,
+        ...dayStreakInfo(user),
       },
       accessToken,
       // refreshToken se envía como cookie httpOnly, no en el body
@@ -319,7 +322,10 @@ export async function me(req: Request, res: Response): Promise<void> {
         gamesWon: true,
         gamesLost: true,
         ratingPeak: true,
-        createdAt: true
+        createdAt: true,
+        dayStreak: true,
+        bestDayStreak: true,
+        lastPlayedDay: true,
       }
     });
 
@@ -328,7 +334,8 @@ export async function me(req: Request, res: Response): Promise<void> {
       return;
     }
 
-    res.json({ user });
+    const { dayStreak: _ds, bestDayStreak: _bds, lastPlayedDay: _lpd, ...publicUser } = user;
+    res.json({ user: { ...publicUser, ...dayStreakInfo(user) } });
   } catch (error) {
     logger.error('Error en me:', error);
     res.status(HTTP_STATUS.INTERNAL_ERROR).json(errorResponse('Error interno del servidor'));
