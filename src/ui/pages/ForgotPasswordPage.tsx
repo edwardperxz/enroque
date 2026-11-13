@@ -1,9 +1,9 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { CheckCircle, Warning } from '@phosphor-icons/react';
+import { CheckCircle, EnvelopeSimple, Warning } from '@phosphor-icons/react';
 import api from '../../services/api';
-import { FormGroup } from '../components/FormGroup';
+import { AuthField } from '../components/AuthField';
 
 export const ForgotPasswordPage: React.FC = () => {
   const { t } = useTranslation();
@@ -31,6 +31,9 @@ export const ForgotPasswordPage: React.FC = () => {
 
   return (
     <>
+      <div className="auth-icon-badge auth-chip--yellow" aria-hidden="true">
+        <EnvelopeSimple size={30} weight="fill" />
+      </div>
       <h1 className="auth-title">{t('auth:forgot.title')}</h1>
       <p className="auth-subtitle">{t('auth:forgot.subtitle')}</p>
 
@@ -48,20 +51,20 @@ export const ForgotPasswordPage: React.FC = () => {
             </div>
           )}
           <form onSubmit={onSubmit} className="auth-form" noValidate>
-            <FormGroup label={t('auth:login.email')} htmlFor="email">
-              <input
-                id="email"
-                type="email"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                placeholder={t('auth:login.emailPlaceholder')}
-                required
-                disabled={loading}
-                autoComplete="email"
-                autoFocus
-              />
-            </FormGroup>
-            <button type="submit" className="btn-primary btn-full" disabled={loading || !valid}>
+            <AuthField
+              id="email"
+              type="email"
+              label={t('auth:login.email')}
+              icon={<EnvelopeSimple size={20} weight="bold" />}
+              value={email}
+              onChange={setEmail}
+              placeholder={t('auth:login.emailPlaceholder')}
+              autoComplete="email"
+              disabled={loading}
+              autoFocus
+            />
+            <button type="submit" className="btn-primary btn-full auth-submit" disabled={loading || !valid}>
+              {loading && <span className="auth-spinner-sm" aria-hidden="true" />}
               {loading ? t('auth:forgot.sending') : t('auth:forgot.button')}
             </button>
           </form>

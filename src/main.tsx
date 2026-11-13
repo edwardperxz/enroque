@@ -8,6 +8,7 @@ import './ui/styles/brand3d.css';
 import './ui/styles/theme3d.css';
 import './ui/styles/layout3d.css';
 import './ui/styles/responsive.css';
+import './ui/styles/auth.css';
 
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>

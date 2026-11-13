@@ -1,13 +1,13 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
+import { EnvelopeSimple, LockSimple, Warning } from '@phosphor-icons/react';
 import { useAuth } from '../../contexts/AuthContext';
 import { soundManager } from '../../services/soundManager';
-import { Warning } from '@phosphor-icons/react';
-import { PasswordField } from '../components/PasswordField';
-import { FormGroup } from '../components/FormGroup';
 import { useAuthForm } from '../../hooks/useAuthForm';
 import { loginSchema } from '../../utils/validation';
+import { AuthField } from '../components/AuthField';
+import { AuthTabs } from '../components/AuthTabs';
 
 interface LoginValues {
   email: string;
@@ -15,22 +15,17 @@ interface LoginValues {
   [key: string]: string;
 }
 
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
 export const LoginPage: React.FC = () => {
   const { t } = useTranslation();
   const { login, isAuthenticated } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
+  const [touched, setTouched] = useState<{ email?: boolean }>({});
 
-  const {
-    values,
-    globalError,
-    loading,
-    setValue,
-    handleSubmit,
-    isValid,
-  } = useAuthForm<LoginValues>({ email: '', password: '' });
+  const { values, globalError, loading, setValue, handleSubmit } = useAuthForm<LoginValues>({ email: '', password: '' });
 
-  // Initialize sound manager
   useEffect(() => {
     soundManager.init();
   }, []);
@@ -43,79 +38,75 @@ export const LoginPage: React.FC = () => {
     }
   }, [isAuthenticated, navigate, location]);
 
+  const emailOk = EMAIL_RE.test(values.email.trim());
+  const emailError = touched.email && values.email && !emailOk ? t('auth:fields.emailInvalid') : null;
+  const canSubmit = emailOk && values.password.length > 0 && !loading;
+
   const validate = (): string | null => {
-    const validation = loginSchema.safeParse(values);
-    if (!validation.success) {
-      return validation.error.issues[0].message;
-    }
-    return null;
+    const validation = loginSchema.safeParse({ ...values, email: values.email.trim() });
+    return validation.success ? null : validation.error.issues[0].message;
   };
 
   const onSubmit = async () => {
-    await login(values.email, values.password);
+    await login(values.email.trim(), values.password);
     const from = (location.state as any)?.from?.pathname || '/dashboard';
     navigate(from, { replace: true });
   };
 
   const handleFormSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    setTouched({ email: true });
     await handleSubmit(validate, onSubmit);
   };
 
   return (
     <>
+      <AuthTabs />
       <h1 className="auth-title">{t('auth:login.title')}</h1>
       <p className="auth-subtitle">{t('auth:login.subtitle')}</p>
 
       {globalError && (
-        <div className="auth-error" role="alert">
+        <div className="auth-error" role="alert" key={globalError}>
           <Warning size={20} weight="fill" className="error-icon" />
           <span>{globalError}</span>
         </div>
       )}
 
       <form onSubmit={handleFormSubmit} className="auth-form" noValidate>
-        <FormGroup
+        <AuthField
+          id="email"
+          type="email"
           label={t('auth:login.email')}
-          htmlFor="email"
-        >
-          <input
-            id="email"
-            type="email"
-            value={values.email}
-            onChange={(e) => setValue('email', e.target.value)}
-            placeholder={t('auth:login.emailPlaceholder')}
-            required
-            disabled={loading}
-            autoComplete="email"
-            aria-describedby="email-hint"
-          />
-        </FormGroup>
+          icon={<EnvelopeSimple size={20} weight="bold" />}
+          value={values.email}
+          onChange={(v) => setValue('email', v)}
+          onBlur={() => setTouched((s) => ({ ...s, email: true }))}
+          placeholder={t('auth:login.emailPlaceholder')}
+          autoComplete="email"
+          disabled={loading}
+          autoFocus
+          error={emailError}
+        />
 
-        <FormGroup
+        <AuthField
+          id="password"
+          type="password"
           label={t('auth:login.password')}
-          htmlFor="password"
-        >
-          <PasswordField
-            id="password"
-            value={values.password}
-            onChange={(value) => setValue('password', value)}
-            placeholder={t('auth:login.passwordPlaceholder')}
-            required
-            disabled={loading}
-            autoComplete="current-password"
-          />
-        </FormGroup>
+          icon={<LockSimple size={20} weight="bold" />}
+          value={values.password}
+          onChange={(v) => setValue('password', v)}
+          placeholder={t('auth:login.passwordPlaceholder')}
+          autoComplete="current-password"
+          disabled={loading}
+          labelAction={
+            <Link to="/forgot-password" className="af-label-link">
+              {t('auth:login.forgotLink')}
+            </Link>
+          }
+        />
 
-        <div className="auth-forgot">
-          <Link to="/forgot-password">{t('auth:login.forgotLink')}</Link>
-        </div>
-
-        <button
-          type="submit"
-          className="btn-primary btn-full"
-          disabled={loading || !isValid()}
-        >
+        <button type="submit" className="btn-primary btn-full auth-submit" disabled={!canSubmit}>
+          {loading && <span className="auth-spinner-sm" aria-hidden="true" />}
           {loading ? t('auth:login.loggingIn') : t('auth:login.loginButton')}
         </button>
       </form>

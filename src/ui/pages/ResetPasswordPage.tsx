@@ -1,10 +1,10 @@
 import React, { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { CheckCircle, Warning } from '@phosphor-icons/react';
+import { CheckCircle, Key, LockSimple, ShieldCheck, Warning } from '@phosphor-icons/react';
 import api from '../../services/api';
-import { FormGroup } from '../components/FormGroup';
-import { PasswordField } from '../components/PasswordField';
+import { AuthField } from '../components/AuthField';
+import { PasswordStrength } from '../components/PasswordStrength';
 
 const MIN_LENGTH = 6;
 
@@ -57,6 +57,9 @@ export const ResetPasswordPage: React.FC = () => {
 
   return (
     <>
+      <div className="auth-icon-badge auth-chip--blue" aria-hidden="true">
+        <Key size={30} weight="fill" />
+      </div>
       <h1 className="auth-title">{t('auth:reset.title')}</h1>
 
       {status === 'checking' && <p className="auth-subtitle">{t('auth:reset.checking')}</p>}
@@ -95,38 +98,36 @@ export const ResetPasswordPage: React.FC = () => {
             </div>
           )}
           <form onSubmit={onSubmit} className="auth-form" noValidate>
-            <FormGroup
+            <AuthField
+              id="password"
+              type="password"
               label={t('auth:reset.newPassword')}
-              htmlFor="password"
-              error={tooShort ? t('auth:register.error.passwordMin') : undefined}
+              icon={<LockSimple size={20} weight="bold" />}
+              value={password}
+              onChange={setPassword}
+              placeholder={t('auth:register.passwordPlaceholder')}
+              autoComplete="new-password"
+              disabled={loading}
+              autoFocus
+              error={tooShort ? t('auth:register.error.passwordMin') : null}
             >
-              <PasswordField
-                id="password"
-                value={password}
-                onChange={setPassword}
-                placeholder={t('auth:register.passwordPlaceholder')}
-                required
-                disabled={loading}
-                autoComplete="new-password"
-                minLength={MIN_LENGTH}
-              />
-            </FormGroup>
-            <FormGroup
+              <PasswordStrength password={password} />
+            </AuthField>
+            <AuthField
+              id="confirm"
+              type="password"
               label={t('auth:register.confirmPassword')}
-              htmlFor="confirm"
-              error={mismatch ? t('auth:register.error.passwordsDontMatch') : undefined}
-            >
-              <PasswordField
-                id="confirm"
-                value={confirm}
-                onChange={setConfirm}
-                placeholder={t('auth:register.confirmPasswordPlaceholder')}
-                required
-                disabled={loading}
-                autoComplete="new-password"
-              />
-            </FormGroup>
-            <button type="submit" className="btn-primary btn-full" disabled={!canSubmit}>
+              icon={<ShieldCheck size={20} weight="bold" />}
+              value={confirm}
+              onChange={setConfirm}
+              placeholder={t('auth:register.confirmPasswordPlaceholder')}
+              autoComplete="new-password"
+              disabled={loading}
+              error={mismatch ? t('auth:register.error.passwordsDontMatch') : null}
+              okMessage={confirm && !mismatch && password.length >= MIN_LENGTH ? t('auth:fields.passwordsMatch') : null}
+            />
+            <button type="submit" className="btn-primary btn-full auth-submit" disabled={!canSubmit}>
+              {loading && <span className="auth-spinner-sm" aria-hidden="true" />}
               {loading ? t('auth:reset.saving') : t('auth:reset.button')}
             </button>
           </form>

@@ -484,3 +484,27 @@ export async function resetPassword(req: Request, res: Response): Promise<void> 
     res.status(HTTP_STATUS.INTERNAL_ERROR).json(errorResponse('Error interno del servidor'));
   }
 }
+
+/**
+ * GET /api/auth/username-available?username=...
+ * Para el registro: dice si el nombre tiene formato válido y está libre
+ * (sin distinguir mayúsculas: la columna es citext).
+ */
+export async function usernameAvailable(req: Request, res: Response): Promise<void> {
+  const username = typeof req.query.username === 'string' ? req.query.username.trim() : '';
+  const valid =
+    username.length >= USERNAME_MIN_LENGTH &&
+    username.length <= USERNAME_MAX_LENGTH &&
+    /^[a-zA-Z0-9_]+$/.test(username);
+  if (!valid) {
+    res.json({ valid: false, available: false });
+    return;
+  }
+  try {
+    const existing = await prisma.user.findUnique({ where: { username }, select: { id: true } });
+    res.json({ valid: true, available: !existing });
+  } catch (error) {
+    logger.error('Error comprobando el nombre de usuario:', error);
+    res.status(HTTP_STATUS.INTERNAL_ERROR).json(errorResponse('Error interno del servidor'));
+  }
+}

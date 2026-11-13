@@ -9,6 +9,7 @@ import {
   forgotPassword,
   resetPassword,
   checkResetToken,
+  usernameAvailable,
 } from '../controllers/auth-controller.js';
 import { requireAuth } from '../utils/auth.js';
 
@@ -16,6 +17,7 @@ const router = Router();
 
 // Rutas públicas
 router.post('/register', register);
+router.get('/username-available', usernameAvailable);
 router.post('/login', login);
 router.post('/refresh', refresh);
 router.post('/forgot-password', forgotPassword);
