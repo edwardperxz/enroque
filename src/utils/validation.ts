@@ -1,10 +1,11 @@
 import { z } from 'zod';
 
 // Esquema de validación para login
+// Acepta email o nombre de usuario
 export const loginSchema = z.object({
-  email: z.string()
-    .min(1, 'El email es requerido')
-    .email('Email inválido'),
+  identifier: z.string()
+    .min(1, 'Escribe tu email o nombre de usuario')
+    .refine((v) => !v.includes('@') || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v), 'Email inválido'),
   password: z.string()
     .min(1, 'La contraseña es requerida'),
 });

@@ -26,10 +26,13 @@ const registerSchema = z.object({
   password: z.string().min(PASSWORD_MIN_LENGTH, 'La contraseña debe tener al menos 6 caracteres')
 });
 
+// El login acepta email o nombre de usuario. `identifier` es el campo nuevo;
+// `email` se mantiene por compatibilidad con clientes antiguos.
 const loginSchema = z.object({
-  email: z.string().trim().toLowerCase().email('Email inválido'),
+  identifier: z.string().trim().min(1).optional(),
+  email: z.string().trim().min(1).optional(),
   password: z.string().min(1, 'La contraseña es requerida')
-});
+}).refine((d) => d.identifier || d.email, { message: 'Email o nombre de usuario requerido', path: ['identifier'] });
 
 const updateProfileSchema = z.object({
   username: z.string().min(USERNAME_MIN_LENGTH).max(USERNAME_MAX_LENGTH)
@@ -132,19 +135,24 @@ export async function login(req: Request, res: Response): Promise<void> {
       return;
     }
 
-    const { email, password } = validation.data;
+    const { password } = validation.data;
+    const identifier = (validation.data.identifier ?? validation.data.email)!;
 
-    // Buscar usuario por email
-    const user = await prisma.user.findUnique({ where: { email } });
+    // Buscar usuario por email o por nombre de usuario. Los nombres de usuario
+    // no pueden contener "@", así que no hay ambigüedad. Ambas columnas son
+    // citext, por lo que la búsqueda no distingue mayúsculas.
+    const user = identifier.includes('@')
+      ? await prisma.user.findUnique({ where: { email: identifier.toLowerCase() } })
+      : await prisma.user.findUnique({ where: { username: identifier } });
     if (!user) {
-      res.status(HTTP_STATUS.UNAUTHORIZED).json(errorResponse('Email o contraseña incorrectos'));
+      res.status(HTTP_STATUS.UNAUTHORIZED).json(errorResponse('Usuario/email o contraseña incorrectos'));
       return;
     }
 
     // Verificar contraseña
     const validPassword = await bcrypt.compare(password, user.passwordHash);
     if (!validPassword) {
-      res.status(HTTP_STATUS.UNAUTHORIZED).json(errorResponse('Email o contraseña incorrectos'));
+      res.status(HTTP_STATUS.UNAUTHORIZED).json(errorResponse('Usuario/email o contraseña incorrectos'));
       return;
     }
 

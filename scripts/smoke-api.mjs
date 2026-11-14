@@ -50,6 +50,8 @@ check('sin sesión /auth/me → 401', (await call('GET', '/auth/me')).status ===
 check('login con contraseña errónea → 401', (await call('POST', '/auth/login', { email: user.email, password: 'nope-nope-1' })).status === 401);
 const login = await call('POST', '/auth/login', { email: user.email, password: user.password });
 check('login', login.status === 200, `(${login.status})`);
+const loginByUsername = await call('POST', '/auth/login', { identifier: user.username.toUpperCase(), password: user.password });
+check('login con nombre de usuario', loginByUsername.status === 200, `(${loginByUsername.status})`);
 const me = await call('GET', '/auth/me');
 check('/auth/me devuelve el usuario', me.status === 200 && JSON.stringify(me.data).includes(user.username), `(${me.status})`);
 

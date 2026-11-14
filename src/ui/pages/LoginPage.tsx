@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { EnvelopeSimple, LockSimple, Warning } from '@phosphor-icons/react';
+import { UserCircle, LockSimple, Warning } from '@phosphor-icons/react';
 import { useAuth } from '../../contexts/AuthContext';
 import { soundManager } from '../../services/soundManager';
 import { useAuthForm } from '../../hooks/useAuthForm';
@@ -10,7 +10,7 @@ import { AuthField } from '../components/AuthField';
 import { AuthTabs } from '../components/AuthTabs';
 
 interface LoginValues {
-  email: string;
+  identifier: string;
   password: string;
   [key: string]: string;
 }
@@ -22,9 +22,9 @@ export const LoginPage: React.FC = () => {
   const { login, isAuthenticated } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
-  const [touched, setTouched] = useState<{ email?: boolean }>({});
+  const [touched, setTouched] = useState<{ identifier?: boolean }>({});
 
-  const { values, globalError, loading, setValue, handleSubmit } = useAuthForm<LoginValues>({ email: '', password: '' });
+  const { values, globalError, loading, setValue, handleSubmit } = useAuthForm<LoginValues>({ identifier: '', password: '' });
 
   useEffect(() => {
     soundManager.init();
@@ -38,24 +38,27 @@ export const LoginPage: React.FC = () => {
     }
   }, [isAuthenticated, navigate, location]);
 
-  const emailOk = EMAIL_RE.test(values.email.trim());
-  const emailError = touched.email && values.email && !emailOk ? t('auth:fields.emailInvalid') : null;
-  const canSubmit = emailOk && values.password.length > 0 && !loading;
+  // Si contiene "@" se trata como email y se valida su forma; si no, es un nombre de usuario.
+  const identifier = values.identifier.trim();
+  const looksLikeEmail = identifier.includes('@');
+  const identifierOk = identifier.length > 0 && (!looksLikeEmail || EMAIL_RE.test(identifier));
+  const identifierError = touched.identifier && identifier && !identifierOk ? t('auth:fields.emailInvalid') : null;
+  const canSubmit = identifierOk && values.password.length > 0 && !loading;
 
   const validate = (): string | null => {
-    const validation = loginSchema.safeParse({ ...values, email: values.email.trim() });
+    const validation = loginSchema.safeParse({ ...values, identifier });
     return validation.success ? null : validation.error.issues[0].message;
   };
 
   const onSubmit = async () => {
-    await login(values.email.trim(), values.password);
+    await login(identifier, values.password);
     const from = (location.state as any)?.from?.pathname || '/dashboard';
     navigate(from, { replace: true });
   };
 
   const handleFormSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    setTouched({ email: true });
+    setTouched({ identifier: true });
     await handleSubmit(validate, onSubmit);
   };
 
@@ -74,18 +77,18 @@ export const LoginPage: React.FC = () => {
 
       <form onSubmit={handleFormSubmit} className="auth-form" noValidate>
         <AuthField
-          id="email"
-          type="email"
-          label={t('auth:login.email')}
-          icon={<EnvelopeSimple size={20} weight="bold" />}
-          value={values.email}
-          onChange={(v) => setValue('email', v)}
-          onBlur={() => setTouched((s) => ({ ...s, email: true }))}
-          placeholder={t('auth:login.emailPlaceholder')}
-          autoComplete="email"
+          id="identifier"
+          type="text"
+          label={t('auth:login.identifier')}
+          icon={<UserCircle size={20} weight="bold" />}
+          value={values.identifier}
+          onChange={(v) => setValue('identifier', v)}
+          onBlur={() => setTouched((s) => ({ ...s, identifier: true }))}
+          placeholder={t('auth:login.identifierPlaceholder')}
+          autoComplete="username"
           disabled={loading}
           autoFocus
-          error={emailError}
+          error={identifierError}
         />
 
         <AuthField
