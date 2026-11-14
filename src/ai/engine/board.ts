@@ -359,14 +359,20 @@ export function genLegal(s: EngineState, side: Side = s.stm, stopAtFirst = false
         break;
       }
       case KING: {
-        // Paso normal: solo se mira si el destino está atacado (con el rey aún
-        // en su casilla), igual que validateKingMove.
+        // Paso normal: el destino se mira con el rey ya fuera de su casilla
+        // (igual que validateKingMove), para que no tape la línea de una pieza larga.
         const gt = KING_TARGETS[from];
         for (let i = 0; i < gt.length; i++) {
           const to = gt[i];
           const t = b[to];
           if (t !== 0 && (t > 0 ? 1 : -1) === side) continue;
-          if (!isAttacked(b, to, enemy)) {
+          const pKing = b[from];
+          b[to] = pKing;
+          b[from] = 0;
+          const attacked = isAttacked(b, to, enemy);
+          b[from] = pKing;
+          b[to] = t;
+          if (!attacked) {
             out.push(from | (to << 6));
             if (stopAtFirst) return out;
           }
@@ -520,8 +526,9 @@ export function endTurn(s: EngineState): EngineState {
   const n = cloneState(s);
   n.stm = -s.stm as Side;
   n.rescueBy = 0;
-  if (n.result === 0 && !inCheck(n, n.stm) && !hasLegalMove(n, n.stm)) {
-    n.result = 2;
+  if (n.result === 0 && !hasLegalMove(n, n.stm)) {
+    // En jaque y sin jugadas: mate para quien cerró el turno; si no, ahogado.
+    n.result = inCheck(n, n.stm) ? s.stm : 2;
   }
   return n;
 }

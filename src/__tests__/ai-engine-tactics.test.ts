@@ -96,8 +96,10 @@ describe('IA: tácticas de ENROQUE', () => {
 
   it.each(['hard', 'expert'] as Difficulty[])('%s: pone a salvo la dama atacada aunque no esté en jaque', (level) => {
     // El peón negro de e5 ataca la dama de d4 (y el caballo de c6 cubre su retaguardia).
+    // El rey blanco tiene escape en h2: sin él, Ta1 sería mate de pasillo y lo
+    // urgente sería abrirle hueco al rey, no salvar la dama.
     const gs = setup([
-      ['king', 'white', 'g1'], ['pawn', 'white', 'f2'], ['pawn', 'white', 'g2'], ['pawn', 'white', 'h2'], ['queen', 'white', 'd4'],
+      ['king', 'white', 'g1'], ['pawn', 'white', 'f2'], ['pawn', 'white', 'g2'], ['pawn', 'white', 'h3'], ['queen', 'white', 'd4'],
       ['king', 'black', 'g8'], ['pawn', 'black', 'f7'], ['pawn', 'black', 'g7'], ['pawn', 'black', 'h7'], ['pawn', 'black', 'e5'],
       ['knight', 'black', 'c6'], ['rook', 'black', 'a8'],
     ], { toMove: 'white', moves: 1, wildW: true, wildB: true });

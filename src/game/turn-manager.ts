@@ -68,6 +68,7 @@ export class TurnManager {
         player.savedWild = card;
         // Dar 2 movimientos en lugar de terminar el turno
         gameState.movesRemaining = WILD_CARD_MOVES;
+        this.resolveNoLegalMoves(gameState, true);
         return {
           skipped: false,
           card,
@@ -81,6 +82,7 @@ export class TurnManager {
       } else {
         // Ya tiene un wild guardado, ejecutar efecto de movimientos
         gameState.movesRemaining = WILD_CARD_MOVES;
+        this.resolveNoLegalMoves(gameState, true);
         return {
           skipped: false,
           card,
@@ -96,6 +98,9 @@ export class TurnManager {
 
     // Ejecutar efecto inmediato de la carta
     const effect = this.executeCardEffect(gameState, card);
+    // Una carta que da movimientos (número o Reverse) puede dejar al jugador
+    // sin ninguna jugada legal: hay que cerrar la partida en vez de bloquearla.
+    this.resolveNoLegalMoves(gameState, true);
 
     return {
       skipped: false,
@@ -379,6 +384,9 @@ export class TurnManager {
     // Si no quedan movimientos, descartar carta y terminar turno
     if (gameState.movesRemaining === 0) {
       this.endTurn(gameState);
+    } else {
+      // Le quedan movimientos pero quizá ninguna jugada legal: pasa el turno.
+      this.resolveNoLegalMoves(gameState, false);
     }
 
     return { success: true, captured, quality, promoted, check: inCheck, checkmate: isCheckmate };
@@ -562,6 +570,41 @@ export class TurnManager {
     } as MoveRecord);
   }
 
+  /**
+   * Red de seguridad contra partidas bloqueadas: si al jugador le quedan
+   * movimientos pero no tiene ninguna jugada legal, la partida no puede
+   * quedarse esperando.
+   *  - En jaque y sin jugadas: jaque mate, gana el otro ejército.
+   *  - Al empezar el turno sin jaque y sin jugadas: tablas por ahogado.
+   *  - A mitad de turno sin jugadas: se pierden los movimientos que sobran y
+   *    el turno pasa al rival (endTurn ya mira si el rival está ahogado).
+   */
+  private resolveNoLegalMoves(gameState: GameState, atTurnStart: boolean): void {
+    if (gameState.phase !== 'playing' || gameState.movesRemaining <= 0) return;
+    const color = gameState.currentPlayer;
+    if (MoveValidator.hasLegalMoves(gameState.board, color, gameState.enPassant)) return;
+
+    if (MoveValidator.isKingInCheck(gameState.board, color)) {
+      if (gameState.currentCard) gameState.deck.discard(gameState.currentCard);
+      gameState.currentCard = null;
+      gameState.phase = 'finished';
+      gameState.winner = oppositeColor(color);
+      gameState.check = { color };
+      gameState.movesRemaining = 0;
+      return;
+    }
+
+    if (atTurnStart) {
+      if (gameState.currentCard) gameState.deck.discard(gameState.currentCard);
+      gameState.currentCard = null;
+      gameState.phase = 'draw';
+      gameState.movesRemaining = 0;
+      return;
+    }
+
+    this.endTurn(gameState);
+  }
+
   endTurn(gameState: GameState): void {
     // Descartar la carta actual antes de cambiar de turno
     if (gameState.currentCard) {
@@ -575,6 +618,16 @@ export class TurnManager {
     const nextPlayer = gameState.currentPlayer === 'white' ? 'black' : 'white';
     const inCheck = MoveValidator.isKingInCheck(gameState.board, nextPlayer);
     const hasLegal = MoveValidator.hasLegalMoves(gameState.board, nextPlayer, gameState.enPassant);
+
+    if (inCheck && !hasLegal) {
+      // Jaque mate al pasar el turno (p. ej. una pieza devuelta por +2 da jaque).
+      gameState.phase = 'finished';
+      gameState.winner = gameState.currentPlayer;
+      gameState.check = { color: nextPlayer };
+      gameState.currentPlayer = nextPlayer;
+      gameState.turnNumber++;
+      return;
+    }
 
     if (!inCheck && !hasLegal) {
       // Tablas por ahogado: el siguiente jugador no tiene movimientos legales y no está en jaque

@@ -318,11 +318,12 @@ export class MoveValidator {
       PositionUtils.fileToNumber(ctx.from.file)
     );
     const rankDiff = Math.abs(ctx.to.rank - ctx.from.rank);
-    const enemy = ctx.piece.color === 'white' ? 'black' : 'white';
-
-    // Movimiento normal de una casilla: el rey NO puede ir a casilla atacada.
+    // Movimiento normal de una casilla (o captura): el rey NO puede terminar en
+    // casilla atacada. Se simula sobre una copia del tablero para que el propio
+    // rey no tape la línea de una pieza larga: antes, con una dama en d8 y el
+    // rey en g8, h8 parecía segura porque el rey «bloqueaba» la fila.
     if (fileDiff <= 1 && rankDiff <= 1) {
-      if (MoveValidator.isSquareAttackedBy(ctx.board, ctx.to, enemy)) {
+      if (MoveValidator.simulatesMoveLeavesKingInCheck(ctx.board, ctx.from, ctx.to, ctx.piece.color)) {
         return { valid: false, reason: 'El rey no puede moverse a una casilla atacada (jaque)' };
       }
       return { valid: true };
