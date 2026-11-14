@@ -222,6 +222,43 @@ function validatePieceMove(
   }
 }
 
+/**
+ * ¿Tiene `color` alguna jugada que deje a su rey fuera de jaque? Se usa para la
+ * regla del rey con turnos extra (sin enroques: no se enroca estando en jaque).
+ */
+function hasSafeMove(board: ServerBoard, color: PieceColor): boolean {
+  for (const [, piece] of board.pieces) {
+    if (piece.color !== color || !piece.position) continue;
+    const from = piece.position;
+    for (let f = 1; f <= 8; f++) {
+      for (let r = 1; r <= 8; r++) {
+        const to: Position = { file: numberToFile(f), rank: r as Rank };
+        if (to.file === from.file && to.rank === from.rank) continue;
+        const target = board.getPieceAt(to);
+        if (target && target.color === color) continue;
+        if (piece.type === 'king' && target?.type === 'king') continue;
+        if (piece.type === 'king' && Math.abs(fileToNumber(to.file) - fileToNumber(from.file)) === 2) continue;
+        if (!validatePieceMove(board, piece, from, to, !!target)) continue;
+        if (!simulatesMoveLeavesKingInCheck(board, from, to, color)) return true;
+      }
+    }
+  }
+  return false;
+}
+
+/** Tablero con el movimiento aplicado (copia). */
+function applyMoveCopy(board: ServerBoard, from: Position, to: Position): ServerBoard {
+  const simBoard = new ServerBoard();
+  for (const [key, piece] of board.pieces) {
+    simBoard.pieces.set(key, { ...piece, position: piece.position ? { ...piece.position } : null });
+  }
+  const piece = simBoard.getPieceAt(from)!;
+  simBoard.removePiece(to);
+  simBoard.removePiece(from);
+  simBoard.setPiece({ ...piece, hasMoved: true }, to);
+  return simBoard;
+}
+
 // ─── API pública ──────────────────────────────────────────────────────────────
 
 /**
@@ -234,7 +271,8 @@ function validatePieceMove(
 export function validateChessMove(
   boardStateJSON: string,
   move: MoveData,
-  playerColor: string
+  playerColor: string,
+  movesRemaining?: number
 ): ValidationResult {
   try {
     const boardState: BoardState = JSON.parse(boardStateJSON);
@@ -265,6 +303,11 @@ export function validateChessMove(
 
     const isCapture = !!targetPiece;
 
+    // Los reyes nunca se capturan entre sí (igual que MoveValidator).
+    if (piece.type === 'king' && targetPiece?.type === 'king') {
+      return { valid: false, reason: 'Un rey no puede capturar al otro rey' };
+    }
+
     // Validar movimiento según tipo de pieza
     if (!validatePieceMove(board, piece, from, to, isCapture)) {
       return { valid: false, reason: `Movimiento de ${piece.type} inválido` };
@@ -272,7 +315,17 @@ export function validateChessMove(
 
     // Verificar que no deje al propio rey en jaque
     if (simulatesMoveLeavesKingInCheck(board, from, to, expectedColor)) {
-      return { valid: false, reason: 'No puedes dejar a tu rey en jaque' };
+      // Rey con turnos extra: con dos o más movimientos puede capturar una pieza
+      // defendida si con la jugada siguiente puede ponerse a salvo (igual que
+      // MoveValidator en el cliente).
+      const kingEscapes =
+        piece.type === 'king' &&
+        isCapture &&
+        (movesRemaining ?? 1) >= 2 &&
+        hasSafeMove(applyMoveCopy(board, from, to), expectedColor);
+      if (!kingEscapes) {
+        return { valid: false, reason: 'No puedes dejar a tu rey en jaque' };
+      }
     }
 
     return { valid: true };

@@ -12,6 +12,13 @@ const REVERSE_MOVES = GAME_CONSTANTS.REVERSE_MOVES;
 const WILD_CARD_MOVES = GAME_CONSTANTS.WILD_CARD_MOVES;
 /** Piezas que restaura una carta +2. */
 const DRAW_TWO_RESTORE = GAME_CONSTANTS.DRAW_TWO_RESTORE;
+/**
+ * Al juzgar al rival antes de que saque carta se supone que podrá tener varios
+ * movimientos: con la regla del rey con turnos extra, una carta de 2 o más
+ * puede salvar a un rey que solo podía capturar una pieza defendida. Si luego
+ * la carta no le da para tanto, startTurn declara el mate o el ahogado.
+ */
+const OPPONENT_LOOKAHEAD_MOVES = 2;
 
 /** Valor material clásico (el rey no cuenta: perderlo decide la partida). */
 const PIECE_VALUE: Record<string, number> = { pawn: 1, knight: 3, bishop: 3, rook: 5, queen: 9, king: 0 };
@@ -198,7 +205,9 @@ export class TurnManager {
   getValidMoves(gameState: GameState, from: Position): Position[] {
     const piece = gameState.board.getPieceAt(from);
     if (!piece) return [];
-    return this.moveValidator.getValidMoves(gameState.board, piece, from, gameState.enPassant);
+    return this.moveValidator.getValidMoves(
+      gameState.board, piece, from, gameState.enPassant, gameState.movesRemaining
+    );
   }
 
   /** ¿Este movimiento corona un peón? Lo usa la UI para pedir la pieza. */
@@ -243,7 +252,8 @@ export class TurnManager {
       from,
       to,
       isCapture,
-      enPassant: gameState.enPassant
+      enPassant: gameState.enPassant,
+      movesRemaining: gameState.movesRemaining
     });
 
     if (!validation.valid) {
@@ -295,7 +305,7 @@ export class TurnManager {
 
     // Si está en jaque y no tiene movimientos legales: jaque mate.
     let isCheckmate = false;
-    if (inCheck && !MoveValidator.hasLegalMoves(gameState.board, enemyColor, gameState.enPassant)) {
+    if (inCheck && !MoveValidator.hasLegalMoves(gameState.board, enemyColor, gameState.enPassant, OPPONENT_LOOKAHEAD_MOVES)) {
       isCheckmate = true;
       gameState.phase = 'finished';
       gameState.winner = gameState.currentPlayer;
@@ -582,7 +592,7 @@ export class TurnManager {
   private resolveNoLegalMoves(gameState: GameState, atTurnStart: boolean): void {
     if (gameState.phase !== 'playing' || gameState.movesRemaining <= 0) return;
     const color = gameState.currentPlayer;
-    if (MoveValidator.hasLegalMoves(gameState.board, color, gameState.enPassant)) return;
+    if (MoveValidator.hasLegalMoves(gameState.board, color, gameState.enPassant, gameState.movesRemaining)) return;
 
     if (MoveValidator.isKingInCheck(gameState.board, color)) {
       if (gameState.currentCard) gameState.deck.discard(gameState.currentCard);
@@ -617,7 +627,9 @@ export class TurnManager {
     // y se va a dar el turno al oponente
     const nextPlayer = gameState.currentPlayer === 'white' ? 'black' : 'white';
     const inCheck = MoveValidator.isKingInCheck(gameState.board, nextPlayer);
-    const hasLegal = MoveValidator.hasLegalMoves(gameState.board, nextPlayer, gameState.enPassant);
+    const hasLegal = MoveValidator.hasLegalMoves(
+      gameState.board, nextPlayer, gameState.enPassant, OPPONENT_LOOKAHEAD_MOVES
+    );
 
     if (inCheck && !hasLegal) {
       // Jaque mate al pasar el turno (p. ej. una pieza devuelta por +2 da jaque).

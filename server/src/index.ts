@@ -653,7 +653,7 @@ io.on('connection', (socket) => {
           to: move.to,
           pieceType: move.pieceType,
           captured: move.captured,
-        }, playerColor);
+        }, playerColor, room.movesRemaining);
 
         if (!validation.valid) {
           console.warn(`Movimiento inválido de ${playerColor} en ${gameId}: ${validation.reason} (${move.from} -> ${move.to})`);

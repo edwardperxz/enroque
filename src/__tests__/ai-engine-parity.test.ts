@@ -16,15 +16,15 @@ function realLegal(gs: GameState): string[] {
   const out: string[] = [];
   for (const [, piece] of gs.board.pieces) {
     if (piece.color !== gs.currentPlayer || !piece.position) continue;
-    for (const to of validator.getValidMoves(gs.board, piece, piece.position, gs.enPassant)) {
+    for (const to of validator.getValidMoves(gs.board, piece, piece.position, gs.enPassant, gs.movesRemaining)) {
       out.push(sqName(posToSq(piece.position)) + sqName(posToSq(to)));
     }
   }
   return out.sort();
 }
 
-function engineLegal(s: EngineState): string[] {
-  return genLegal(s).map(m => sqName(m & 63) + sqName(m >> 6)).sort();
+function engineLegal(s: EngineState, movesLeft: number): string[] {
+  return genLegal(s, s.stm, false, movesLeft).map(m => sqName(m & 63) + sqName(m >> 6)).sort();
 }
 
 function sameState(a: EngineState, b: EngineState): void {
@@ -56,7 +56,7 @@ describe('Motor de la IA: paridad con las reglas', () => {
         while (gs.movesRemaining > 0 && gs.phase === 'playing') {
           const s = fromGameState(gs);
           const real = realLegal(gs);
-          expect(engineLegal(s)).toEqual(real);
+          expect(engineLegal(s, gs.movesRemaining)).toEqual(real);
           checkedPositions++;
           if (real.length === 0) {
             tm.endTurn(gs);

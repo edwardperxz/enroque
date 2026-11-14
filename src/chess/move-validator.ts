@@ -22,6 +22,12 @@ export interface MoveValidationContext {
   to: Position;
   isCapture: boolean;
   enPassant?: EnPassantState | null;
+  /**
+   * Movimientos que le quedan al jugador en el turno, contando este. Con dos o
+   * más, el rey puede capturar una pieza defendida si con la jugada siguiente
+   * puede ponerse a salvo. Sin dato se aplican las reglas estrictas.
+   */
+  movesRemaining?: number;
 }
 
 export interface MoveValidationResult {
@@ -33,6 +39,8 @@ export interface MoveValidationResult {
   enPassantVictim?: Position;
   /** El movimiento es un enroque; hay que mover también la torre. */
   castle?: { rookFrom: Position; rookTo: Position };
+  /** El rey captura y queda en jaque: la próxima jugada debe ponerlo a salvo. */
+  kingLeftInCheck?: boolean;
 }
 
 export class MoveValidator {
@@ -49,6 +57,12 @@ export class MoveValidator {
     const targetPiece = ctx.board.getPieceAt(ctx.to);
     if (targetPiece && targetPiece.color === ctx.piece.color) {
       return { valid: false, reason: 'No puedes capturar tus propias piezas' };
+    }
+
+    // Los reyes nunca se capturan entre sí: con turnos extra pueden quedar
+    // juntos un instante, y un rescate con Wild dejaría un bando sin rey.
+    if (ctx.piece.type === 'king' && targetPiece?.type === 'king') {
+      return { valid: false, reason: 'Un rey no puede capturar al otro rey' };
     }
 
     // Validar según tipo de pieza
@@ -153,6 +167,18 @@ export class MoveValidator {
     color: 'white' | 'black',
     enPassantVictim?: Position
   ): boolean {
+    const simBoard = MoveValidator.simulateMove(board, from, to, enPassantVictim);
+    if (!simBoard) return true; // no debería pasar
+    return MoveValidator.isKingInCheck(simBoard, color);
+  }
+
+  /** Copia del tablero con el movimiento aplicado (null si no hay pieza en `from`). */
+  private static simulateMove(
+    board: ChessBoard,
+    from: Position,
+    to: Position,
+    enPassantVictim?: Position
+  ): ChessBoard | null {
     // Clon superficial suficiente: las piezas se reasignan pero no se mutan.
     const simBoard = new ChessBoard();
     for (const [key, piece] of board.pieces) {
@@ -160,7 +186,7 @@ export class MoveValidator {
     }
 
     const piece = simBoard.getPieceAt(from);
-    if (!piece) return true; // no debería pasar
+    if (!piece) return null;
 
     const captured = simBoard.getPieceAt(to);
     if (captured) simBoard.removePiece(to);
@@ -168,9 +194,26 @@ export class MoveValidator {
     if (enPassantVictim) simBoard.removePiece(enPassantVictim);
 
     simBoard.removePiece(from);
-    simBoard.setPiece(piece, to);
+    simBoard.setPiece({ ...piece, hasMoved: true }, to);
+    return simBoard;
+  }
 
-    return MoveValidator.isKingInCheck(simBoard, color);
+  /**
+   * Regla de ENROQUE para el rey con turnos extra: con dos o más movimientos
+   * por delante, el rey puede capturar una pieza defendida si, tras la captura,
+   * existe alguna jugada legal (que por definición lo deja fuera de jaque).
+   * Así nunca termina el turno en jaque por esta regla.
+   */
+  private static kingCanEscapeAfterCapture(
+    board: ChessBoard,
+    from: Position,
+    to: Position,
+    color: 'white' | 'black'
+  ): boolean {
+    const simBoard = MoveValidator.simulateMove(board, from, to);
+    if (!simBoard) return false;
+    // Reglas estrictas para la jugada siguiente: tiene que ponerlo a salvo.
+    return MoveValidator.hasLegalMoves(simBoard, color, null);
   }
 
   // ---------------------------------------------------------------------------
@@ -324,6 +367,14 @@ export class MoveValidator {
     // rey en g8, h8 parecía segura porque el rey «bloqueaba» la fila.
     if (fileDiff <= 1 && rankDiff <= 1) {
       if (MoveValidator.simulatesMoveLeavesKingInCheck(ctx.board, ctx.from, ctx.to, ctx.piece.color)) {
+        // Con turnos extra puede capturar una pieza defendida y escapar después.
+        if (
+          ctx.isCapture &&
+          (ctx.movesRemaining ?? 1) >= 2 &&
+          MoveValidator.kingCanEscapeAfterCapture(ctx.board, ctx.from, ctx.to, ctx.piece.color)
+        ) {
+          return { valid: true, kingLeftInCheck: true };
+        }
         return { valid: false, reason: 'El rey no puede moverse a una casilla atacada (jaque)' };
       }
       return { valid: true };
@@ -421,7 +472,8 @@ export class MoveValidator {
     board: ChessBoard,
     piece: Piece,
     from: Position,
-    enPassant?: EnPassantState | null
+    enPassant?: EnPassantState | null,
+    movesRemaining?: number
   ): Position[] {
     const validMoves: Position[] = [];
 
@@ -443,7 +495,8 @@ export class MoveValidator {
           from,
           to,
           isCapture,
-          enPassant
+          enPassant,
+          movesRemaining
         });
 
         if (validation.valid) {
@@ -456,11 +509,16 @@ export class MoveValidator {
   }
 
   /** ¿El jugador tiene al menos un movimiento legal? */
-  static hasLegalMoves(board: ChessBoard, color: 'white' | 'black', enPassant?: EnPassantState | null): boolean {
+  static hasLegalMoves(
+    board: ChessBoard,
+    color: 'white' | 'black',
+    enPassant?: EnPassantState | null,
+    movesRemaining?: number
+  ): boolean {
     const validator = new MoveValidator();
     for (const [, piece] of board.pieces) {
       if (piece.color !== color || !piece.position) continue;
-      const moves = validator.getValidMoves(board, piece, piece.position, enPassant);
+      const moves = validator.getValidMoves(board, piece, piece.position, enPassant, movesRemaining);
       if (moves.length > 0) return true;
     }
     return false;

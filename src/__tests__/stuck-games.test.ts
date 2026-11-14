@@ -173,6 +173,115 @@ describe('El rey que captura estando en jaque', () => {
   });
 });
 
+describe('Rey con turnos extra (regla B)', () => {
+  // Dama negra en e2 que da jaque, defendida por la torre de e7.
+  const base: [PieceType, PlayerColor, string][] = [
+    ['king', 'white', 'e1'], ['queen', 'black', 'e2'], ['rook', 'black', 'e7'], ['king', 'black', 'a8'],
+  ];
+  const moves = (tm: TurnManager, state: GameState, from: string) =>
+    tm.getValidMoves(state, sq(from)).map((p) => `${p.file}${p.rank}`);
+
+  it('con un solo movimiento no puede capturar una pieza defendida', () => {
+    const { state, tm } = emptyGame(base);
+    state.currentPlayer = 'white';
+    state.movesRemaining = 1;
+    expect(moves(tm, state, 'e1')).not.toContain('e2');
+    expect(tm.makeMove(state, sq('e1'), sq('e2')).success).toBe(false);
+  });
+
+  it('con dos o más movimientos captura y la jugada siguiente debe ponerlo a salvo', () => {
+    const { state, tm } = emptyGame(base);
+    state.currentPlayer = 'white';
+    state.movesRemaining = 2;
+    expect(moves(tm, state, 'e1')).toContain('e2');
+
+    const capture = tm.makeMove(state, sq('e1'), sq('e2'));
+    expect(capture.success).toBe(true);
+    expect(capture.captured?.type).toBe('queen');
+    expect(state.currentPlayer).toBe('white');
+    expect(MoveValidator.isKingInCheck(state.board, 'white')).toBe(true);
+
+    // Quedarse en la columna de la torre no vale; salir de ella sí.
+    expect(tm.makeMove(state, sq('e2'), sq('e3')).success).toBe(false);
+    expect(tm.makeMove(state, sq('e2'), sq('d2')).success).toBe(true);
+    expect(MoveValidator.isKingInCheck(state.board, 'white')).toBe(false);
+    expect(state.currentPlayer).toBe('black');
+  });
+
+  it('no puede capturar si después no tendría escapatoria', () => {
+    // Las torres de d8 y f8 cierran las columnas d y f: tras Rxe2 no hay salida.
+    const { state, tm } = emptyGame([...base, ['rook', 'black', 'd8'], ['rook', 'black', 'f8']]);
+    state.currentPlayer = 'white';
+    state.movesRemaining = 3;
+    expect(moves(tm, state, 'e1')).not.toContain('e2');
+  });
+
+  it('si esa era su única salida y no tiene turnos extra, es jaque mate', () => {
+    const { state, tm } = emptyGame([...base, ['rook', 'black', 'd8'], ['rook', 'black', 'f8']]);
+    state.currentPlayer = 'white';
+    state.deck.setCards([GameCardFactory.createNumberCard('red', 3)]);
+    tm.startTurn(state);
+    expect(state.phase).toBe('finished');
+    expect(state.winner).toBe('black');
+  });
+
+  it('una carta con varios movimientos salva al rey que solo podía capturar', () => {
+    // Sin d8/f8 pero con el rey encerrado por sus peones: solo puede Rxe2 y escapar.
+    const { state, tm } = emptyGame([
+      ['king', 'white', 'e1'], ['pawn', 'white', 'd2'], ['pawn', 'white', 'f2'],
+      ['queen', 'black', 'e2'], ['rook', 'black', 'e7'], ['bishop', 'black', 'b4'], ['king', 'black', 'a8'],
+      ['rook', 'black', 'h1'],
+    ]);
+    state.currentPlayer = 'white';
+    // Con 1 movimiento no hay salida (mate)...
+    expect(MoveValidator.hasLegalMoves(state.board, 'white', null, 1)).toBe(false);
+    // ...pero con 2 puede comerse la dama y escapar luego (Rxe2, Rf3 / Re3...).
+    expect(MoveValidator.hasLegalMoves(state.board, 'white', null, 2)).toBe(true);
+    state.deck.setCards([GameCardFactory.createNumberCard('red', 2)]);
+    tm.startTurn(state);
+    expect(state.phase).toBe('playing');
+    expect(tm.makeMove(state, sq('e1'), sq('e2')).success).toBe(true);
+  });
+
+  it('el jaque que solo se salva con turnos extra no es mate hasta ver la carta', () => {
+    const pieces: [PieceType, PlayerColor, string][] = [
+      ['king', 'white', 'e1'], ['pawn', 'white', 'd2'], ['pawn', 'white', 'f2'],
+      ['queen', 'black', 'e4'], ['rook', 'black', 'e7'], ['bishop', 'black', 'b4'], ['king', 'black', 'a8'],
+      ['rook', 'black', 'h1'],
+    ];
+    // Qe4-e2+: el rey blanco solo se salva comiéndose la dama con 2+ movimientos.
+    const { state, tm } = emptyGame(pieces);
+    state.currentPlayer = 'black';
+    state.movesRemaining = 1;
+    const result = tm.makeMove(state, sq('e4'), sq('e2'));
+    expect(result.check).toBe(true);
+    expect(result.checkmate).toBe(false);
+    expect(state.phase).toBe('playing');
+    expect(state.currentPlayer).toBe('white');
+
+    // Si la carta le da un solo movimiento, entonces sí es mate.
+    state.deck.setCards([GameCardFactory.createNumberCard('red', 1)]);
+    tm.startTurn(state);
+    expect(state.phase).toBe('finished');
+    expect(state.winner).toBe('black');
+  });
+});
+
+describe('Reyes juntos a mitad de turno', () => {
+  it('un rey no puede capturar al otro rey', () => {
+    // Tras Rxd2 (defendido por el rey negro), los reyes quedan juntos: el blanco
+    // tiene que apartarse, no puede comerse al rey negro.
+    const { state, tm } = emptyGame([
+      ['king', 'white', 'd1'], ['knight', 'black', 'd2'], ['king', 'black', 'd3'],
+    ]);
+    state.currentPlayer = 'white';
+    state.movesRemaining = 2;
+    expect(tm.makeMove(state, sq('d1'), sq('d2')).success).toBe(true);
+    expect(tm.makeMove(state, sq('d2'), sq('d3')).success).toBe(false);
+    expect(tm.getValidMoves(state, sq('d2')).map((p) => `${p.file}${p.rank}`).sort()).toEqual(['c1', 'd1', 'e1']);
+  });
+});
+
 describe('Nunca hay posiciones sin jugadas sin final', () => {
   it('jaque sin jugadas al empezar el turno es jaque mate', () => {
     const { state, tm } = emptyGame([

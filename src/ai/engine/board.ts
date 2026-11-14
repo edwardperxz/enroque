@@ -271,7 +271,31 @@ function leavesKingInCheck(s: EngineState, from: number, to: number, side: Side,
  * Jugadas legales del bando `side` (por defecto el que mueve).
  * Si `stopAtFirst`, devuelve en cuanto encuentra una (para mate/ahogado).
  */
-export function genLegal(s: EngineState, side: Side = s.stm, stopAtFirst = false): number[] {
+/**
+ * Regla del rey con turnos extra (como MoveValidator): tras capturar con el rey
+ * y quedar en jaque, ¿tiene alguna jugada legal que lo ponga a salvo?
+ */
+function kingEscapesAfterCapture(s: EngineState, from: number, to: number, side: Side): boolean {
+  const b = s.b;
+  const pKing = b[from];
+  const pTo = b[to];
+  const kOld = side === 1 ? s.kW : s.kB;
+  b[to] = pKing;
+  b[from] = 0;
+  if (side === 1) s.kW = to; else s.kB = to;
+  const escapes = genLegal(s, side, true, 1).length > 0;
+  b[from] = pKing;
+  b[to] = pTo;
+  if (side === 1) s.kW = kOld; else s.kB = kOld;
+  return escapes;
+}
+
+/**
+ * Jugadas legales del bando `side`. `movesLeft` son los movimientos que le
+ * quedan en el turno contando este: con 2 o más el rey puede capturar una
+ * pieza defendida si después puede ponerse a salvo.
+ */
+export function genLegal(s: EngineState, side: Side = s.stm, stopAtFirst = false, movesLeft = 1): number[] {
   const out: number[] = [];
   const b = s.b;
   const enemy = -side as Side;
@@ -366,13 +390,15 @@ export function genLegal(s: EngineState, side: Side = s.stm, stopAtFirst = false
           const to = gt[i];
           const t = b[to];
           if (t !== 0 && (t > 0 ? 1 : -1) === side) continue;
+          // Los reyes nunca se capturan entre sí (como validateKingMove).
+          if (t === -side * KING) continue;
           const pKing = b[from];
           b[to] = pKing;
           b[from] = 0;
           const attacked = isAttacked(b, to, enemy);
           b[from] = pKing;
           b[to] = t;
-          if (!attacked) {
+          if (!attacked || (t !== 0 && movesLeft >= 2 && kingEscapesAfterCapture(s, from, to, side))) {
             out.push(from | (to << 6));
             if (stopAtFirst) return out;
           }
@@ -403,8 +429,11 @@ export function genLegal(s: EngineState, side: Side = s.stm, stopAtFirst = false
   return out;
 }
 
-export function hasLegalMove(s: EngineState, side: Side): boolean {
-  return genLegal(s, side, true).length > 0;
+/** Igual que en TurnManager: margen de movimientos al juzgar al rival antes de su carta. */
+const OPPONENT_LOOKAHEAD_MOVES = 2;
+
+export function hasLegalMove(s: EngineState, side: Side, movesLeft = 1): boolean {
+  return genLegal(s, side, true, movesLeft).length > 0;
 }
 
 // ─── Aplicar jugadas ─────────────────────────────────────────────────────────
@@ -514,7 +543,8 @@ export function makeMove(s: EngineState, m: number): EngineState {
   // Jaque mate: termina la partida aunque el rival tenga escudo.
   const enemy = -side as Side;
   const ek = enemy === 1 ? n.kW : n.kB;
-  if (ek >= 0 && isAttacked(b, ek, side) && !hasLegalMove(n, enemy)) {
+  // Como en TurnManager, se supone que el rival podrá sacar una carta de 2+.
+  if (ek >= 0 && isAttacked(b, ek, side) && !hasLegalMove(n, enemy, OPPONENT_LOOKAHEAD_MOVES)) {
     n.result = side;
   }
 
@@ -526,7 +556,7 @@ export function endTurn(s: EngineState): EngineState {
   const n = cloneState(s);
   n.stm = -s.stm as Side;
   n.rescueBy = 0;
-  if (n.result === 0 && !hasLegalMove(n, n.stm)) {
+  if (n.result === 0 && !hasLegalMove(n, n.stm, OPPONENT_LOOKAHEAD_MOVES)) {
     // En jaque y sin jugadas: mate para quien cerró el turno; si no, ahogado.
     n.result = inCheck(n, n.stm) ? s.stm : 2;
   }
