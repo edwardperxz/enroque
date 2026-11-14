@@ -22,7 +22,7 @@ import type { GameCard } from '../../cards/card';
 import { GameChat } from '../components/GameChat';
 import { LanguageToggle } from '../components/LanguageToggle';
 import { SafeHTML } from '../components/SafeHTML';
-import { ChartBar, Check, Copy, ShieldCheck, ArrowsClockwise, ClockCounterClockwise, CaretDown, ArrowCounterClockwise, X, List, ChatCircleDots, Question, SpeakerHigh, SpeakerSlash } from '@phosphor-icons/react';
+import { ChartBar, Check, Copy, ShieldCheck, ArrowsClockwise, ClockCounterClockwise, CaretDown, ArrowCounterClockwise, X, List, ChatCircleDots, Question, SpeakerHigh, SpeakerSlash, Flag, Crown } from '@phosphor-icons/react';
 import './game/game.css';
 import { RoomData, getPieceLabel, PROMOTION_CHOICES, serializeGameState, parseSquare, describeCardEffect, translateReason, toServerEvent, moveFromServerRow } from './game-utils';
 import { MoveEntry, isSpecialMove } from '../components/MoveEntry';
@@ -2087,10 +2087,11 @@ export const GamePage: React.FC = () => {
       {showResignConfirm && (
         <div className="modal-overlay fade-in" onClick={() => setShowResignConfirm(false)}>
           <div className="modal-card modal-danger" role="dialog" aria-modal="true" aria-labelledby="modal-resign-title" onClick={(e) => e.stopPropagation()}>
+            <div className="modal-badge" aria-hidden="true"><Flag size={34} weight="fill" /></div>
             <h2 className="modal-title" id="modal-resign-title">{t('game:modals.resignTitle')}</h2>
             <p className="modal-text">{t('game:modals.resignText')}</p>
             <div className="modal-actions">
-              <button className="modal-btn" onClick={() => setShowResignConfirm(false)}>
+              <button className="modal-btn modal-btn-secondary" onClick={() => setShowResignConfirm(false)} autoFocus>
                 {t('game:modals.keepPlaying')}
               </button>
               <button className="modal-btn modal-btn-primary" onClick={handleResign}>
@@ -2104,10 +2105,11 @@ export const GamePage: React.FC = () => {
       {/* Rey capturado: rescate con el Wild */}
       {isKingCaptured && kingCaptureVictim === myColor && (
         <div className="modal-overlay fade-in">
-          <div className="modal-card modal-danger" role="dialog" aria-modal="true" aria-labelledby="modal-kinglost-title">
+          <div className="modal-card modal-danger modal-rescue" role="dialog" aria-modal="true" aria-labelledby="modal-kinglost-title">
+            <div className="modal-badge" aria-hidden="true"><Crown size={34} weight="fill" /></div>
             <h2 className="modal-title" id="modal-kinglost-title">{t('game:modals.kingLostTitle')}</h2>
             <p className="modal-text">{t('game:modals.kingLostText')}</p>
-            <button className="modal-btn modal-btn-primary" onClick={handleRescueKing}>
+            <button className="modal-btn modal-btn-primary" onClick={handleRescueKing} autoFocus>
               {t('game:modals.rescueKing')}
             </button>
           </div>
