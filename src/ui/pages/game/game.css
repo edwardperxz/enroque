@@ -2931,3 +2931,160 @@ button.spectate-end-stay:hover:not(:disabled) {
 @media (max-height: 520px) {
   .spectate-end-badge { width: 48px; height: 48px; font-size: 26px; }
 }
+
+/* ================================================================
+   MODAL DE PELIGRO (rendirse, rey capturado, derrota)
+   Sticker cartoon: outline oscuro grueso, sombra dura, franja roja
+   superior tipo carta y medallón con icono que asoma por arriba.
+   ================================================================ */
+
+.modal-card.modal-danger {
+  position: relative;
+  border: 4px solid var(--color-outline);
+  border-radius: 26px;
+  background:
+    linear-gradient(var(--color-outline), var(--color-outline)) 0 14px / 100% 3px no-repeat,
+    repeating-linear-gradient(-45deg,
+      var(--color-card-red) 0 14px,
+      var(--color-card-red-dark) 14px 28px) top / 100% 14px no-repeat,
+    var(--color-cream);
+  box-shadow:
+    0 10px 0 var(--color-outline),
+    0 40px 80px -20px rgba(0, 0, 0, 0.8);
+  padding-top: calc(var(--space-6) + 6px);
+}
+
+/* Con medallón: deja hueco para que asome por encima de la tarjeta. */
+.modal-card.modal-danger:has(.modal-badge) {
+  overflow: visible;
+  margin-top: 40px;
+  padding-top: calc(var(--space-7) + 4px);
+}
+
+.modal-badge {
+  position: absolute;
+  top: -40px;
+  left: 50%;
+  display: grid;
+  place-items: center;
+  width: 76px;
+  height: 76px;
+  color: var(--color-white);
+  background: var(--color-card-red);
+  border: 4px solid var(--color-outline);
+  border-radius: 50%;
+  box-shadow:
+    inset 0 -6px 0 var(--color-card-red-dark),
+    0 5px 0 var(--color-outline);
+  transform: translateX(-50%) rotate(-8deg);
+  animation: modalBadgeWobble 0.6s 0.25s var(--ease-bounce) both;
+}
+
+.modal-badge svg {
+  filter: drop-shadow(0 2px 0 var(--color-outline));
+}
+
+@keyframes modalBadgeWobble {
+  0%   { transform: translateX(-50%) scale(0.4) rotate(-30deg); opacity: 0; }
+  60%  { transform: translateX(-50%) scale(1.12) rotate(6deg); opacity: 1; }
+  100% { transform: translateX(-50%) scale(1) rotate(-8deg); }
+}
+
+/* Título: Lilita One roja con contorno y sombra de sticker. */
+.modal-card.modal-danger .modal-title {
+  color: var(--color-card-red);
+  -webkit-text-stroke: 2px var(--color-outline);
+  paint-order: stroke fill;
+  text-shadow: 0 4px 0 var(--color-outline);
+  font-size: clamp(1.75rem, 6vw, var(--text-heading));
+  margin-bottom: var(--space-3);
+}
+
+.modal-card.modal-danger .modal-text {
+  font-family: var(--font-ui);
+  font-weight: 700;
+  max-width: 32ch;
+  margin-inline: auto;
+}
+
+/* Botones: misma altura y sombra dura; la salida segura en blanco,
+   la acción destructiva en rojo. */
+.modal-card.modal-danger .modal-btn,
+.modal-card.modal-danger .modal-btn-secondary {
+  min-height: 52px;
+  font-family: var(--font-display);
+  font-size: var(--text-subtitle);
+  letter-spacing: var(--tracking-display);
+  border: 3px solid var(--color-outline);
+  border-radius: 14px;
+  box-shadow: 0 5px 0 var(--color-outline);
+}
+
+.modal-card.modal-danger .modal-btn:hover  { transform: translateY(-3px); box-shadow: 0 8px 0 var(--color-outline); }
+.modal-card.modal-danger .modal-btn:active { transform: translateY(3px);  box-shadow: 0 2px 0 var(--color-outline); }
+
+.modal-card.modal-danger .modal-btn-primary {
+  color: var(--color-text-on-red);
+  background: var(--color-card-red);
+  text-shadow: 0 2px 0 var(--color-outline);
+}
+
+.modal-card.modal-danger .modal-btn-primary:hover { background: var(--color-card-red-dark); }
+
+.modal-card.modal-danger .modal-btn:focus-visible {
+  outline: 3px solid var(--color-card-yellow);
+  outline-offset: 3px;
+}
+
+/* Rescate del rey con el Wild: la franja y el medallón pasan a los cuatro
+   colores del comodín y la acción va en violeta Wild (magia, momento especial). */
+.modal-card.modal-danger.modal-rescue {
+  background:
+    linear-gradient(var(--color-outline), var(--color-outline)) 0 14px / 100% 3px no-repeat,
+    linear-gradient(90deg,
+      var(--color-card-red) 0 25%,
+      var(--color-card-blue) 25% 50%,
+      var(--color-card-yellow) 50% 75%,
+      var(--color-card-green) 75%) top / 100% 14px no-repeat,
+    var(--color-cream);
+}
+
+/* Medallón como una carta Wild: anillo de cuatro colores y centro blanco
+   con la corona en violeta. */
+.modal-rescue .modal-badge {
+  color: var(--color-card-wild);
+  background:
+    radial-gradient(circle closest-side,
+      var(--color-white) 0 66%,
+      var(--color-outline) 66% 74%,
+      transparent 74%),
+    conic-gradient(
+      var(--color-card-red) 0 25%,
+      var(--color-card-blue) 0 50%,
+      var(--color-card-green) 0 75%,
+      var(--color-card-yellow) 0);
+  box-shadow: 0 5px 0 var(--color-outline);
+}
+
+.modal-rescue .modal-badge svg {
+  transform: scale(0.95);
+  filter: drop-shadow(0 2px 0 var(--color-card-wild-dark));
+}
+
+.modal-card.modal-danger.modal-rescue .modal-btn-primary {
+  background: var(--color-card-wild);
+}
+
+.modal-card.modal-danger.modal-rescue .modal-btn-primary:hover {
+  background: var(--color-card-wild-dark);
+}
+
+@media (max-width: 480px) {
+  .modal-card.modal-danger .modal-title { -webkit-text-stroke-width: 1.5px; text-shadow: 0 3px 0 var(--color-outline); }
+  .modal-badge { width: 64px; height: 64px; top: -34px; }
+  .modal-card.modal-danger:has(.modal-badge) { margin-top: 34px; padding-top: var(--space-7); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .modal-badge { animation: none; }
+}
