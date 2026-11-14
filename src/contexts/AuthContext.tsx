@@ -22,7 +22,7 @@ interface AuthContextType {
   user: User | null;
   loading: boolean;
   isAuthenticated: boolean;
-  login: (email: string, password: string) => Promise<void>;
+  login: (identifier: string, password: string) => Promise<void>;
   register: (username: string, email: string, password: string) => Promise<void>;
   logout: () => Promise<void>;
   updateProfile: (data: Partial<{ username: string; email: string }>) => Promise<void>;
@@ -80,8 +80,8 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     socketService.connect(localStorage.getItem('accessToken') || undefined);
   }, [userId]);
 
-  const login = async (email: string, password: string) => {
-    const response = await api.post('/auth/login', { email, password });
+  const login = async (identifier: string, password: string) => {
+    const response = await api.post('/auth/login', { identifier, password });
     const { user: userData, accessToken } = response.data;
 
     // Access token en localStorage, refresh token en cookie httpOnly
