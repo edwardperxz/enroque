@@ -1,7 +1,8 @@
 {
   "check": "Check!",
   "checkmate": "Checkmate!",
-  "checkmateWinner": "Checkmate! {{color}} wins",
+  "kingTrappedYou": "Check with no way out! Your next card decides: draw enough moves and you can save your king.",
+  "kingTrappedRival": "Check with no way out! Their next card decides if they escape.",
   "draw": "Draw!",
   "drawByStalemate": "Draw by stalemate!",
   "promotion": "Promotion!",
@@ -129,7 +130,7 @@
     "rule1": "Each turn you draw a card from the deck",
     "rule2": "Play the card or move a piece",
     "rule3": "Capture the enemy king to win",
-    "rule4": "Checkmate: if you have no Wild, you lose. If you do, you survive",
+    "rule4": "Check with no way out: you don't lose. Your card decides if you escape",
     "rule5": "Reverse changes your army side",
     "rule6": "Skip: lose your turn",
     "rule7": "+2: recover captured pieces",
@@ -170,7 +171,7 @@
     "gotIt": "Got it",
     "howToPlay": "How to play",
     "rules": [
-      "<strong>Check matters.</strong> You can't leave your king in check or move it to an attacked square. No legal moves while in check means checkmate — you lose.",
+      "<strong>Check matters.</strong> You can't leave your king in check or move it to an attacked square. If you're in check and no single move saves you, you don't lose: <strong>your card decides</strong>. You can move freely and, with enough moves, take out the attackers and get to safety. If it's not enough, your king is up for grabs.",
       "<strong>You can also win by capturing the king.</strong> If you take the enemy king and they have no Wild saved, the match is yours.",
       "<strong>The card rules.</strong> Each turn you draw a card and it decides how many chess moves you make.",
       "<strong>1 to 5:</strong> as many moves as the number says.",

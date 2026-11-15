@@ -222,6 +222,37 @@ function validatePieceMove(
   }
 }
 
+/** ¿El bando tiene al menos una jugada que no deje a su rey en jaque? */
+function hasLegalMove(board: ServerBoard, color: PieceColor): boolean {
+  for (const [, piece] of board.pieces) {
+    if (piece.color !== color || !piece.position) continue;
+    const from = piece.position;
+    for (let f = 1; f <= 8; f++) {
+      for (let r = 1; r <= 8; r++) {
+        const to: Position = { file: numberToFile(f), rank: r as Rank };
+        if (to.file === from.file && to.rank === from.rank) continue;
+        // Solo se consulta estando en jaque, y en jaque no se puede enrocar.
+        if (piece.type === 'king' && Math.abs(f - fileToNumber(from.file)) === 2) continue;
+        const target = board.getPieceAt(to);
+        if (target && target.color === color) continue;
+        if (!validatePieceMove(board, piece, from, to, !!target)) continue;
+        if (!simulatesMoveLeavesKingInCheck(board, from, to, color)) return true;
+      }
+    }
+  }
+  return false;
+}
+
+/**
+ * Rey acorralado: en jaque y sin ninguna jugada que lo salve de una vez. En
+ * ENROQUE el mate no termina la partida (decide la carta), así que en ese caso
+ * se acepta cualquier jugada aunque el rey siga en jaque. Igual que
+ * MoveValidator.isKingTrapped en el cliente.
+ */
+function isKingTrapped(board: ServerBoard, color: PieceColor): boolean {
+  return isKingInCheck(board, color) && !hasLegalMove(board, color);
+}
+
 // ─── API pública ──────────────────────────────────────────────────────────────
 
 /**
@@ -270,8 +301,8 @@ export function validateChessMove(
       return { valid: false, reason: `Movimiento de ${piece.type} inválido` };
     }
 
-    // Verificar que no deje al propio rey en jaque
-    if (simulatesMoveLeavesKingInCheck(board, from, to, expectedColor)) {
+    // Verificar que no deje al propio rey en jaque (salvo con el rey acorralado)
+    if (!isKingTrapped(board, expectedColor) && simulatesMoveLeavesKingInCheck(board, from, to, expectedColor)) {
       return { valid: false, reason: 'No puedes dejar a tu rey en jaque' };
     }
 

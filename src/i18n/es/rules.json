@@ -16,7 +16,7 @@
     "text": "Cada jugador comienza la partida con un <strong>Wild guardado</strong> como escudo del rey. Este escudo te protege: si te capturan el rey, puedes resucitarlo gastando ese Wild. Solo hay 2 Wilds en todo el mazo, así que cada jugador empieza con uno."
   },
   "objective": {
-    "text": "Captura al <strong>rey rival</strong>. Si el otro jugador no tiene un Wild guardado (su escudo), la partida es tuya. También puedes ganar por <strong>jaque mate</strong>."
+    "text": "Captura al <strong>rey rival</strong>. Si el otro jugador no tiene un Wild guardado (su escudo), la partida es tuya. Es la única forma de ganar: el jaque mate no termina la partida."
   },
   "turnFlow": {
     "steps": [
@@ -52,12 +52,12 @@
     "text": "Todo lo que ya sabes de ajedrez sigue valiendo: movimientos normales, enroque, captura al paso, coronación.",
     "items": [
       "<strong>El jaque importa:</strong> no puedes dejar a tu rey en jaque ni moverlo a una casilla atacada.",
-      "<strong>Jaque mate:</strong> si estás en jaque y no tienes jugadas legales, pierdes.",
+      "<strong>Jaque sin salida:</strong> si estás en jaque y ninguna jugada te salva, no pierdes. Decide tu carta: puedes mover libremente y, con suficientes movimientos, eliminar a los atacantes y ponerte a salvo. Si no te alcanza, tu rey queda a tiro del rival.",
       "<strong>Tablas por ahogado:</strong> si no estás en jaque pero no puedes mover nada, la partida es empate."
     ]
   },
   "kingCapture": {
-    "intro": "En esta variante el rey se captura como cualquier otra pieza. El jaque mate existe, pero puedes salvarte:",
+    "intro": "En esta variante el rey se captura como cualquier otra pieza, y es la única forma de ganar:",
     "items": [
       "Si te comen el rey y <strong>tienes Wild</strong> → pulsa \"Rescatar rey\". Tu rey revive y la pieza atacante muere.",
       "Si te comen el rey y <strong>no tienes Wild</strong> → perdiste."

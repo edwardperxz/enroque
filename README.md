@@ -10,7 +10,7 @@ Ajedrez con un mazo de cartas. Cada turno robas una carta y ella decide cuántos
 - **+2:** recuperas tus 2 últimas piezas comidas y pierdes el turno.
 - **Wild:** se guarda como escudo del rey. Si te comen el rey, gastas el Wild para revivirlo y eliminar al atacante. Cada jugador empieza con uno guardado y solo hay 2 en el mazo.
 
-El resto es ajedrez normal: el jaque importa (no puedes dejar a tu rey en jaque), y existen jaque mate, ahogado, enroque, captura al paso y coronación. Se gana por jaque mate o capturando el rey de un rival sin escudo. Si se agotan el mazo y el descarte, la partida termina en tablas.
+El resto es ajedrez normal: el jaque importa (no puedes dejar a tu rey en jaque), y existen ahogado, enroque, captura al paso y coronación. **El jaque mate no termina la partida: decide la carta.** Si estás en jaque y ninguna jugada te salva, puedes mover libremente; con suficientes movimientos eliminas a los atacantes y te pones a salvo, y si no te alcanzan tu rey queda a tiro. Solo se gana capturando el rey de un rival sin escudo. Si se agotan el mazo y el descarte, la partida termina en tablas.
 
 ## Funcionalidades
 
@@ -73,7 +73,7 @@ La IA (`src/ai/engine/`) está hecha para ENROQUE, no para el ajedrez común:
 
 - **El turno es una secuencia.** La carta da 1–5 jugadas seguidas sin respuesta del rival, así que la IA busca la mejor *secuencia* (búsqueda en haz): jaque + otra jugada = rey comido, atacar y retirarse en el mismo turno, etc.
 - **La respuesta del rival es azar.** Calcula la esperanza sobre la carta que puede robar el rival (1–5 jugadas, Wild, Skip, +2 y Reverse, en el que el rival pasa a mandar sobre su ejército). En Difícil y Experto cuenta cartas con la composición que queda en el mazo (lo deducible del descarte público, nunca el orden).
-- **Escudo y mate.** Comer un rey con Wild no gana (lo rescata, el atacante desaparece y quien atacó repite turno); el jaque mate gana siempre. La IA lo distingue y prefiere el mate.
+- **Escudo y rey acorralado.** Comer un rey con Wild no gana (lo rescata, el atacante desaparece y quien atacó repite turno), y el jaque mate tampoco: el rey acorralado mueve libremente y su carta decide si escapa. `genLegal` replica esa regla, así que la IA sabe escapar y no regala piezas por un mate que ya no gana.
 - **Reglas idénticas al juego.** `board.ts` replica `MoveValidator`/`TurnManager` (lo comprueba `ai-engine-parity.test.ts`) y la búsqueda corre en un Web Worker.
 
 | Nivel | Cómo juega |

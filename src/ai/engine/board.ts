@@ -4,7 +4,8 @@
  * Replica EXACTAMENTE las reglas de `MoveValidator` y los efectos de
  * `TurnManager.makeMove` (incluidas sus particularidades: el rey solo comprueba
  * si la casilla de destino está atacada, el doble paso depende de `hasMoved`,
- * se puede comer al rey, el mate termina la partida aunque haya escudo...),
+ * se puede comer al rey, el mate NO termina la partida: con el rey acorralado
+ * se juega libremente y decide la carta...),
  * pero sin objetos ni Maps, para poder explorar miles de posiciones por turno.
  *
  * Casillas: sq = (rank - 1) * 8 + fileIndex  (a1 = 0, h8 = 63).
@@ -268,10 +269,25 @@ function leavesKingInCheck(s: EngineState, from: number, to: number, side: Side,
 }
 
 /**
- * Jugadas legales del bando `side` (por defecto el que mueve).
- * Si `stopAtFirst`, devuelve en cuanto encuentra una (para mate/ahogado).
+ * Jugadas legales del bando `side` (por defecto el que mueve), igual que
+ * TurnManager: si el rey está acorralado (en jaque y sin ninguna jugada que lo
+ * salve de una vez) se relaja la regla y vale cualquier jugada, porque en
+ * ENROQUE el mate no termina la partida.
+ * Si `stopAtFirst`, devuelve en cuanto encuentra una (para el ahogado).
  */
 export function genLegal(s: EngineState, side: Side = s.stm, stopAtFirst = false): number[] {
+  const strict = genMoves(s, side, stopAtFirst, false);
+  if (strict.length > 0 || !inCheck(s, side)) return strict;
+  return genMoves(s, side, stopAtFirst, true);
+}
+
+/** ¿Rey acorralado? En jaque y sin jugada que lo salve (MoveValidator.isKingTrapped). */
+export function isKingTrapped(s: EngineState, side: Side): boolean {
+  return inCheck(s, side) && genMoves(s, side, true, false).length === 0;
+}
+
+/** Generador: con `relax`, las jugadas no exigen que el propio rey quede a salvo. */
+function genMoves(s: EngineState, side: Side, stopAtFirst: boolean, relax: boolean): number[] {
   const out: number[] = [];
   const b = s.b;
   const enemy = -side as Side;
@@ -289,7 +305,7 @@ export function genLegal(s: EngineState, side: Side = s.stm, stopAtFirst = false
         if (nr < 0 || nr > 7) break;
         const one = nr * 8 + f;
         if (b[one] === 0) {
-          if (!leavesKingInCheck(s, from, one, side, -1)) {
+          if ((relax || !leavesKingInCheck(s, from, one, side, -1))) {
             out.push(from | (one << 6));
             if (stopAtFirst) return out;
           }
@@ -297,7 +313,7 @@ export function genLegal(s: EngineState, side: Side = s.stm, stopAtFirst = false
             const tr = r + 2 * side;
             if (tr >= 0 && tr < 8) {
               const two = tr * 8 + f;
-              if (b[two] === 0 && !leavesKingInCheck(s, from, two, side, -1)) {
+              if (b[two] === 0 && (relax || !leavesKingInCheck(s, from, two, side, -1))) {
                 out.push(from | (two << 6));
                 if (stopAtFirst) return out;
               }
@@ -311,12 +327,12 @@ export function genLegal(s: EngineState, side: Side = s.stm, stopAtFirst = false
           const t = b[to];
           if (t !== 0) {
             if ((t > 0 ? 1 : -1) === side) continue;
-            if (!leavesKingInCheck(s, from, to, side, -1)) {
+            if ((relax || !leavesKingInCheck(s, from, to, side, -1))) {
               out.push(from | (to << 6));
               if (stopAtFirst) return out;
             }
           } else if (s.epBy !== 0 && s.epBy !== side && s.epTarget === to) {
-            if (!leavesKingInCheck(s, from, to, side, s.epVictim)) {
+            if ((relax || !leavesKingInCheck(s, from, to, side, s.epVictim))) {
               out.push(from | (to << 6));
               if (stopAtFirst) return out;
             }
@@ -330,7 +346,7 @@ export function genLegal(s: EngineState, side: Side = s.stm, stopAtFirst = false
           const to = kt[i];
           const t = b[to];
           if (t !== 0 && (t > 0 ? 1 : -1) === side) continue;
-          if (!leavesKingInCheck(s, from, to, side, -1)) {
+          if ((relax || !leavesKingInCheck(s, from, to, side, -1))) {
             out.push(from | (to << 6));
             if (stopAtFirst) return out;
           }
@@ -349,7 +365,7 @@ export function genLegal(s: EngineState, side: Side = s.stm, stopAtFirst = false
             const to = ray[i];
             const t = b[to];
             if (t !== 0 && (t > 0 ? 1 : -1) === side) break;
-            if (!leavesKingInCheck(s, from, to, side, -1)) {
+            if ((relax || !leavesKingInCheck(s, from, to, side, -1))) {
               out.push(from | (to << 6));
               if (stopAtFirst) return out;
             }
@@ -366,7 +382,7 @@ export function genLegal(s: EngineState, side: Side = s.stm, stopAtFirst = false
           const to = gt[i];
           const t = b[to];
           if (t !== 0 && (t > 0 ? 1 : -1) === side) continue;
-          if (!isAttacked(b, to, enemy)) {
+          if (relax || !isAttacked(b, to, enemy)) {
             out.push(from | (to << 6));
             if (stopAtFirst) return out;
           }
@@ -505,12 +521,8 @@ export function makeMove(s: EngineState, m: number): EngineState {
     else n.capB = [...n.capB, restore];
   }
 
-  // Jaque mate: termina la partida aunque el rival tenga escudo.
-  const enemy = -side as Side;
-  const ek = enemy === 1 ? n.kW : n.kB;
-  if (ek >= 0 && isAttacked(b, ek, side) && !hasLegalMove(n, enemy)) {
-    n.result = side;
-  }
+  // El mate ya no termina la partida: el rival juega con su carta y, si no
+  // escapa, su rey queda a tiro (solo se gana capturando un rey sin Wild).
 
   return n;
 }

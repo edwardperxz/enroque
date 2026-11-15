@@ -12,7 +12,7 @@
  *     cartas de 1-5 jugadas, Wild (2 jugadas y quizá escudo), Skip (no mueve),
  *     +2 (recupera piezas) y Reverse (¡pasa a mandar sobre NUESTRO ejército!).
  *  3. Comer a un rey con escudo no gana: el rival lo rescata, el atacante
- *     desaparece y quien atacó repite turno. El jaque mate sí gana siempre.
+ *     desaparece y quien atacó repite turno. El jaque mate no gana: decide la carta del rival.
  */
 
 import {
@@ -235,7 +235,7 @@ export class TurnSearch {
 
   /**
    * Mejor resultado (desde quien mueve en `t`) jugando exactamente d jugadas,
-   * para d = 1..D. Un final anticipado (rey comido, mate) vale para cartas largas.
+   * para d = 1..D. Un final anticipado (rey comido) vale para cartas largas.
    */
   private replyBest(t: EngineState, D: number): number[] {
     const mover = t.stm;

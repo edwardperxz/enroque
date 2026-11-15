@@ -58,16 +58,45 @@ describe('IA: tácticas de ENROQUE', () => {
     expect(gs.winner).toBe('white');
   });
 
-  it.each(LEVELS)('%s: si el rival tiene escudo, prefiere el jaque mate a comerse el rey', (level) => {
-    // Dg7 apoyada por el rey es mate. Con 2 jugadas también podría dar jaque y
-    // comerse el rey, pero el escudo lo rescataría (y perdería la dama): el mate gana.
+  it.each(LEVELS)('%s: si el rival tiene escudo, no cambia la dama por el escudo', (level) => {
+    // Con 2 jugadas podría dar jaque y comerse el rey, pero el escudo lo rescataría
+    // y la dama desaparecería. Y el mate ya no gana (decide la carta del rival):
+    // la partida sigue y la IA conserva la dama.
     const gs = setup([
       ['king', 'white', 'f6'], ['queen', 'white', 'g1'],
       ['king', 'black', 'h8'], ['pawn', 'black', 'a7'],
     ], { toMove: 'white', moves: 2, wildB: true });
     play(gs, level);
-    expect(gs.phase).toBe('finished');
-    expect(gs.winner).toBe('white');
+    expect(gs.phase).toBe('playing');
+    const queen = [...gs.board.pieces.values()].find(p => p.type === 'queen' && p.color === 'white');
+    expect(queen).toBeDefined();
+  });
+
+  it('el mate no termina la partida: el rey acorralado puede mover libremente', () => {
+    // Mate del pastor: Dxf7 con el alfil de c4 detrás. En ENROQUE decide la carta.
+    const gs = setup([
+      ['king', 'white', 'e1'], ['queen', 'white', 'h5'], ['bishop', 'white', 'c4'],
+      ['king', 'black', 'e8'], ['queen', 'black', 'd8'], ['bishop', 'black', 'f8'], ['knight', 'black', 'g8'],
+      ['bishop', 'black', 'c8'], ['knight', 'black', 'b8'], ['rook', 'black', 'a8'], ['rook', 'black', 'h8'],
+      ['pawn', 'black', 'f7'], ['pawn', 'black', 'e7'], ['pawn', 'black', 'd7'], ['pawn', 'black', 'g7'],
+    ], { toMove: 'white', moves: 1 });
+    const tm = new TurnManager();
+    const res = tm.makeMove(gs, { file: 'h', rank: 5 }, { file: 'f', rank: 7 });
+    expect(res.success).toBe(true);
+    expect(res.checkmate).toBe(true);
+    expect(gs.phase).toBe('playing');
+    expect(gs.currentPlayer).toBe('black');
+    expect(MoveValidator.isKingTrapped(gs.board, 'black', gs.enPassant)).toBe(true);
+
+    // Con 2 jugadas: Rxf7 (sigue en jaque por el alfil) y después el rey se pone a salvo.
+    gs.movesRemaining = 2;
+    gs.currentCard = GameCardFactory.createNumberCard('red', 2);
+    expect(tm.makeMove(gs, { file: 'e', rank: 8 }, { file: 'f', rank: 7 }).success).toBe(true);
+    const safe = tm.getValidMoves(gs, { file: 'f', rank: 7 });
+    expect(safe.length).toBeGreaterThan(0);
+    expect(tm.makeMove(gs, { file: 'f', rank: 7 }, safe[0]).success).toBe(true);
+    expect(MoveValidator.isKingInCheck(gs.board, 'black')).toBe(false);
+    expect(gs.phase).toBe('playing');
   });
 
   it.each(LEVELS)('%s: usa todas las jugadas de la carta (5)', (level) => {

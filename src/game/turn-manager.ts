@@ -193,7 +193,8 @@ export class TurnManager {
   getValidMoves(gameState: GameState, from: Position): Position[] {
     const piece = gameState.board.getPieceAt(from);
     if (!piece) return [];
-    return this.moveValidator.getValidMoves(gameState.board, piece, from, gameState.enPassant);
+    const relax = MoveValidator.isKingTrapped(gameState.board, piece.color, gameState.enPassant);
+    return this.moveValidator.getValidMoves(gameState.board, piece, from, gameState.enPassant, relax);
   }
 
   /** ¿Este movimiento corona un peón? Lo usa la UI para pedir la pieza. */
@@ -238,7 +239,9 @@ export class TurnManager {
       from,
       to,
       isCapture,
-      enPassant: gameState.enPassant
+      enPassant: gameState.enPassant,
+      // Rey acorralado: puede mover libremente (la carta decide si se salva).
+      relaxKingSafety: MoveValidator.isKingTrapped(gameState.board, piece.color, gameState.enPassant)
     });
 
     if (!validation.valid) {
@@ -288,21 +291,19 @@ export class TurnManager {
     const inCheck = MoveValidator.isKingInCheck(gameState.board, enemyColor);
     gameState.check = inCheck ? { color: enemyColor } : null;
 
-    // Si está en jaque y no tiene movimientos legales: jaque mate.
-    let isCheckmate = false;
-    if (inCheck && !MoveValidator.hasLegalMoves(gameState.board, enemyColor, gameState.enPassant)) {
-      isCheckmate = true;
-      gameState.phase = 'finished';
-      gameState.winner = gameState.currentPlayer;
-      gameState.movesRemaining = 0;
-    }
+    // En jaque y sin ninguna jugada que lo salve de una vez ("mate" del ajedrez
+    // clásico). En ENROQUE NO termina la partida: decide la carta que saque el
+    // rival. Con suficientes movimientos puede eliminar a los atacantes y ponerse
+    // a salvo; si no le alcanzan, su rey sigue en jaque y se le puede capturar.
+    // Solo se gana capturando un rey sin Wild.
+    const isCheckmate = inCheck && MoveValidator.isKingTrapped(gameState.board, enemyColor, gameState.enPassant);
 
     // NOTA: El stalemate (tablas por ahogado) se verifica en endTurn(), no aquí.
     // En ENROQUE un turno puede tener varios movimientos, y el oponente podría
     // recibir movimientos extras de una carta especial. Verificar stalemate después
     // de cada movimiento individual causaría tablas prematuras.
 
-    const quality = this.evaluateMoveQuality(gameState, piece, from, to, captured, promoted, inCheck);
+    const quality = this.evaluateMoveQuality(gameState, piece, from, to, captured, promoted, inCheck, isCheckmate);
 
     // Registrar movimiento en historial
     const moveRecord: MoveRecord = {
@@ -491,7 +492,7 @@ export class TurnManager {
 
   /**
    * Calidad de un movimiento de pieza.
-   *  - book:    coronar, capturar dama o rey, o dar jaque mate.
+   *  - book:    coronar, capturar dama o rey, o acorralar al rey rival.
    *  - good:    capturar una pieza menor o mayor, dar jaque, o ocupar el centro en la apertura.
    *  - mistake: terminar el turno dejando la pieza atacada y sin defensa cuando
    *             no se ganó al menos lo mismo (en ENROQUE se juzga al cerrar el turno,
@@ -505,9 +506,10 @@ export class TurnManager {
     to: Position,
     captured?: Piece,
     promoted?: PieceType,
-    givesCheck = false
+    givesCheck = false,
+    trapsKing = false
   ): MoveQuality {
-    if (promoted) return 'book';
+    if (promoted || trapsKing) return 'book';
     if (gameState.phase === 'finished') return 'book';
 
     const capturedValue = captured ? (captured.type === 'king' ? 100 : PIECE_VALUE[captured.type] ?? 0) : 0;
@@ -618,7 +620,10 @@ export interface MoveResult {
   promoted?: PieceType;
   /** El oponente quedó en jaque. */
   check?: boolean;
-  /** El oponente quedó en jaque mate (sin movimientos legales y en jaque). */
+  /**
+   * El oponente quedó en jaque sin ninguna jugada que lo salve de una vez.
+   * No termina la partida: su próxima carta decide si escapa.
+   */
   checkmate?: boolean;
 }
 

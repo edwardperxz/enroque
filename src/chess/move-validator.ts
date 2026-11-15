@@ -22,6 +22,13 @@ export interface MoveValidationContext {
   to: Position;
   isCapture: boolean;
   enPassant?: EnPassantState | null;
+  /**
+   * Rey acorralado (en jaque y sin ninguna jugada que lo salve de una vez): en
+   * ENROQUE el mate no termina la partida, así que el jugador puede mover
+   * libremente aunque su rey siga en jaque. Lo decide la carta: con varias
+   * jugadas puede ir eliminando atacantes hasta ponerse a salvo.
+   */
+  relaxKingSafety?: boolean;
 }
 
 export interface MoveValidationResult {
@@ -193,7 +200,7 @@ export class MoveValidator {
       if (ctx.board.getPieceAt(ctx.to)) {
         return { valid: false, reason: 'Hay una pieza bloqueando el camino' };
       }
-      if (MoveValidator.simulatesMoveLeavesKingInCheck(ctx.board, ctx.from, ctx.to, ctx.piece.color)) {
+      if (!ctx.relaxKingSafety && MoveValidator.simulatesMoveLeavesKingInCheck(ctx.board, ctx.from, ctx.to, ctx.piece.color)) {
         return { valid: false, reason: 'No puedes dejar a tu rey en jaque' };
       }
       return { valid: true, promotion };
@@ -208,7 +215,7 @@ export class MoveValidator {
       if (ctx.board.getPieceAt(intermediatePos) || ctx.board.getPieceAt(ctx.to)) {
         return { valid: false, reason: 'Hay piezas bloqueando el camino' };
       }
-      if (MoveValidator.simulatesMoveLeavesKingInCheck(ctx.board, ctx.from, ctx.to, ctx.piece.color)) {
+      if (!ctx.relaxKingSafety && MoveValidator.simulatesMoveLeavesKingInCheck(ctx.board, ctx.from, ctx.to, ctx.piece.color)) {
         return { valid: false, reason: 'No puedes dejar a tu rey en jaque' };
       }
       return { valid: true };
@@ -229,7 +236,7 @@ export class MoveValidator {
         }
       }
 
-      if (MoveValidator.simulatesMoveLeavesKingInCheck(ctx.board, ctx.from, ctx.to, ctx.piece.color, epVictim)) {
+      if (!ctx.relaxKingSafety && MoveValidator.simulatesMoveLeavesKingInCheck(ctx.board, ctx.from, ctx.to, ctx.piece.color, epVictim)) {
         return { valid: false, reason: 'No puedes dejar a tu rey en jaque' };
       }
       return { valid: true, promotion, enPassantVictim: epVictim };
@@ -248,7 +255,7 @@ export class MoveValidator {
     if (fileDiff === 0 || rankDiff === 0) {
       const path = MoveValidator.checkPathClear(ctx.board, ctx.from, ctx.to);
       if (!path.valid) return path;
-      if (MoveValidator.simulatesMoveLeavesKingInCheck(ctx.board, ctx.from, ctx.to, ctx.piece.color)) {
+      if (!ctx.relaxKingSafety && MoveValidator.simulatesMoveLeavesKingInCheck(ctx.board, ctx.from, ctx.to, ctx.piece.color)) {
         return { valid: false, reason: 'No puedes dejar a tu rey en jaque' };
       }
       return { valid: true };
@@ -265,7 +272,7 @@ export class MoveValidator {
     const rankDiff = Math.abs(ctx.to.rank - ctx.from.rank);
 
     if ((fileDiff === 2 && rankDiff === 1) || (fileDiff === 1 && rankDiff === 2)) {
-      if (MoveValidator.simulatesMoveLeavesKingInCheck(ctx.board, ctx.from, ctx.to, ctx.piece.color)) {
+      if (!ctx.relaxKingSafety && MoveValidator.simulatesMoveLeavesKingInCheck(ctx.board, ctx.from, ctx.to, ctx.piece.color)) {
         return { valid: false, reason: 'No puedes dejar a tu rey en jaque' };
       }
       return { valid: true };
@@ -284,7 +291,7 @@ export class MoveValidator {
     if (fileDiff === rankDiff) {
       const path = MoveValidator.checkPathClear(ctx.board, ctx.from, ctx.to);
       if (!path.valid) return path;
-      if (MoveValidator.simulatesMoveLeavesKingInCheck(ctx.board, ctx.from, ctx.to, ctx.piece.color)) {
+      if (!ctx.relaxKingSafety && MoveValidator.simulatesMoveLeavesKingInCheck(ctx.board, ctx.from, ctx.to, ctx.piece.color)) {
         return { valid: false, reason: 'No puedes dejar a tu rey en jaque' };
       }
       return { valid: true };
@@ -303,7 +310,7 @@ export class MoveValidator {
     if (fileDiff === 0 || rankDiff === 0 || fileDiff === rankDiff) {
       const path = MoveValidator.checkPathClear(ctx.board, ctx.from, ctx.to);
       if (!path.valid) return path;
-      if (MoveValidator.simulatesMoveLeavesKingInCheck(ctx.board, ctx.from, ctx.to, ctx.piece.color)) {
+      if (!ctx.relaxKingSafety && MoveValidator.simulatesMoveLeavesKingInCheck(ctx.board, ctx.from, ctx.to, ctx.piece.color)) {
         return { valid: false, reason: 'No puedes dejar a tu rey en jaque' };
       }
       return { valid: true };
@@ -322,7 +329,7 @@ export class MoveValidator {
 
     // Movimiento normal de una casilla: el rey NO puede ir a casilla atacada.
     if (fileDiff <= 1 && rankDiff <= 1) {
-      if (MoveValidator.isSquareAttackedBy(ctx.board, ctx.to, enemy)) {
+      if (!ctx.relaxKingSafety && MoveValidator.isSquareAttackedBy(ctx.board, ctx.to, enemy)) {
         return { valid: false, reason: 'El rey no puede moverse a una casilla atacada (jaque)' };
       }
       return { valid: true };
@@ -420,7 +427,8 @@ export class MoveValidator {
     board: ChessBoard,
     piece: Piece,
     from: Position,
-    enPassant?: EnPassantState | null
+    enPassant?: EnPassantState | null,
+    relaxKingSafety = false
   ): Position[] {
     const validMoves: Position[] = [];
 
@@ -442,7 +450,8 @@ export class MoveValidator {
           from,
           to,
           isCapture,
-          enPassant
+          enPassant,
+          relaxKingSafety
         });
 
         if (validation.valid) {
@@ -454,7 +463,16 @@ export class MoveValidator {
     return validMoves;
   }
 
-  /** ¿El jugador tiene al menos un movimiento legal? */
+  /**
+   * Rey acorralado: en jaque y sin ninguna jugada legal que lo salve de una vez.
+   * En ENROQUE no es derrota (la carta decide): sus jugadas dejan de exigir que
+   * el rey quede a salvo, para que con varias pueda salir del jaque.
+   */
+  static isKingTrapped(board: ChessBoard, color: 'white' | 'black', enPassant?: EnPassantState | null): boolean {
+    return MoveValidator.isKingInCheck(board, color) && !MoveValidator.hasLegalMoves(board, color, enPassant);
+  }
+
+  /** ¿El jugador tiene al menos un movimiento legal? (regla normal, sin relajar) */
   static hasLegalMoves(board: ChessBoard, color: 'white' | 'black', enPassant?: EnPassantState | null): boolean {
     const validator = new MoveValidator();
     for (const [, piece] of board.pieces) {

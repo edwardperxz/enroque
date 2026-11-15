@@ -284,14 +284,11 @@ export const SpectatePage: React.FC = () => {
     winnerName = gameState.winner === 'white' ? whiteName : blackName;
   }
   const isDraw = isFinished && !winnerName;
-  const lastAny: any = gameState?.moveHistory?.[gameState.moveHistory.length - 1];
   const endReason: 'resign' | 'king' | 'checkmate' | 'draw' = isDraw
     ? 'draw'
     : gameState?.boardPhase !== 'finished'
       ? 'resign'
-      : lastAny?.captured === 'king'
-        ? 'king'
-        : 'checkmate';
+      : 'king'; // el mate ya no termina la partida: se gana capturando el rey
   const moveHistory: any[] = gameState?.moveHistory ?? [];
   // Resaltar el último movimiento de pieza (las cartas especiales no tienen origen/destino).
   const lastRecord = [...moveHistory].reverse().find((m: any) => !isSpecialMove(m) && m.from);

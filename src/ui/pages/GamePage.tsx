@@ -570,14 +570,11 @@ export const GamePage: React.FC = () => {
           setMessage('');
         }
 
+        // Rey acorralado: no es derrota, decide la próxima carta del jugador.
         if (moveResult.checkmate) {
-          setMessage(t('game:checkmateWinner', { color: t(`game:${gs.winner === 'white' ? 'white' : 'black'}`) }));
-          setGameState({ ...gs });
-          saveAIGame(gs);
-          // Partida terminada, no pasar al humano
-          return;
-        }
-        if (moveResult.check) {
+          setMessage(t('game:kingTrappedYou'));
+          soundManager.play('check');
+        } else if (moveResult.check) {
           setMessage(t('game:check'));
           soundManager.play('check');
         } else if (moveResult.promoted) {
@@ -1192,9 +1189,9 @@ export const GamePage: React.FC = () => {
       setIsMyTurn(newState.currentPlayer === colorFor(newState));
       setLastMove({ from, to });
 
-      // Mensaje prioritario: jaque mate > jaque > coronacin > captura
+      // Mensaje prioritario: rey acorralado > jaque > coronación > captura
       if (result.checkmate) {
-        setMessage(t('game:checkmateWinner', { color: t(`game:${newState.winner === 'white' ? 'white' : 'black'}`) }));
+        setMessage(t('game:kingTrappedRival'));
         soundManager.play('check');
       } else if (result.check) {
         setMessage(t('game:check'));
@@ -1528,12 +1525,10 @@ export const GamePage: React.FC = () => {
   }
 
 
-  /** El motivo real del final: rendición, jaque mate o rey capturado sin escudo. */
+  /** El motivo real del final: rendición o rey capturado sin escudo. */
   const finishedText = (): string => {
-    const lastRec: any = gameState?.moveHistory?.[gameState.moveHistory.length - 1];
-    const reason = endReason ?? (lastRec?.captured === 'king' ? 'king' : 'checkmate');
-    if (reason === 'resign') return iWon ? t('game:modals.opponentResigned') : t('game:modals.youResigned');
-    if (reason === 'checkmate') return iWon ? t('game:modals.checkmateWin') : t('game:modals.checkmateLose');
+    // El mate ya no termina la partida: si no hubo rendición, se ganó capturando el rey.
+    if (endReason === 'resign') return iWon ? t('game:modals.opponentResigned') : t('game:modals.youResigned');
     return iWon ? t('game:modals.victoryText') : t('game:modals.defeatText');
   };
 

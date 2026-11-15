@@ -1,7 +1,8 @@
 {
   "check": "¡Jaque!",
   "checkmate": "¡Jaque mate!",
-  "checkmateWinner": "¡Jaque mate! Ganan las {{color}}",
+  "kingTrappedYou": "¡Jaque sin salida! Tu próxima carta decide: con suficientes movimientos puedes salvar a tu rey.",
+  "kingTrappedRival": "¡Jaque sin salida! Su próxima carta decide si escapa.",
   "draw": "¡Tablas!",
   "drawByStalemate": "¡Tablas por ahogado!",
   "promotion": "¡Coronación!",
@@ -129,7 +130,7 @@
     "rule1": "Cada turno robas una carta del mazo",
     "rule2": "Juega la carta o mueve una pieza",
     "rule3": "Captura el rey rival para ganar",
-    "rule4": "Jaque mate: si no tienes Wild, pierdes. Si tienes uno, te salvas",
+    "rule4": "Jaque sin salida: no pierdes. Tu carta decide si escapas",
     "rule5": "Reverse cambia tu bando",
     "rule6": "Skip: pierdes el turno",
     "rule7": "+2: recuperas piezas capturadas",
@@ -170,7 +171,7 @@
     "gotIt": "Entendido",
     "howToPlay": "Cómo se juega",
     "rules": [
-      "<strong>El jaque sí importa.</strong> No puedes dejar a tu rey en jaque ni moverlo a una casilla atacada. Si no tienes movimientos legales y estás en jaque, es jaque mate y pierdes.",
+      "<strong>El jaque sí importa.</strong> No puedes dejar a tu rey en jaque ni moverlo a una casilla atacada. Si estás en jaque y ninguna jugada te salva, no pierdes: <strong>decide tu carta</strong>. Puedes mover libremente y, con suficientes movimientos, eliminar a los atacantes y ponerte a salvo. Si no te alcanza, tu rey queda a tiro.",
       "<strong>También se gana capturando el rey.</strong> Si comes el rey rival y no tiene Wild guardado, la partida es tuya.",
       "<strong>La carta manda.</strong> Cada turno sacas una carta y ella decide cuántos movimientos de ajedrez haces.",
       "<strong>1 a 5:</strong> tantos movimientos como indique el número.",
