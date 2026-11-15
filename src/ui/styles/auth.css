@@ -478,3 +478,67 @@
   .af-spin,
   .auth-spinner-sm { animation: none !important; }
 }
+
+/* ================================================================
+   Pantalla fija: las páginas de acceso nunca hacen scroll.
+   El layout ocupa justo la ventana; según la altura se compactan los
+   espacios y, si aun así no cabe, AuthLayout reduce el conjunto (zoom).
+   ================================================================ */
+html.auth-locked,
+html.auth-locked body {
+  height: 100%;
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+
+.auth-layout {
+  height: 100vh;
+  height: 100dvh;
+  min-height: 0;
+  overflow: hidden;
+  padding-top: clamp(8px, 3vh, 32px);
+  padding-bottom: clamp(8px, 3vh, 32px);
+}
+
+/* Sin transición: un `transition: all` global animaría el zoom y el ajuste mediría tamaños a medias. */
+.auth-layout .auth-shell { zoom: var(--auth-zoom, 1); transition: none; }
+
+@media (max-height: 900px) {
+  .auth-layout .auth-logo { margin-bottom: var(--space-3); }
+  .auth-layout .auth-logo--compact .auth-wordmark { width: 170px; }
+  .auth-layout .auth-card { padding: calc(var(--space-5) + 10px) var(--space-5) var(--space-5); }
+  .auth-tabs { margin-bottom: var(--space-4); }
+  .auth-layout .auth-subtitle { margin-bottom: var(--space-4); }
+  .auth-layout .auth-form { gap: var(--space-3); }
+  .auth-layout .af-control input { height: 46px; }
+  .auth-layout .auth-submit { min-height: 48px; }
+  .auth-layout .auth-switch { margin-top: var(--space-4); padding-top: var(--space-3); }
+  .auth-layout .auth-footer-nav { margin-top: var(--space-3); }
+  /* Escritorio: el abanico ocupa menos */
+  .auth-showcase { padding-bottom: 170px; }
+  .auth-fan { transform: scale(0.85); transform-origin: left bottom; }
+}
+
+@media (max-height: 760px) {
+  .auth-layout .auth-logo--compact .auth-wordmark { width: 130px; }
+  .auth-layout .auth-logo { margin-bottom: var(--space-2); }
+  .auth-layout .auth-card { padding: calc(var(--space-4) + 10px) var(--space-4) var(--space-4); }
+  .auth-tabs { margin-bottom: var(--space-3); }
+  .auth-tab { padding: 6px 10px; }
+  .auth-layout .auth-title { font-size: var(--text-subtitle); }
+  .auth-layout .auth-subtitle { display: none; }
+  .auth-layout .auth-form { gap: var(--space-2); }
+  .auth-layout .af { gap: 4px; }
+  .auth-layout .af-control input { height: 42px; }
+  .auth-layout .auth-submit { min-height: 44px; }
+  .auth-layout .auth-switch { margin-top: var(--space-3); padding-top: var(--space-2); }
+  .auth-layout .auth-footer-nav { margin-top: var(--space-2); }
+  .auth-showcase .auth-features { display: none; }
+  .auth-showcase { padding-bottom: 150px; }
+}
+
+@media (max-height: 620px) {
+  .auth-layout .auth-logo--compact { display: none; }
+  .auth-fan { display: none; }
+  .auth-showcase { padding-bottom: 0; }
+}
