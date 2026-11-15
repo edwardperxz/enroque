@@ -18,7 +18,8 @@
       "free": "100% free",
       "realtime": "Real time",
       "ai": "4-level AI"
-    }
+    },
+    "tryNow": "Try it without an account"
   },
   "howto": {
     "kicker": "How to play",
@@ -125,7 +126,8 @@
     "title": "The board is waiting for you",
     "subtitle": "Are you going to let it go cold?",
     "dashboard": "Go to my dashboard",
-    "createAccount": "Create a free account"
+    "createAccount": "Create a free account",
+    "tryNow": "Try without an account"
   },
   "footer": {
     "tagline": "Chess with cards. Made for the daring."

@@ -1,6 +1,6 @@
 import React, { useEffect, useState, useMemo, useRef, useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useParams, useNavigate } from 'react-router-dom';
+import { useParams, useNavigate, Navigate } from 'react-router-dom';
 import { soundManager } from '../../services/soundManager';
 import { Board } from '../components/Board';
 import { ChessBoard } from '../../core/board';
@@ -148,7 +148,7 @@ const boardAtMove = (moves: AnalysisMove[], index: number): ChessBoard => {
 
 export const PostGameAnalysis: React.FC = () => {
   const { t } = useTranslation();
-  const { user } = useAuth();
+  const { user, loading: authLoading } = useAuth();
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const [analysis, setAnalysis] = useState<AnalysisData | null>(null);
@@ -158,11 +158,14 @@ export const PostGameAnalysis: React.FC = () => {
   const [replayMoveIndex, setReplayMoveIndex] = useState(-1);
   const listRef = useRef<HTMLOListElement>(null);
 
+  /** Las partidas de prueba sin cuenta no tienen análisis: el análisis es para registrados. */
+  const guestBlocked = !user && !!id && isAIGameId(id);
+
   useEffect(() => {
     soundManager.init();
-    if (!id) return;
+    if (!id || authLoading || guestBlocked) return;
     loadAnalysis(id);
-  }, [id]);
+  }, [id, authLoading, guestBlocked]);
 
   const loadAnalysis = async (gameId: string) => {
     try {
@@ -233,6 +236,8 @@ export const PostGameAnalysis: React.FC = () => {
     const to = parseSq(currentMove.to);
     return from && to ? { from, to } : null;
   })() : null;
+
+  if (!authLoading && guestBlocked) return <Navigate to="/register" replace />;
 
   if (loading) {
     return (

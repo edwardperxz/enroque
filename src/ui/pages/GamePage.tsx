@@ -16,6 +16,7 @@ import { ChessBoard } from '../../core/board';
 import { PieceFactory, PieceType } from '../../core/piece';
 import { soundManager } from '../../services/soundManager';
 import { recordAIResult } from '../../services/aiGameStore';
+import { GUEST_AI_DIFFICULTY } from './GuestPlayPage';
 import { useAIPlayer } from '../../hooks/useAIPlayer';
 import { Difficulty } from '../../ai/types';
 import type { GameCard } from '../../cards/card';
@@ -26,6 +27,7 @@ import { ChartBar, Check, Copy, ShieldCheck, ArrowsClockwise, ClockCounterClockw
 import './game/game.css';
 import { RoomData, getPieceLabel, PROMOTION_CHOICES, serializeGameState, parseSquare, describeCardEffect, translateReason, toServerEvent, moveFromServerRow } from './game-utils';
 import { MoveEntry, isSpecialMove } from '../components/MoveEntry';
+import { GuestEndModal } from './game/GuestEndModal';
 
 export const GamePage: React.FC = () => {
   const { t } = useTranslation();
@@ -78,6 +80,11 @@ export const GamePage: React.FC = () => {
   const aiExecutingRef = useRef(false);
   const aiRef = useRef(false);
   const aiDifficultyRef = useRef<Difficulty>('medium');
+  /** Partida de prueba sin cuenta (/probar): solo contra la IA, sin análisis ni récord. */
+  const guestFlag = !!(location.state as any)?.guest;
+  const isGuest = guestFlag && !user;
+  /** A dónde vuelve "Salir": el invitado no tiene panel. */
+  const homePath = isGuest ? '/' : '/dashboard';
 
   // Bloquear scroll del body cuando el menú móvil está abierto
   useEffect(() => {
@@ -96,7 +103,7 @@ export const GamePage: React.FC = () => {
     const state = location.state as any;
     if (state?.vsAI) {
       setIsVsAI(true);
-      const diff = state.difficulty || 'medium';
+      const diff = state.guest ? GUEST_AI_DIFFICULTY : (state.difficulty || 'medium');
       setAiDifficulty(diff);
       aiRef.current = true;
       aiDifficultyRef.current = diff;
@@ -106,7 +113,7 @@ export const GamePage: React.FC = () => {
   // AI player hook
   const { getAIDecision: runAIMove, isThinking } = useAIPlayer(aiDifficulty);
 
-  const playerName = user?.username || localStorage.getItem('playerName') || 'Jugador';
+  const playerName = user?.username || (guestFlag ? t('game:you') : localStorage.getItem('playerName') || 'Jugador');
   /** Identifico mi rol en la sala: player1 = creador (eligi color primero), player2 = se uni. */
   const seatIsPlayer1 = room ? room.player1Name === playerName : true;
   /** Color determinado por la sala (fuente de verdad del servidor). Fallback a localStorage para primer render. */
@@ -180,7 +187,7 @@ export const GamePage: React.FC = () => {
 
     if (vsAI) {
       setIsVsAI(true);
-      const diff = state?.difficulty || 'medium';
+      const diff = state?.guest ? GUEST_AI_DIFFICULTY : (state?.difficulty || 'medium');
       setAiDifficulty(diff);
       aiRef.current = true;
       aiDifficultyRef.current = diff;
@@ -791,7 +798,7 @@ export const GamePage: React.FC = () => {
       // Contra la IA: la partida queda solo en este dispositivo para el análisis.
       if (isVsAI && gameId) {
         saveAIGame(gameState);
-        recordAIResult(gameId, 'draw');
+        if (!guestFlag) recordAIResult(gameId, 'draw');
       }
     }
   }, [gameState?.phase]);
@@ -804,7 +811,7 @@ export const GamePage: React.FC = () => {
       soundManager.play(won ? 'victory' : 'defeat');
       if (isVsAI && gameId && gameState) {
         saveAIGame(gameState);
-        recordAIResult(gameId, won ? 'win' : 'loss');
+        if (!guestFlag) recordAIResult(gameId, won ? 'win' : 'loss');
       }
     }
     prevPhaseRef.current = gameState?.phase;
@@ -1520,6 +1527,42 @@ export const GamePage: React.FC = () => {
     );
   }
 
+
+  /** El motivo real del final: rendición, jaque mate o rey capturado sin escudo. */
+  const finishedText = (): string => {
+    const lastRec: any = gameState?.moveHistory?.[gameState.moveHistory.length - 1];
+    const reason = endReason ?? (lastRec?.captured === 'king' ? 'king' : 'checkmate');
+    if (reason === 'resign') return iWon ? t('game:modals.opponentResigned') : t('game:modals.youResigned');
+    if (reason === 'checkmate') return iWon ? t('game:modals.checkmateWin') : t('game:modals.checkmateLose');
+    return iWon ? t('game:modals.victoryText') : t('game:modals.defeatText');
+  };
+
+  /** Botones del aviso de fin de partida (con cuenta). */
+  const endActions = (
+    <div className="modal-actions">
+      <button
+        className="modal-btn modal-btn-secondary"
+        onClick={() => { soundManager.play('button-click'); navigate(`/analysis/${gameId}`); }}
+      >
+        <ChartBar size={18} weight="fill" /> {t('game:modals.analyze')}
+      </button>
+      {isVsAI && (
+        <button
+          className="modal-btn modal-btn-secondary"
+          onClick={() => { soundManager.play('button-click'); navigate('/play-ai'); }}
+        >
+          <ArrowCounterClockwise size={18} weight="bold" /> {t('game:modals.playAgain')}
+        </button>
+      )}
+      <button
+        className="modal-btn modal-btn-primary"
+        onClick={() => { soundManager.play('button-click'); navigate('/dashboard'); }}
+      >
+        {t('game:modals.backHome')}
+      </button>
+    </div>
+  );
+
   return (
     <div className="game-page">
       {/* Header */}
@@ -1606,7 +1649,7 @@ export const GamePage: React.FC = () => {
           )}
 
           {/* Salir */}
-          <button onClick={() => { soundManager.play('button-click'); navigate('/dashboard'); }} className="btn-icon" title={t('game:header.leave')} aria-label={t('game:header.leave')}>
+          <button onClick={() => { soundManager.play('button-click'); navigate(homePath); }} className="btn-icon" title={t('game:header.leave')} aria-label={t('game:header.leave')}>
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
               <line x1="18" y1="6" x2="6" y2="18"></line>
               <line x1="6" y1="6" x2="18" y2="18"></line>
@@ -1733,7 +1776,7 @@ export const GamePage: React.FC = () => {
 
             <button
               className="mobile-menu-item"
-              onClick={() => { soundManager.play('button-click'); setMenuOpen(false); navigate('/dashboard'); }}
+              onClick={() => { soundManager.play('button-click'); setMenuOpen(false); navigate(homePath); }}
             >
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
                 <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
@@ -2124,77 +2167,37 @@ export const GamePage: React.FC = () => {
         </div>
       )}
 
+      {/* Fin de la partida de prueba (sin cuenta): resultado y beneficios de registrarse */}
+      {isGuest && (isFinished || gameState?.phase === 'draw') && (
+        <GuestEndModal
+          outcome={gameState?.phase === 'draw' ? 'draw' : iWon ? 'win' : 'loss'}
+          resultText={gameState?.phase === 'draw' ? t('game:modals.drawText') : finishedText()}
+          onRegister={() => { soundManager.play('button-click'); navigate('/register'); }}
+          onRematch={() => { soundManager.play('button-click'); navigate('/probar', { replace: true }); }}
+          onLogin={() => { soundManager.play('button-click'); navigate('/login'); }}
+        />
+      )}
+
       {/* Fin de partida */}
-      {isFinished && (
+      {isFinished && !isGuest && (
         <div className="modal-overlay fade-in">
           <div className={`modal-card ${iWon ? 'modal-win' : 'modal-danger'}`} role="dialog" aria-modal="true" aria-labelledby="modal-finished-title">
             <img src="/logo-principal.svg" alt="" className="modal-logo" />
             <h2 className="modal-title" id="modal-finished-title">{iWon ? t('game:modals.victory') : t('game:modals.defeat')}</h2>
-            <p className="modal-text">
-              {(() => {
-                // El motivo real: rendición, jaque mate o rey capturado sin escudo.
-                const lastRec: any = gameState?.moveHistory?.[gameState.moveHistory.length - 1];
-                const reason = endReason ?? (lastRec?.captured === 'king' ? 'king' : 'checkmate');
-                if (reason === 'resign') return iWon ? t('game:modals.opponentResigned') : t('game:modals.youResigned');
-                if (reason === 'checkmate') return iWon ? t('game:modals.checkmateWin') : t('game:modals.checkmateLose');
-                return iWon ? t('game:modals.victoryText') : t('game:modals.defeatText');
-              })()}
-            </p>
-            <div className="modal-actions">
-              <button
-                className="modal-btn modal-btn-secondary"
-                onClick={() => { soundManager.play('button-click'); navigate(`/analysis/${gameId}`); }}
-              >
-                <ChartBar size={18} weight="fill" /> {t('game:modals.analyze')}
-              </button>
-              {isVsAI && (
-                <button
-                  className="modal-btn modal-btn-secondary"
-                  onClick={() => { soundManager.play('button-click'); navigate('/play-ai'); }}
-                >
-                  <ArrowCounterClockwise size={18} weight="bold" /> {t('game:modals.playAgain')}
-                </button>
-              )}
-              <button
-                className="modal-btn modal-btn-primary"
-                onClick={() => { soundManager.play('button-click'); navigate('/dashboard'); }}
-              >
-                {t('game:modals.backHome')}
-              </button>
-            </div>
+            <p className="modal-text">{finishedText()}</p>
+            {endActions}
           </div>
         </div>
       )}
 
       {/* Tablas (ahogado o mazo agotado) */}
-      {gameState?.phase === 'draw' && (
+      {gameState?.phase === 'draw' && !isGuest && (
         <div className="modal-overlay fade-in">
           <div className="modal-card" role="dialog" aria-modal="true" aria-labelledby="modal-draw-title">
             <img src="/logo-principal.svg" alt="" className="modal-logo" />
             <h2 className="modal-title" id="modal-draw-title">{t('game:modals.drawTitle')}</h2>
             <p className="modal-text">{t('game:modals.drawText')}</p>
-            <div className="modal-actions">
-              <button
-                className="modal-btn modal-btn-secondary"
-                onClick={() => { soundManager.play('button-click'); navigate(`/analysis/${gameId}`); }}
-              >
-                <ChartBar size={18} weight="fill" /> {t('game:modals.analyze')}
-              </button>
-              {isVsAI && (
-                <button
-                  className="modal-btn modal-btn-secondary"
-                  onClick={() => { soundManager.play('button-click'); navigate('/play-ai'); }}
-                >
-                  <ArrowCounterClockwise size={18} weight="bold" /> {t('game:modals.playAgain')}
-                </button>
-              )}
-              <button
-                className="modal-btn modal-btn-primary"
-                onClick={() => { soundManager.play('button-click'); navigate('/dashboard'); }}
-              >
-                {t('game:modals.backHome')}
-              </button>
-            </div>
+            {endActions}
           </div>
         </div>
       )}

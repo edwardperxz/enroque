@@ -256,5 +256,21 @@
     "restoreTitle": "+2: the last lost pieces return to the board",
     "rescueShort": "Wild",
     "rescueTitle": "Wild: the king returns to its square and the piece that captured it is removed"
+  },
+  "guestEnd": {
+    "pitch": {
+      "win": "Now try real people?",
+      "loss": "Where did it slip away?",
+      "draw": "Break the tie with friends."
+    },
+    "benefits": {
+      "ranked": "ELO ranking",
+      "analysis": "Game analysis",
+      "friends": "Play with friends",
+      "ai": "Expert-level AI"
+    },
+    "register": "Create a free account",
+    "rematch": "Rematch",
+    "login": "I have an account"
   }
 }

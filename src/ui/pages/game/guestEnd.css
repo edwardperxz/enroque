@@ -1,0 +1,192 @@
+/* ================================================================
+   Fin de partida de prueba (invitado): resultado + beneficios, con poco texto
+   ================================================================ */
+
+.modal-overlay .modal-card.ge-card {
+  max-width: 460px;
+  padding: var(--space-5) var(--space-5) var(--space-4);
+  text-align: center;
+  border-color: var(--color-outline);
+}
+
+/* ---------- Resultado ---------- */
+.ge-result {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-3);
+  margin: calc(var(--space-5) * -1) calc(var(--space-5) * -1) var(--space-4);
+  padding: var(--space-3) var(--space-5);
+  border-bottom: var(--border-cartoon);
+  border-radius: calc(var(--radius-xl) - 4px) calc(var(--radius-xl) - 4px) 0 0;
+  background: var(--color-card-blue);
+  color: var(--color-white);
+}
+.ge-card--win  .ge-result { background: var(--color-card-green); }
+.ge-card--loss .ge-result { background: var(--color-card-red); }
+
+.ge-logo {
+  flex: none;
+  width: 48px;
+  height: 48px;
+  filter: drop-shadow(0 3px 0 var(--color-outline));
+}
+
+.ge-title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: var(--text-title);
+  line-height: 1;
+  letter-spacing: var(--tracking-display);
+  text-transform: uppercase;
+  text-shadow: 0 3px 0 var(--color-outline);
+}
+
+/* ---------- Gancho ---------- */
+.ge-pitch {
+  margin: 0 0 var(--space-3);
+  font-family: var(--font-display);
+  font-size: var(--text-subtitle);
+  line-height: 1.2;
+  color: var(--color-text-on-cream);
+}
+
+/* ---------- Beneficios: cuatro mini cartas ---------- */
+.ge-benefits {
+  list-style: none;
+  margin: 0 0 var(--space-4);
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--space-2);
+}
+
+.ge-benefit {
+  --ge-c: var(--color-card-wild);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-1);
+  padding: var(--space-2) var(--space-1);
+  border: var(--border-cartoon);
+  border-radius: var(--radius-md);
+  background: var(--color-white);
+  box-shadow: 0 3px 0 var(--color-outline);
+  width: 100%;
+  height: 100%;
+  font: inherit;
+  cursor: pointer;
+  transition: transform var(--duration-fast, 0.15s) var(--ease-bounce),
+              box-shadow var(--duration-fast, 0.15s) var(--ease-bounce);
+}
+.ge-benefit:hover { transform: translateY(-3px); box-shadow: 0 6px 0 var(--color-outline); }
+.ge-benefit:active { transform: translateY(1px); box-shadow: 0 2px 0 var(--color-outline); }
+.ge-benefit:focus-visible { outline: 3px solid var(--color-card-yellow); outline-offset: 2px; }
+.ge-c-red   { --ge-c: var(--color-card-red); }
+.ge-c-blue  { --ge-c: var(--color-card-blue); }
+.ge-c-green { --ge-c: var(--color-card-green); }
+.ge-c-wild  { --ge-c: var(--color-card-wild); }
+
+.ge-benefit-icon {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 42px;
+  border: 2px solid var(--color-outline);
+  border-radius: 8px;
+  background: var(--ge-c);
+  color: #fff;
+  font-size: 20px;
+  transform: rotate(-4deg);
+}
+
+.ge-benefit-text {
+  font-size: 0.75rem;
+  font-weight: 900;
+  line-height: 1.15;
+  color: var(--color-text-on-cream);
+}
+
+/* El beneficio que más pega con el resultado: un poco más grande y con brillo. */
+.ge-benefit.is-featured {
+  background: color-mix(in srgb, var(--ge-c) 14%, #fff);
+  box-shadow: 0 4px 0 var(--color-outline), 0 0 0 3px var(--color-card-yellow);
+  transform: translateY(-3px);
+}
+.ge-benefit.is-featured:hover { transform: translateY(-5px); box-shadow: 0 6px 0 var(--color-outline), 0 0 0 3px var(--color-card-yellow); }
+
+/* ---------- Acciones ---------- */
+.ge-actions {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--space-2);
+}
+
+.modal-btn.ge-register {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  animation: ge-nudge 2.6s var(--ease-bounce) 1.2s infinite;
+}
+
+.modal-btn.ge-rematch { font-size: var(--text-body); }
+
+.ge-login {
+  align-self: center;
+  padding: var(--space-1) var(--space-2);
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: var(--text-small);
+  font-weight: 800;
+  color: var(--color-card-blue);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.ge-login:hover { color: var(--color-card-blue-dark); }
+
+@keyframes ge-nudge {
+  0%, 82%, 100% { transform: translateY(0); }
+  88% { transform: translateY(-4px); }
+  94% { transform: translateY(0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .modal-btn.ge-register { animation: none; }
+  .ge-benefit, .ge-benefit:hover, .ge-benefit.is-featured, .ge-benefit.is-featured:hover { transform: none; }
+}
+
+/* ---------- Móvil ---------- */
+@media (max-width: 480px) {
+  .modal-overlay .modal-card.ge-card {
+    max-width: 92vw;
+    padding: var(--space-4) var(--space-3) var(--space-3);
+  }
+  .ge-result {
+    margin: calc(var(--space-4) * -1) calc(var(--space-3) * -1) var(--space-3);
+    padding: var(--space-2) var(--space-3);
+  }
+  .ge-logo { width: 38px; height: 38px; }
+  .ge-title { font-size: var(--text-subtitle); }
+  .ge-pitch { font-size: var(--text-body); }
+  .ge-benefits { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .ge-benefit { flex-direction: row; justify-content: flex-start; gap: var(--space-2); padding: var(--space-2); text-align: left; }
+  .ge-benefit-icon { width: 28px; height: 34px; font-size: 16px; }
+  .modal-btn.ge-register { font-size: var(--text-body); }
+}
+
+/* Móvil apaisado / pantallas bajas: botones en fila. */
+@media (max-height: 560px) {
+  .ge-logo { display: none; }
+  .ge-result { padding: var(--space-2) var(--space-4); margin-bottom: var(--space-2); }
+  .ge-title { font-size: var(--text-subtitle); }
+  .ge-pitch { margin-bottom: var(--space-2); font-size: var(--text-body); }
+  .ge-benefits { grid-template-columns: repeat(4, minmax(0, 1fr)); margin-bottom: var(--space-3); }
+  .ge-benefit { flex-direction: column; text-align: center; }
+  .ge-actions { flex-direction: row; flex-wrap: wrap; }
+  .ge-actions .modal-btn { flex: 1 1 0; width: auto; font-size: var(--text-small); }
+  .ge-login { flex-basis: 100%; }
+}

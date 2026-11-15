@@ -256,5 +256,21 @@
     "restoreTitle": "+2: vuelven al tablero las últimas piezas perdidas",
     "rescueShort": "Wild",
     "rescueTitle": "Wild: el rey vuelve a su casilla y cae la pieza que lo capturó"
+  },
+  "guestEnd": {
+    "pitch": {
+      "win": "¿Y contra gente real?",
+      "loss": "¿Dónde se te escapó?",
+      "draw": "Desempata con tus amigos."
+    },
+    "benefits": {
+      "ranked": "Ranking ELO",
+      "analysis": "Análisis de partidas",
+      "friends": "Juega con amigos",
+      "ai": "IA nivel Experto"
+    },
+    "register": "Crear cuenta gratis",
+    "rematch": "Revancha",
+    "login": "Ya tengo cuenta"
   }
 }

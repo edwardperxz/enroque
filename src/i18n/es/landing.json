@@ -18,7 +18,8 @@
       "free": "100% gratis",
       "realtime": "Tiempo real",
       "ai": "IA de 4 niveles"
-    }
+    },
+    "tryNow": "Probar sin cuenta"
   },
   "howto": {
     "kicker": "Cómo se juega",
@@ -125,7 +126,8 @@
     "title": "El tablero te está esperando",
     "subtitle": "¿Vas a dejar que se enfríe?",
     "dashboard": "Ir a mi panel",
-    "createAccount": "Crear cuenta gratis"
+    "createAccount": "Crear cuenta gratis",
+    "tryNow": "Probar sin cuenta"
   },
   "footer": {
     "tagline": "Ajedrez con cartas. Hecho para atreverse."

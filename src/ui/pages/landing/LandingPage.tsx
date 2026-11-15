@@ -83,9 +83,10 @@ export const LandingPage: React.FC = () => {
   const { isAuthenticated } = useAuth();
   const show3D = useMemo(canRender3D, []);
 
+  // Sin sesión, lo primero es probar: una partida contra la IA sin registrarse.
   const primaryCta = isAuthenticated
     ? { to: '/dashboard', label: t('landing:hero.playNow') }
-    : { to: '/register', label: t('landing:hero.startPlaying') };
+    : { to: '/probar', label: t('landing:hero.tryNow') };
 
   return (
     <div className="lnd-page">
@@ -124,7 +125,7 @@ export const LandingPage: React.FC = () => {
                 {primaryCta.label} <ArrowRight size={20} weight="bold" />
               </Link>
               {!isAuthenticated && (
-                <Link to="/login" className="dsh-btn dsh-btn--ghost dsh-btn--xl">{t('landing:hero.login')}</Link>
+                <Link to="/register" className="dsh-btn dsh-btn--ghost dsh-btn--xl">{t('landing:hero.startPlaying')}</Link>
               )}
             </div>
             <ul className="lnd-chips">
@@ -250,6 +251,9 @@ export const LandingPage: React.FC = () => {
           <Link to={isAuthenticated ? '/dashboard' : '/register'} className="dsh-btn dsh-btn--red dsh-btn--xl">
             {isAuthenticated ? t('landing:cta.dashboard') : t('landing:cta.createAccount')} <ArrowRight size={20} weight="bold" />
           </Link>
+          {!isAuthenticated && (
+            <Link to="/probar" className="dsh-btn dsh-btn--ghost dsh-btn--xl lnd-cta-try">{t('landing:cta.tryNow')}</Link>
+          )}
         </section>
       </main>
 

@@ -33,6 +33,7 @@ const PostGameAnalysis = lazy(() => import('./ui/pages/PostGameAnalysisPage').th
 const AchievementsPage = lazy(() => import('./ui/pages/AchievementsPage').then((m) => ({ default: m.AchievementsPage })));
 const SpectatePage = lazy(() => import('./ui/pages/SpectatePage').then((m) => ({ default: m.SpectatePage })));
 const TournamentsPage = lazy(() => import('./ui/pages/TournamentsPage').then((m) => ({ default: m.TournamentsPage })));
+const GuestPlayPage = lazy(() => import('./ui/pages/GuestPlayPage').then((m) => ({ default: m.GuestPlayPage })));
 const TournamentBracketPage = lazy(() => import('./ui/pages/TournamentBracketPage').then((m) => ({ default: m.TournamentBracketPage })));
 
 const RouteFallback: React.FC = () => (
@@ -51,6 +52,9 @@ export const Router: React.FC = () => {
       <Routes>
         {/* Ruta raíz - Landing Page (pública) */}
         <Route path="/" element={<LandingPage />} />
+        {/* Probar sin cuenta: una partida contra la IA (nivel Medio) */}
+        <Route path="/probar" element={<GuestPlayPage />} />
+        <Route path="/try" element={<Navigate to="/probar" replace />} />
 
         {/* Rutas de autenticación (AuthLayout) */}
         <Route element={<AuthLayout />}>
