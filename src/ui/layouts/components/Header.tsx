@@ -117,8 +117,8 @@ export const Header: React.FC = () => {
     <header className="sh">
       <div className="sh-bar">
         <Link to={isAuthenticated ? '/dashboard' : '/'} className="sh-logo" aria-label="ENROQUE">
-          <img src="/logo-principal.svg" alt="" className="sh-logo-mark" />
-          <img src="/wordmark.svg" alt="ENROQUE" className="sh-logo-word" />
+          <img src="/logo-mark.svg" alt="" className="sh-logo-mark" />
+          <img src="/wordmark-tight.svg" alt="ENROQUE" className="sh-logo-word" />
         </Link>
 
         {isAuthenticated ? (

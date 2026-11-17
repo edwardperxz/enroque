@@ -5,6 +5,7 @@ import { BoardFlipper } from './board-flipper';
 import { GameCard } from '../cards/card';
 import { MoveValidator } from '../chess/move-validator';
 import { GAME_CONSTANTS } from '../config/constants';
+import { fromGameState, genLegal, sideOf, posToSq } from '../ai/engine/board';
 
 /** Movimientos que concede cada carta especial. */
 const REVERSE_MOVES = GAME_CONSTANTS.REVERSE_MOVES;
@@ -29,10 +30,21 @@ export class TurnManager {
   private boardFlipper: BoardFlipper = new BoardFlipper();
   private moveValidator: MoveValidator = new MoveValidator();
 
-  startTurn(gameState: GameState): StartTurnResult {
+  /**
+   * Saca la carta del turno y aplica su efecto.
+   * `chooseRestoreSquares`: con un +2, en vez de colocar las piezas solo, deja
+   * la colocación pendiente (gameState.pendingRestore) para que el jugador elija
+   * cada casilla con placeRestoredPiece(). Sin la opción (IA, simulaciones) se
+   * colocan automáticamente dentro de las mismas filas permitidas.
+   */
+  startTurn(gameState: GameState, options: StartTurnOptions = {}): StartTurnResult {
     // No sacar carta si el juego terminó o está en fase de captura de rey
     if (gameState.phase === 'finished') {
       return { skipped: true, card: null, reason: 'El juego ha terminado' };
+    }
+
+    if (gameState.pendingRestore) {
+      return { skipped: true, card: null, reason: 'Coloca primero las piezas del +2' };
     }
 
     if (gameState.phase === 'king-captured') {
@@ -95,7 +107,7 @@ export class TurnManager {
     }
 
     // Ejecutar efecto inmediato de la carta
-    const effect = this.executeCardEffect(gameState, card);
+    const effect = this.executeCardEffect(gameState, card, options);
 
     return {
       skipped: false,
@@ -105,7 +117,7 @@ export class TurnManager {
     };
   }
 
-  private executeCardEffect(gameState: GameState, card: GameCard): CardEffect {
+  private executeCardEffect(gameState: GameState, card: GameCard, options: StartTurnOptions = {}): CardEffect {
     switch (card.type) {
       case 'number':
         gameState.movesRemaining = card.value!;
@@ -151,26 +163,33 @@ export class TurnManager {
 
       // +2 revive las dos últimas piezas que el rival te comió (piezas del
       // ejército que controlas ahora, también tras un Reverse), y el turno termina.
+      // Reaparecen en casillas libres de las dos primeras filas de su bando (los
+      // peones, solo en la segunda); el jugador elige la casilla de cada una.
       case 'draw-two': {
-        const restored = gameState.captureTracker.restorePieces(
-          gameState.currentPlayer,
-          DRAW_TWO_RESTORE,
-          gameState.board
-        );
         gameState.movesRemaining = 0;
-        const restoredValue = restored.reduce((sum, p) => sum + (PIECE_VALUE[p.type] ?? 0), 0);
-        this.recordEvent(gameState, {
-          kind: 'restore',
-          player: gameState.currentPlayer,
-          restored: restored.map((p) => ({
-            type: p.type,
-            color: p.color,
-            square: p.position ? `${p.position.file}${p.position.rank}` : '',
-          })),
-          // Sin nada que recuperar es un turno perdido; recuperar una pieza mayor, jugada de libro.
-          quality: restored.length === 0 ? 'mistake' : restoredValue >= 5 ? 'book' : 'good',
-        });
-        this.endTurn(gameState);
+        const color = gameState.currentPlayer;
+        const available = gameState.captureTracker.getCapturedPieces(color).length;
+        const canPlace = gameState.captureTracker.getNextRestoreSquares(color, gameState.board).length > 0;
+        if (options.chooseRestoreSquares && available > 0 && canPlace) {
+          gameState.pendingRestore = {
+            color,
+            remaining: Math.min(DRAW_TWO_RESTORE, available),
+            placed: [],
+          };
+          return {
+            type: 'restore',
+            moves: 0,
+            restoredPieces: [],
+            pendingRestore: gameState.pendingRestore.remaining,
+            description: '+2: elige dónde reaparece cada pieza.'
+          };
+        }
+        const restored = gameState.captureTracker.restorePieces(color, DRAW_TWO_RESTORE, gameState.board);
+        this.finishRestore(gameState, restored.map((p) => ({
+          type: p.type,
+          color: p.color,
+          square: p.position ? `${p.position.file}${p.position.rank}` : '',
+        })));
         return {
           type: 'restore',
           moves: 0,
@@ -189,12 +208,92 @@ export class TurnManager {
     }
   }
 
-  /** Destinos legales de una pieza, teniendo en cuenta la captura al paso. */
+  /** Casillas donde se puede colocar la próxima pieza del +2 pendiente. */
+  getRestoreSquares(gameState: GameState): Position[] {
+    const pending = gameState.pendingRestore;
+    if (!pending) return [];
+    return gameState.captureTracker.getNextRestoreSquares(pending.color, gameState.board);
+  }
+
+  /** Tipo de la próxima pieza del +2 pendiente (la última que te comieron). */
+  getNextRestorePiece(gameState: GameState): PieceType | null {
+    const pending = gameState.pendingRestore;
+    return pending ? gameState.captureTracker.peekNextRestore(pending.color) : null;
+  }
+
+  /**
+   * Coloca la próxima pieza del +2 en `pos` (casilla libre de las dos primeras
+   * filas de su bando; los peones, solo en la segunda). Con la última pieza
+   * colocada, o sin hueco para la siguiente, el turno termina.
+   */
+  placeRestoredPiece(gameState: GameState, pos: Position): RestorePlacementResult {
+    const pending = gameState.pendingRestore;
+    if (!pending) return { success: false, done: false, reason: 'No hay piezas que colocar' };
+    const piece = gameState.captureTracker.restoreOneAt(pending.color, pos, gameState.board);
+    if (!piece) {
+      return { success: false, done: false, reason: 'Esa casilla no está libre en tus dos primeras filas' };
+    }
+    pending.placed.push({ type: piece.type, color: piece.color, square: `${pos.file}${pos.rank}` });
+    pending.remaining--;
+
+    const done = pending.remaining <= 0 || this.getRestoreSquares(gameState).length === 0;
+    if (done) {
+      const placed = pending.placed;
+      gameState.pendingRestore = null;
+      this.finishRestore(gameState, placed);
+    }
+    return { success: true, done, piece };
+  }
+
+  /** Cierra un +2: lo registra en el historial y pasa el turno. */
+  private finishRestore(
+    gameState: GameState,
+    restored: { type: string; color: PlayerColor; square: string }[]
+  ): void {
+    const restoredValue = restored.reduce((sum, p) => sum + (PIECE_VALUE[p.type] ?? 0), 0);
+    this.recordEvent(gameState, {
+      kind: 'restore',
+      player: gameState.currentPlayer,
+      restored,
+      // Sin nada que recuperar es un turno perdido; recuperar una pieza mayor, jugada de libro.
+      quality: restored.length === 0 ? 'mistake' : restoredValue >= 5 ? 'book' : 'good',
+    });
+    // Las piezas revividas pueden dar o quitar jaque.
+    const enemy = oppositeColor(gameState.currentPlayer);
+    gameState.check = MoveValidator.isKingInCheck(gameState.board, enemy) ? { color: enemy } : null;
+    this.endTurn(gameState);
+  }
+
+  /** Destinos legales de una pieza, teniendo en cuenta la captura al paso y el jaque. */
   getValidMoves(gameState: GameState, from: Position): Position[] {
     const piece = gameState.board.getPieceAt(from);
     if (!piece) return [];
-    const relax = MoveValidator.isKingTrapped(gameState.board, piece.color, gameState.enPassant);
-    return this.moveValidator.getValidMoves(gameState.board, piece, from, gameState.enPassant, relax);
+    const inCheckMoves = this.legalMovesInCheck(gameState, piece.color);
+    if (!inCheckMoves) {
+      return this.moveValidator.getValidMoves(gameState.board, piece, from, gameState.enPassant);
+    }
+    const origin = posToSq(from);
+    return this.moveValidator
+      .getValidMoves(gameState.board, piece, from, gameState.enPassant, true)
+      .filter(to => inCheckMoves.has(origin | (posToSq(to) << 6)));
+  }
+
+  /**
+   * Jugadas permitidas con el rey de `color` en jaque, o null si no lo está.
+   *
+   * En ENROQUE el rival no responde dentro del turno, así que lo que cuenta es
+   * poder salir del jaque con las jugadas que quedan, no que cada jugada lo
+   * resuelva sola: con una carta de 3 se puede acercar una pieza y comerse al
+   * atacante, o apartar la pieza que tapa la huida del rey. Vale una jugada si
+   * saca al rey del jaque (o se come al rey rival) o si deja una salida al
+   * alcance de las jugadas restantes. Si no hay ninguna, el rey está acorralado
+   * y se juega libremente (decide la carta). La regla vive en el motor compacto
+   * (genLegal) para que la IA juegue exactamente con ella.
+   */
+  legalMovesInCheck(gameState: GameState, color: PlayerColor): Set<number> | null {
+    if (!MoveValidator.isKingInCheck(gameState.board, color)) return null;
+    const movesLeft = color === gameState.currentPlayer ? Math.max(1, gameState.movesRemaining) : 1;
+    return new Set(genLegal(fromGameState(gameState), sideOf(color), false, movesLeft));
   }
 
   /** ¿Este movimiento corona un peón? Lo usa la UI para pedir la pieza. */
@@ -210,6 +309,9 @@ export class TurnManager {
     to: Position,
     promotionType: PieceType = 'queen'
   ): MoveResult {
+    if (gameState.pendingRestore) {
+      return { success: false, reason: 'Coloca primero las piezas del +2' };
+    }
     if (gameState.movesRemaining <= 0) {
       return { success: false, reason: 'No hay movimientos restantes' };
     }
@@ -233,6 +335,9 @@ export class TurnManager {
     const targetPiece = gameState.board.getPieceAt(to);
     const isCapture = !!targetPiece && targetPiece.color !== piece.color;
 
+    // En jaque, la seguridad del rey se juzga sobre el turno entero (ver legalMovesInCheck).
+    const inCheckMoves = this.legalMovesInCheck(gameState, piece.color);
+
     const validation = this.moveValidator.validate({
       board: gameState.board,
       piece,
@@ -240,12 +345,20 @@ export class TurnManager {
       to,
       isCapture,
       enPassant: gameState.enPassant,
-      // Rey acorralado: puede mover libremente (la carta decide si se salva).
-      relaxKingSafety: MoveValidator.isKingTrapped(gameState.board, piece.color, gameState.enPassant)
+      relaxKingSafety: !!inCheckMoves
     });
 
     if (!validation.valid) {
       return { success: false, reason: validation.reason || 'Movimiento inválido' };
+    }
+
+    if (inCheckMoves && !inCheckMoves.has(posToSq(from) | (posToSq(to) << 6))) {
+      return {
+        success: false,
+        reason: gameState.movesRemaining > 1
+          ? 'Con esa jugada ya no podrías salir del jaque este turno'
+          : 'No puedes dejar a tu rey en jaque'
+      };
     }
 
     // Captura al paso: el peón comido no está en la casilla de destino.
@@ -294,8 +407,8 @@ export class TurnManager {
     // En jaque y sin ninguna jugada que lo salve de una vez ("mate" del ajedrez
     // clásico). En ENROQUE NO termina la partida: decide la carta que saque el
     // rival. Con suficientes movimientos puede eliminar a los atacantes y ponerse
-    // a salvo; si no le alcanzan, su rey sigue en jaque y se le puede capturar.
-    // Solo se gana capturando un rey sin Wild.
+    // a salvo (legalMovesInCheck); si no le alcanzan, su rey sigue en jaque y se
+    // le puede capturar. Solo se gana capturando un rey sin Wild.
     const isCheckmate = inCheck && MoveValidator.isKingTrapped(gameState.board, enemyColor, gameState.enPassant);
 
     // NOTA: El stalemate (tablas por ahogado) se verifica en endTurn(), no aquí.
@@ -591,6 +704,19 @@ export class TurnManager {
   }
 }
 
+export interface StartTurnOptions {
+  /** +2: el jugador elige la casilla de cada pieza revivida (ver placeRestoredPiece). */
+  chooseRestoreSquares?: boolean;
+}
+
+export interface RestorePlacementResult {
+  success: boolean;
+  /** Ya no quedan piezas por colocar: el turno terminó. */
+  done: boolean;
+  piece?: Piece;
+  reason?: string;
+}
+
 export interface StartTurnResult {
   skipped: boolean;
   card: GameCard | null;
@@ -602,6 +728,8 @@ export interface CardEffect {
   type: 'moves' | 'flip' | 'skip' | 'restore' | 'save-wild' | 'none';
   moves?: number;
   restoredPieces?: Piece[];
+  /** +2 con colocación a elegir: piezas que el jugador debe colocar. */
+  pendingRestore?: number;
   /** Ejército que controla el jugador tras un Reverse (solo en 'flip'). */
   army?: 'white' | 'black';
   /** Texto en español generado por el motor; la UI usa describeCardEffect() para traducirlo. */

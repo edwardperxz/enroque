@@ -95,8 +95,8 @@ export const LandingPage: React.FC = () => {
       {/* Barra superior */}
       <header className="lnd-topbar">
         <Link to="/" className="lnd-brand" aria-label="ENROQUE">
-          <img src="/logo-principal.svg" alt="" className="lnd-brand-logo" />
-          <img src="/wordmark.svg" alt="ENROQUE" className="lnd-brand-wordmark" />
+          <img src="/logo-mark.svg" alt="" className="lnd-brand-logo" />
+          <img src="/wordmark-tight.svg" alt="ENROQUE" className="lnd-brand-wordmark" />
         </Link>
         <nav className="lnd-nav">
           <LanguageToggle />

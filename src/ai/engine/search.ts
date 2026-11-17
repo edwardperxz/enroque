@@ -251,7 +251,8 @@ export class TurnSearch {
       const seen = new Set<string>();
 
       for (const node of beam) {
-        const legal = genLegal(node);
+        // Jugadas que le quedan al rival (con la carta más larga que se mira).
+        const legal = genLegal(node, node.stm, false, D - d + 1);
         if (legal.length === 0) {
           const v = scoreFor(analyze(node, w), mover, other);
           if (v > carry) carry = v;
@@ -307,7 +308,7 @@ export class TurnSearch {
       const children = new Map<string, Candidate>();
 
       for (const node of beam) {
-        const legal = genLegal(node.s);
+        const legal = genLegal(node.s, node.s.stm, false, remaining + 1);
         if (legal.length === 0) {
           if (node.moves.length > 0) finals.push(node);
           continue;
@@ -348,7 +349,7 @@ export class TurnSearch {
     const moves: number[] = [];
     let s = s0;
     for (let d = 1; d <= k; d++) {
-      const legal = genLegal(s);
+      const legal = genLegal(s, s.stm, false, k - d + 1);
       if (legal.length === 0) break;
       let chosen: number;
       if (this.rng() < this.profile.randomMoveProb) {

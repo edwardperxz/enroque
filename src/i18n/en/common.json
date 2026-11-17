@@ -106,5 +106,9 @@
     "spectate": "Spectator mode",
     "bracket": "Tournament bracket"
   },
-  "deckCount": "{{count}} of {{total}} in the deck"
+  "deckCount": "{{count}} of {{total}} in the deck",
+  "music": {
+    "mute": "Mute music",
+    "unmute": "Play music"
+  }
 }

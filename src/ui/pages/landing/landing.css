@@ -41,7 +41,7 @@ body.theme-light .lnd-page { background: var(--color-cream); }
 body.theme-light .lnd-topbar { background: linear-gradient(180deg, rgba(252, 237, 214, 0.95), rgba(252, 237, 214, 0.7)); }
 .lnd-brand { display: inline-flex; align-items: center; gap: var(--space-2); text-decoration: none; }
 .lnd-brand-logo { width: 46px; height: 46px; object-fit: contain; }
-.lnd-brand-wordmark { height: 44px; width: auto; }
+.lnd-brand-wordmark { height: 27px; width: auto; } /* wordmark-tight */
 .lnd-nav { display: flex; align-items: center; gap: var(--space-4); }
 .lnd-nav-link {
   color: var(--dsh-text-2);

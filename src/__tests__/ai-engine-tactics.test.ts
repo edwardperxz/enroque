@@ -99,6 +99,86 @@ describe('IA: tácticas de ENROQUE', () => {
     expect(gs.phase).toBe('playing');
   });
 
+  describe('en jaque, lo que cuenta es poder salir con las jugadas del turno', () => {
+    // Mate del pasillo a medias: la torre de a1 da jaque al rey de h1, encerrado
+    // por sus peones. Salidas: tapar con Td1 (1 jugada), g3 + Rg2 (2 jugadas),
+    // o acercar la torre (Ta3) y comerse a la atacante (2 jugadas).
+    const corridor = (moves: number) => setup([
+      ['king', 'white', 'h1'], ['pawn', 'white', 'g2'], ['pawn', 'white', 'h2'], ['rook', 'white', 'd3'], ['pawn', 'white', 'b4'],
+      ['king', 'black', 'a8'], ['rook', 'black', 'a1'],
+    ], { toMove: 'white', moves });
+    const sq = (s: string): Position => ({ file: s[0] as Position['file'], rank: Number(s[1]) as Position['rank'] });
+    const dests = (gs: GameState, from: string) => new TurnManager().getValidMoves(gs, sq(from)).map(p => p.file + p.rank).sort();
+
+    it('con 1 jugada hay que salir ya: solo vale tapar', () => {
+      const gs = corridor(1);
+      expect(dests(gs, 'd3')).toEqual(['d1']);
+      expect(dests(gs, 'g2')).toEqual([]);
+      expect(dests(gs, 'b4')).toEqual([]);
+    });
+
+    it('con 2 jugadas puede acercar una pieza y comerse al atacante', () => {
+      const gs = corridor(2);
+      const tm = new TurnManager();
+      expect(dests(gs, 'd3')).toContain('a3');
+      expect(tm.makeMove(gs, sq('d3'), sq('a3')).success).toBe(true);
+      expect(MoveValidator.isKingInCheck(gs.board, 'white')).toBe(true);
+      // Última jugada: ahora sí tiene que salir del jaque (o comerse al rey rival).
+      expect(dests(gs, 'a3')).toEqual(['a1', 'a8']);
+      expect(tm.makeMove(gs, sq('a3'), sq('a1')).success).toBe(true);
+      expect(MoveValidator.isKingInCheck(gs.board, 'white')).toBe(false);
+      expect(gs.currentPlayer).toBe('black');
+    });
+
+    it('con 2 jugadas puede abrir hueco al rey (g3 y Rg2) o mover otra pieza si la salida sigue a mano', () => {
+      const gs = corridor(2);
+      expect(dests(gs, 'g2')).toEqual(['g3']);
+      // b5 no salva, pero después aún se puede tapar con Td1.
+      expect(dests(gs, 'b4')).toEqual(['b5']);
+      const tm = new TurnManager();
+      expect(tm.makeMove(gs, sq('g2'), sq('g3')).success).toBe(true);
+      expect(dests(gs, 'h1')).toEqual(['g2']);
+      expect(tm.makeMove(gs, sq('h1'), sq('g2')).success).toBe(true);
+      expect(MoveValidator.isKingInCheck(gs.board, 'white')).toBe(false);
+    });
+
+    it('no deja una jugada que gasta la salida: Th3 necesita 3 jugadas para salvarse', () => {
+      const tm = new TurnManager();
+      const two = corridor(2);
+      expect(dests(two, 'd3')).not.toContain('h3');
+      const res = tm.makeMove(two, sq('d3'), sq('h3'));
+      expect(res.success).toBe(false);
+      expect(res.reason).toBe('Con esa jugada ya no podrías salir del jaque este turno');
+
+      const three = corridor(3);
+      expect(dests(three, 'd3')).toContain('h3');
+    });
+
+    it('el rey no se esconde en la línea de la torre que le da jaque', () => {
+      const gs = setup([
+        ['king', 'white', 'e2'], ['pawn', 'white', 'a2'],
+        ['king', 'black', 'a8'], ['rook', 'black', 'e8'],
+      ], { toMove: 'white', moves: 1 });
+      const d = dests(gs, 'e2');
+      expect(d).not.toContain('e1');
+      expect(d).not.toContain('e3');
+      expect(d).toContain('d1');
+    });
+
+    it.each(LEVELS)('%s: en jaque con 2 jugadas, prepara el caballo y se come la dama atacante', (level) => {
+      // Dama negra en e5 da jaque. Antes había que huir; ahora Cg4 y Cxe5.
+      const gs = setup([
+        ['king', 'white', 'e1'], ['knight', 'white', 'h2'], ['pawn', 'white', 'a2'], ['pawn', 'white', 'b2'],
+        ['king', 'black', 'h8'], ['queen', 'black', 'e5'], ['pawn', 'black', 'g7'], ['pawn', 'black', 'h7'],
+      ], { toMove: 'white', moves: 2, wildW: true, wildB: true });
+      const { results } = play(gs, level);
+      expect(results.every(r => r.success)).toBe(true);
+      const blackQueen = [...gs.board.pieces.values()].find(p => p.type === 'queen' && p.color === 'black');
+      expect(blackQueen).toBeUndefined();
+      expect(MoveValidator.isKingInCheck(gs.board, 'white')).toBe(false);
+    });
+  });
+
   it.each(LEVELS)('%s: usa todas las jugadas de la carta (5)', (level) => {
     const gs = new GameManager().getState();
     gs.movesRemaining = 5;

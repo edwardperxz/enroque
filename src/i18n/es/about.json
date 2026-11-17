@@ -27,7 +27,7 @@
   },
   "cardDrawTwo": {
     "name": "Draw Two",
-    "desc": "Revive 2 piezas. Pierdes el turno."
+    "desc": "Revive 2 piezas donde elijas de tus dos primeras filas. Pierdes el turno."
   },
   "cardWild": {
     "name": "Wild",

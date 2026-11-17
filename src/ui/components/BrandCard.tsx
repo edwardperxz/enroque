@@ -43,7 +43,7 @@ export const BrandCard: React.FC<BrandCardProps> = ({ kind, color = 'red', value
       case 'wild':
         return (
           <span className="ucv-face ucv-wild-face">
-            <img src="/logo-principal.svg" alt="" className="ucv-wild-logo" />
+            <img src="/logo-mark.svg" alt="" className="ucv-wild-logo" />
           </span>
         );
       default:

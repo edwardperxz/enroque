@@ -1495,13 +1495,16 @@ html.gp-locked #root {
 }
 
 .game-page .game-header .header-wordmark {
-  height: calc(var(--gp-header-h) - 18px);
+  /* wordmark-tight: sin margen, así que va más bajo que la caja del logo */
+  height: calc((var(--gp-header-h) - 18px) * 0.62);
   min-width: 0;
 }
 
 .game-page .game-header .header-left {
   min-width: 0;
   overflow: hidden;
+  /* El caballo es más alto que ancho: su caja ya deja aire a los lados. */
+  gap: 6px;
 }
 
 .game-page .game-header .hamburger-btn {
@@ -1729,8 +1732,8 @@ html.gp-locked #root {
 }
 
 .game-page .gp-deck .draw-deck-logo {
-  width: calc(var(--gp-card-w) * 0.66);
-  height: calc(var(--gp-card-w) * 0.66);
+  width: calc(var(--gp-card-w) * 0.58);
+  height: calc(var(--gp-card-w) * 0.58);
 }
 
 .game-page .gp-deck-count {

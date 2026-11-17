@@ -27,7 +27,7 @@
   },
   "cardDrawTwo": {
     "name": "Draw Two",
-    "desc": "Revive 2 pieces. Lose your turn."
+    "desc": "Revive 2 pieces anywhere in your first two rows. Lose your turn."
   },
   "cardWild": {
     "name": "Wild",

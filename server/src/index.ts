@@ -648,12 +648,17 @@ io.on('connection', (socket) => {
 
       // Validar reglas de ajedrez (si el movimiento incluye from/to)
       if (move.from && move.to && move.pieceType) {
+        // Jugadas que le quedaban antes de esta (para la regla del jaque).
+        const movesBefore = Math.max(
+          room.movesRemaining ?? 0,
+          typeof move.movesRemaining === 'number' ? move.movesRemaining + 1 : 0
+        );
         const validation = validateChessMove(room.boardState, {
           from: move.from,
           to: move.to,
           pieceType: move.pieceType,
           captured: move.captured,
-        }, playerColor);
+        }, playerColor, movesBefore);
 
         if (!validation.valid) {
           console.warn(`Movimiento inválido de ${playerColor} en ${gameId}: ${validation.reason} (${move.from} -> ${move.to})`);

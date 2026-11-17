@@ -2,10 +2,10 @@
  * Tablero compacto para la búsqueda de la IA.
  *
  * Replica EXACTAMENTE las reglas de `MoveValidator` y los efectos de
- * `TurnManager.makeMove` (incluidas sus particularidades: el rey solo comprueba
- * si la casilla de destino está atacada, el doble paso depende de `hasMoved`,
- * se puede comer al rey, el mate NO termina la partida: con el rey acorralado
- * se juega libremente y decide la carta...),
+ * `TurnManager.makeMove` (incluidas sus particularidades: el doble paso depende
+ * de `hasMoved`, se puede comer al rey, en jaque vale cualquier jugada que deje
+ * una salida al alcance de las jugadas del turno, el mate NO termina la
+ * partida: con el rey acorralado se juega libremente y decide la carta...),
  * pero sin objetos ni Maps, para poder explorar miles de posiciones por turno.
  *
  * Casillas: sq = (rank - 1) * 8 + fileIndex  (a1 = 0, h8 = 63).
@@ -269,19 +269,75 @@ function leavesKingInCheck(s: EngineState, from: number, to: number, side: Side,
 }
 
 /**
+ * Jugadas del plan de escape que se miran como máximo. Con más jugadas en la
+ * carta no se prohíbe nada: si no hay salida en este horizonte, el rey cuenta
+ * como acorralado y se juega libremente (así nunca se bloquea un plan largo).
+ */
+export const CHECK_ESCAPE_HORIZON = 3;
+
+/**
  * Jugadas legales del bando `side` (por defecto el que mueve), igual que
- * TurnManager: si el rey está acorralado (en jaque y sin ninguna jugada que lo
- * salve de una vez) se relaja la regla y vale cualquier jugada, porque en
- * ENROQUE el mate no termina la partida.
+ * TurnManager. `movesLeft` = jugadas que le quedan en el turno (contando esta);
+ * solo importa estando en jaque (ver `genInCheck`).
  * Si `stopAtFirst`, devuelve en cuanto encuentra una (para el ahogado).
  */
-export function genLegal(s: EngineState, side: Side = s.stm, stopAtFirst = false): number[] {
-  const strict = genMoves(s, side, stopAtFirst, false);
-  if (strict.length > 0 || !inCheck(s, side)) return strict;
-  return genMoves(s, side, stopAtFirst, true);
+export function genLegal(s: EngineState, side: Side = s.stm, stopAtFirst = false, movesLeft = 1): number[] {
+  if (!inCheck(s, side)) return genMoves(s, side, stopAtFirst, false);
+  return genInCheck(s, side, stopAtFirst, movesLeft);
 }
 
-/** ¿Rey acorralado? En jaque y sin jugada que lo salve (MoveValidator.isKingTrapped). */
+/**
+ * Jaque en ENROQUE: el rival no responde dentro del turno, así que lo que
+ * importa es poder salir del jaque con las jugadas que quedan, no que cada
+ * jugada lo resuelva por sí sola. Vale una jugada si:
+ *  - saca al rey del jaque (o se come al rey rival), o
+ *  - deja una salida al alcance con las jugadas restantes: acercar una pieza
+ *    para comerse al atacante, quitar el escudo de un peón, apartar una pieza
+ *    que tapa la huida del rey... (hasta CHECK_ESCAPE_HORIZON jugadas).
+ * Si ninguna combinación lo salva (rey acorralado), se juega libremente: el
+ * mate no termina la partida y, si el rey sigue en jaque, queda a tiro.
+ */
+function genInCheck(s: EngineState, side: Side, stopAtFirst: boolean, movesLeft: number): number[] {
+  const depth = Math.max(1, Math.min(movesLeft, CHECK_ESCAPE_HORIZON));
+  const all = genMoves(s, side, false, true);
+  const out: number[] = [];
+  for (let i = 0; i < all.length; i++) {
+    const c = makeMove(s, all[i]);
+    if (resolvesCheck(c, side) || (depth > 1 && canEscapeCheck(c, side, depth - 1))) {
+      out.push(all[i]);
+      if (stopAtFirst) return out;
+    }
+  }
+  if (out.length > 0) return out;
+  return stopAtFirst ? all.slice(0, 1) : all;
+}
+
+/** Tras una jugada de `side`: su rey ya no está en jaque o se ha comido al rey rival. */
+function resolvesCheck(c: EngineState, side: Side): boolean {
+  return c.result !== 0 || c.rescueBy !== 0 || !inCheck(c, side);
+}
+
+/**
+ * ¿`side` (en jaque en `s`) puede salir del jaque en como mucho `d` jugadas?
+ * Las jugadas intermedias pueden dejar al rey en jaque: el rival no responde.
+ */
+function canEscapeCheck(s: EngineState, side: Side, d: number): boolean {
+  // Una sola jugada: cualquiera que lo deje a salvo, o comerse al rey rival.
+  if (genMoves(s, side, true, false).length > 0) return true;
+  const ek = kingSq(s, -side as Side);
+  if (ek >= 0 && isAttacked(s.b, ek, side)) return true;
+  if (d <= 1) return false;
+  const all = genMoves(s, side, false, true);
+  for (let i = 0; i < all.length; i++) {
+    if (canEscapeCheck(makeMove(s, all[i]), side, d - 1)) return true;
+  }
+  return false;
+}
+
+/**
+ * ¿Rey en "jaque sin salida"? En jaque y sin ninguna jugada que lo salve de una
+ * vez (MoveValidator.isKingTrapped). Solo informa: decide la carta.
+ */
 export function isKingTrapped(s: EngineState, side: Side): boolean {
   return inCheck(s, side) && genMoves(s, side, true, false).length === 0;
 }
@@ -375,14 +431,24 @@ function genMoves(s: EngineState, side: Side, stopAtFirst: boolean, relax: boole
         break;
       }
       case KING: {
-        // Paso normal: solo se mira si el destino está atacado (con el rey aún
-        // en su casilla), igual que validateKingMove.
+        // Paso normal: el destino no puede quedar atacado. Se mira sin el rey en
+        // su casilla, para que no se "esconda" en la misma línea de la torre o
+        // el alfil que le da jaque (igual que validateKingMove).
+        // Los reyes nunca se tocan (ni comiéndose): validateKingMove.
+        const ek = kingSq(s, enemy);
         const gt = KING_TARGETS[from];
         for (let i = 0; i < gt.length; i++) {
           const to = gt[i];
           const t = b[to];
           if (t !== 0 && (t > 0 ? 1 : -1) === side) continue;
-          if (relax || !isAttacked(b, to, enemy)) {
+          if (ek >= 0 && Math.abs((to & 7) - (ek & 7)) <= 1 && Math.abs((to >> 3) - (ek >> 3)) <= 1) continue;
+          let ok = relax;
+          if (!ok) {
+            b[from] = 0;
+            ok = !isAttacked(b, to, enemy);
+            b[from] = p;
+          }
+          if (ok) {
             out.push(from | (to << 6));
             if (stopAtFirst) return out;
           }
@@ -509,6 +575,11 @@ export function makeMove(s: EngineState, m: number): EngineState {
       }
       if (side === 1) n.capW = [...n.capW, capturerRestore];
       else n.capB = [...n.capB, capturerRestore];
+      // (Inalcanzable: los reyes no se tocan.) Si el atacante era un rey, desaparece.
+      if (type === KING) {
+        if (side === 1) n.kW = -1;
+        else n.kB = -1;
+      }
       n.epBy = 0;
       n.epTarget = -1;
       n.epVictim = -1;

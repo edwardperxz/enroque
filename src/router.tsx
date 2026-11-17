@@ -9,6 +9,7 @@ import { GameLayout } from './ui/layouts/GameLayout';
 // Componentes
 import { ProtectedRoute } from './components/ProtectedRoute';
 import { ScrollToTop } from './components/ScrollToTop';
+import { Soundtrack } from './ui/components/MusicToggle';
 
 // Páginas (Landing y auth se cargan de inmediato; el resto bajo demanda)
 import { LandingPage } from './ui/pages/landing/LandingPage';
@@ -48,6 +49,7 @@ export const Router: React.FC = () => {
   return (
     <BrowserRouter>
       <ScrollToTop />
+      <Soundtrack />
       <Suspense fallback={<RouteFallback />}>
       <Routes>
         {/* Ruta raíz - Landing Page (pública) */}

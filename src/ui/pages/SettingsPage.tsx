@@ -8,6 +8,7 @@ import api from '../../services/api';
 import { DashboardStylePicker } from '../components/DashboardStylePicker';
 import { readDashboardStyle, resolveDashboardStyle, type DashboardStyle } from './dashboard/dashboardStyle';
 import { hasWebGL } from './dashboard/webgl';
+import { useAudioPrefs } from '../components/MusicToggle';
 
 interface Settings {
   soundEnabled: boolean;
@@ -59,6 +60,7 @@ export const SettingsPage: React.FC = () => {
   const [settings, setSettings] = useState<Settings>(DEFAULT_SETTINGS);
   const [saved, setSaved] = useState(false);
   const webgl = useMemo(() => hasWebGL(), []);
+  const audioPrefs = useAudioPrefs();
   // Estilo efectivo (si nunca se eligió, muestra el que el dashboard usa por defecto)
   const dashboardStyle = settings.dashboardStyle ?? resolveDashboardStyle(readDashboardStyle(), webgl);
 
@@ -89,9 +91,6 @@ export const SettingsPage: React.FC = () => {
     saveSettings(next);
     setSaved(true);
     setTimeout(() => setSaved(false), 1500);
-    if (key === 'soundEnabled' && typeof value === 'boolean') {
-      soundManager.setMuted(!value);
-    }
 
     // Si es allowFriendRequests, guardar en el backend
     if (key === 'allowFriendRequests' && typeof value === 'boolean') {
@@ -153,8 +152,14 @@ export const SettingsPage: React.FC = () => {
         <div className="settings-group">
           <h2 className="settings-group-title">{t('settings:sections.sound')}</h2>
           <Toggle
-            checked={settings.soundEnabled}
-            onChange={v => update('soundEnabled', v)}
+            checked={!audioPrefs.musicMuted}
+            onChange={v => soundManager.setMusicMuted(!v)}
+            label={t('settings:toggles.music')}
+            desc={t('settings:desc.music')}
+          />
+          <Toggle
+            checked={!audioPrefs.sfxMuted}
+            onChange={v => { soundManager.setSfxMuted(!v); if (v) soundManager.play('button-click'); }}
             label={t('settings:toggles.soundEffects')}
             desc={t('settings:desc.soundEffects')}
           />

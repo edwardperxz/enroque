@@ -1,0 +1,91 @@
+/* ============================================================
+   MUSIC TOGGLE — botón flotante de la banda sonora (Cartoon Bold)
+   Esquina inferior izquierda (la derecha es del idioma). Visible
+   también en móvil: siempre se puede quitar la música.
+   ============================================================ */
+
+.music-toggle {
+  position: fixed;
+  left: var(--space-5, 20px);
+  bottom: calc(var(--space-5, 20px) + env(safe-area-inset-bottom, 0px));
+  z-index: 9999;
+  width: 48px;
+  height: 48px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  border: var(--border-cartoon, 3px solid #111);
+  background: var(--color-night-panel, #1c1530);
+  color: var(--color-text-on-dark, #fff);
+  box-shadow: var(--shadow-cartoon, 0 4px 0 #111);
+  cursor: pointer;
+  transition: transform var(--duration-fast, 120ms) var(--ease-bounce, ease),
+              box-shadow var(--duration-fast, 120ms) ease,
+              background-color var(--duration-fast, 120ms) ease;
+}
+
+.music-toggle:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-cartoon-lg, 0 6px 0 #111);
+  background: var(--color-night-raised, #2a2045);
+}
+
+.music-toggle:active {
+  transform: translateY(2px);
+  box-shadow: none;
+}
+
+.music-toggle:focus-visible {
+  outline: 3px solid var(--color-card-yellow, #ffd43b);
+  outline-offset: 3px;
+}
+
+.music-toggle.is-off {
+  color: var(--color-text-muted, rgba(255, 255, 255, 0.6));
+}
+
+/* Ecualizador: tres barritas que bailan mientras suena la música */
+.music-toggle-eq {
+  position: absolute;
+  right: -4px;
+  top: -4px;
+  display: flex;
+  align-items: flex-end;
+  gap: 2px;
+  height: 14px;
+  padding: 2px 3px;
+  border-radius: 6px;
+  background: var(--color-card-yellow, #ffd43b);
+  border: 2px solid var(--color-outline, #111);
+}
+
+.music-toggle-eq i {
+  display: block;
+  width: 3px;
+  height: 100%;
+  background: var(--color-outline, #111);
+  border-radius: 1px;
+  transform-origin: bottom;
+  animation: music-eq 0.9s ease-in-out infinite;
+}
+
+.music-toggle-eq i:nth-child(2) { animation-delay: -0.3s; }
+.music-toggle-eq i:nth-child(3) { animation-delay: -0.6s; }
+
+@keyframes music-eq {
+  0%, 100% { transform: scaleY(0.35); }
+  50% { transform: scaleY(1); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .music-toggle-eq i { animation: none; transform: scaleY(0.7); }
+}
+
+@media (max-width: 512px) {
+  .music-toggle {
+    width: 42px;
+    height: 42px;
+    left: 12px;
+    bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+  }
+}

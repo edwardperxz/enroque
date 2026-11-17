@@ -101,7 +101,7 @@ export const AuthLayout: React.FC = () => {
             </div>
             <div className="ucv wild auth-fan-card">
               <span className="ucv-face ucv-wild-face">
-                <img src="/logo-principal.svg" alt="" className="ucv-wild-logo" />
+                <img src="/logo-mark.svg" alt="" className="ucv-wild-logo" />
               </span>
             </div>
             <div className="ucv red auth-fan-card">

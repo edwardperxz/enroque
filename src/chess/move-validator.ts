@@ -23,10 +23,10 @@ export interface MoveValidationContext {
   isCapture: boolean;
   enPassant?: EnPassantState | null;
   /**
-   * Rey acorralado (en jaque y sin ninguna jugada que lo salve de una vez): en
-   * ENROQUE el mate no termina la partida, así que el jugador puede mover
-   * libremente aunque su rey siga en jaque. Lo decide la carta: con varias
-   * jugadas puede ir eliminando atacantes hasta ponerse a salvo.
+   * No exigir que el propio rey quede a salvo tras ESTA jugada. Lo usa
+   * TurnManager estando en jaque: en ENROQUE basta con poder salir del jaque
+   * con las jugadas que quedan en el turno (o, si no hay salida, se juega
+   * libremente). Ver TurnManager.legalMovesInCheck.
    */
   relaxKingSafety?: boolean;
 }
@@ -325,11 +325,20 @@ export class MoveValidator {
       PositionUtils.fileToNumber(ctx.from.file)
     );
     const rankDiff = Math.abs(ctx.to.rank - ctx.from.rank);
-    const enemy = ctx.piece.color === 'white' ? 'black' : 'white';
 
     // Movimiento normal de una casilla: el rey NO puede ir a casilla atacada.
+    // Se simula la jugada (el rey deja su casilla) para que no pueda quedarse
+    // en la misma línea de la torre o el alfil que le da jaque.
     if (fileDiff <= 1 && rankDiff <= 1) {
-      if (!ctx.relaxKingSafety && MoveValidator.isSquareAttackedBy(ctx.board, ctx.to, enemy)) {
+      // Los reyes nunca se tocan, ni siquiera jugando libremente en jaque: un
+      // rey no puede comerse al otro (con Wild, el rescate eliminaría a un rey).
+      const enemyKing = MoveValidator.findKing(ctx.board, ctx.piece.color === 'white' ? 'black' : 'white');
+      if (enemyKing &&
+          Math.abs(PositionUtils.fileToNumber(enemyKing.file) - PositionUtils.fileToNumber(ctx.to.file)) <= 1 &&
+          Math.abs(enemyKing.rank - ctx.to.rank) <= 1) {
+        return { valid: false, reason: 'El rey no puede moverse a una casilla atacada (jaque)' };
+      }
+      if (!ctx.relaxKingSafety && MoveValidator.simulatesMoveLeavesKingInCheck(ctx.board, ctx.from, ctx.to, ctx.piece.color)) {
         return { valid: false, reason: 'El rey no puede moverse a una casilla atacada (jaque)' };
       }
       return { valid: true };
@@ -464,9 +473,9 @@ export class MoveValidator {
   }
 
   /**
-   * Rey acorralado: en jaque y sin ninguna jugada legal que lo salve de una vez.
-   * En ENROQUE no es derrota (la carta decide): sus jugadas dejan de exigir que
-   * el rey quede a salvo, para que con varias pueda salir del jaque.
+   * "Jaque sin salida": en jaque y sin ninguna jugada que lo salve de una vez.
+   * En ENROQUE no es derrota: con una carta de varias jugadas puede escapar
+   * (TurnManager decide qué jugadas valen estando en jaque).
    */
   static isKingTrapped(board: ChessBoard, color: 'white' | 'black', enPassant?: EnPassantState | null): boolean {
     return MoveValidator.isKingInCheck(board, color) && !MoveValidator.hasLegalMoves(board, color, enPassant);

@@ -16,7 +16,8 @@
     "showCoordinates": "Mostrar coordenadas",
     "highlightLastMove": "Resaltar último movimiento",
     "lightTheme": "Tema claro",
-    "allowFriendRequests": "Permitir solicitudes de amistad"
+    "allowFriendRequests": "Permitir solicitudes de amistad",
+    "music": "Música"
   },
   "desc": {
     "soundEffects": "Reproduce sonidos al mover, capturar y usar cartas",
@@ -24,7 +25,8 @@
     "showCoordinates": "Muestra letras y números en el tablero",
     "highlightLastMove": "Marca la casilla de origen y destino del último movimiento",
     "lightTheme": "Fondo claro con colores suaves",
-    "allowFriendRequests": "Otros jugadores pueden enviarte solicitudes de amistad"
+    "allowFriendRequests": "Otros jugadores pueden enviarte solicitudes de amistad",
+    "music": "Banda sonora de fondo (cada sección tiene su tema)"
   },
   "language": {
     "label": "Idioma de la interfaz",

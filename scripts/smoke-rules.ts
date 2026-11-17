@@ -170,6 +170,32 @@ console.log('\nCarta +2');
   state2.deck.setCards([GameCardFactory.createDrawTwo('blue')]);
   const r2 = tm.startTurn(state2);
   check('+2 sin piezas comidas avisa', /no tenías piezas/i.test(r2.effect?.description || ''));
+
+  // Colocación a elegir: el jugador decide la casilla de cada pieza, una a una.
+  const gm3 = new GameManager();
+  const s3 = gm3.getState();
+  s3.board.removePiece(sq('b1'));
+  s3.board.removePiece(sq('a2'));
+  s3.captureTracker.addCapturedPiece(PieceFactory.create('knight', 'white', sq('b1')));
+  s3.captureTracker.addCapturedPiece(PieceFactory.create('pawn', 'white', sq('a2')));
+  s3.deck.setCards([GameCardFactory.createDrawTwo('blue')]);
+  const r3 = tm.startTurn(s3, { chooseRestoreSquares: true });
+  check('+2 a elegir deja la colocación pendiente', !!s3.pendingRestore && r3.effect?.pendingRestore === 2);
+  check('+2 a elegir no pasa el turno todavía', s3.currentPlayer === 'white');
+  check('primero va el peón (la última comida)', tm.getNextRestorePiece(s3) === 'pawn');
+  const pawnSquares = tm.getRestoreSquares(s3).map((p) => `${p.file}${p.rank}`);
+  check('el peón solo puede ir a la segunda fila', pawnSquares.length === 1 && pawnSquares[0] === 'a2', pawnSquares.join(','));
+  check('el peón no puede ir a la primera fila', !tm.placeRestoredPiece(s3, sq('b1')).success);
+  check('no se puede mover mientras se colocan', !tm.makeMove(s3, sq('e2'), sq('e4')).success);
+  check('el peón se coloca en a2', tm.placeRestoredPiece(s3, sq('a2')).success && s3.board.getPieceAt(sq('a2'))?.type === 'pawn');
+  const knightSquares = tm.getRestoreSquares(s3).map((p) => `${p.file}${p.rank}`);
+  check('el caballo puede ir a la casilla libre de la primera fila', knightSquares.join(',') === 'b1', knightSquares.join(','));
+  check('fuera de las dos primeras filas no vale', !tm.placeRestoredPiece(s3, sq('d4')).success);
+  const last = tm.placeRestoredPiece(s3, sq('b1'));
+  check('la última pieza cierra el +2', last.success && last.done && !s3.pendingRestore);
+  check('y el turno pasa al rival', s3.currentPlayer === 'black' && s3.movesRemaining === 0);
+  check('el historial registra las casillas elegidas',
+    s3.moveHistory.at(-1)?.restored?.map((p) => p.square).join(',') === 'a2,b1');
 }
 
 // -------------------------------------------------------------- Reverse

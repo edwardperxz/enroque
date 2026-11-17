@@ -31,6 +31,10 @@
   "skipTurn": "You lose your turn!",
   "restorePieces": "+2: You recover {{count}} piece(s)!",
   "noPiecesToRestore": "+2: You had no captured pieces",
+  "restoreChoose": "+2: You recover {{count}} piece(s). Choose where each one returns.",
+  "restorePlaceNext": "Place your {{piece}} on a highlighted square in your first two rows.",
+  "restorePlacePawn": "Place your pawn on a highlighted square in your second row.",
+  "restorePlacing": "Place your +2 pieces",
   "kingRescued": "King rescued!",
   "noWildToRescue": "You don't have a wild saved. Game over!",
   "deckEmpty": "No cards left: you have 1 move",
@@ -56,7 +60,10 @@
     "waiting": "Waiting...",
     "shareCode": "Share code",
     "noOpponent": "No opponent",
-    "room": "Room {{code}}"
+    "room": "Room {{code}}",
+    "audioAll": "Music and effects on — tap to turn music off",
+    "audioSfx": "Effects only — tap to mute everything",
+    "audioNone": "Muted — tap to turn everything on"
   },
   "turnBar": {
     "yourTurn": "♟ Your turn",
@@ -130,7 +137,7 @@
     "rule1": "Each turn you draw a card from the deck",
     "rule2": "Play the card or move a piece",
     "rule3": "Capture the enemy king to win",
-    "rule4": "Check with no way out: you don't lose. Your card decides if you escape",
+    "rule4": "In check, your card decides: use several moves to break free",
     "rule5": "Reverse changes your army side",
     "rule6": "Skip: lose your turn",
     "rule7": "+2: recover captured pieces",
@@ -171,7 +178,7 @@
     "gotIt": "Got it",
     "howToPlay": "How to play",
     "rules": [
-      "<strong>Check matters.</strong> You can't leave your king in check or move it to an attacked square. If you're in check and no single move saves you, you don't lose: <strong>your card decides</strong>. You can move freely and, with enough moves, take out the attackers and get to safety. If it's not enough, your king is up for grabs.",
+      "<strong>Check matters.</strong> You can't leave your king in check or move it to an attacked square. But your opponent doesn't reply until your turn ends: <strong>with several moves you can get out of check</strong> (bring a piece over and take the attacker, clear a square for your king…). If no combination saves you, you don't lose: you move freely and your king is up for grabs.",
       "<strong>You can also win by capturing the king.</strong> If you take the enemy king and they have no Wild saved, the match is yours.",
       "<strong>The card rules.</strong> Each turn you draw a card and it decides how many chess moves you make.",
       "<strong>1 to 5:</strong> as many moves as the number says.",
@@ -221,6 +228,7 @@
     "castleNoRook": "There is no rook to castle with",
     "ownPiece": "You can't capture your own pieces",
     "leavesKingInCheck": "You can't leave your king in check",
+    "cantEscapeCheck": "With that move you could no longer get out of check this turn",
     "castleInCheck": "You can't castle while in check",
     "noCardsDraw": "No cards left. Draw!",
     "kingRescuedFull": "King rescued! The attacking piece was removed."
@@ -243,7 +251,8 @@
     "chat": "Chat",
     "rules": "Rules",
     "sound": "Sound",
-    "muted": "Muted"
+    "muted": "Muted",
+    "sfxOnly": "Effects"
   },
   "history": {
     "reverseShort": "Reverse",
@@ -273,5 +282,70 @@
     "register": "Create a free account",
     "rematch": "Rematch",
     "login": "I have an account"
+  },
+  "tutorial": {
+    "label": "Tutorial",
+    "close": "Close",
+    "draw": [
+      "Welcome to ENROQUE! Here the cards rule: each one tells you how many times you move.",
+      "Draw a card from the deck."
+    ],
+    "pawn": [
+      "You got a 2! You have 2 moves this turn.",
+      "Move your pawn, the glowing one."
+    ],
+    "knight": [
+      "Well done! You still have one more move.",
+      "Now move your knight. He's family, treat him well."
+    ],
+    "aiTurn": [
+      "You're out of moves: it's the AI's turn.",
+      "Let's see what card it gets…"
+    ],
+    "skip": [
+      "Look at you, lucky one! The AI drew a Skip and lost its turn.",
+      "It's your turn again.",
+      "Draw another card."
+    ],
+    "reverse": [
+      "Looks like the tables turned, huh? Now you command black.",
+      "No worries, you have 1 move to settle in.",
+      "Stop that pawn."
+    ],
+    "aiTurn2": [
+      "The AI's turn again. Hooves crossed…"
+    ],
+    "attack": [
+      "Uh-oh… the AI drew a 4.",
+      "I think you're about to be attacked. Oops."
+    ],
+    "rescue": [
+      "They captured your king, but you can still save it.",
+      "Your Wild is a shield: it revives the king and removes the piece that captured it.",
+      "Use your Wild."
+    ],
+    "free": [
+      "King safe! You know the essentials now.",
+      "You're ready. Conquer ENROQUE!",
+      "Good luck, you'll need it…"
+    ],
+    "drawTwoMine": [
+      "You drew a +2!",
+      "A +2 brings back up to 2 pieces you lost.",
+      "Look: {{pieces}}, back on the board.",
+      "Just remember: it ends your turn."
+    ],
+    "drawTwoMineEmpty": [
+      "A +2! It brings back 2 pieces you've lost.",
+      "This time you had nothing to recover… and your turn ends."
+    ],
+    "drawTwoAI": [
+      "The AI drew a +2!",
+      "A +2 brings back up to 2 pieces you lost. This time, the AI's.",
+      "When you draw one, you'll get yours back."
+    ],
+    "progress": "Step {{step}} of {{total}}",
+    "yourPiece": "your {{piece}}",
+    "and": " and "
   }
 }

@@ -127,7 +127,7 @@ export function findKingRaid(s: EngineState, attacker: Side, maxMoves: number): 
   const moves: number[] = [];
   for (let i = 0; i + 1 < best.length; i++) {
     const m = best[i] | (best[i + 1] << 6);
-    if (!genLegal(st, attacker).includes(m)) return null;
+    if (!genLegal(st, attacker, false, maxMoves - i).includes(m)) return null;
     st = makeMove(st, m);
     moves.push(m);
     // Mate por el camino: también es el final de la incursión.

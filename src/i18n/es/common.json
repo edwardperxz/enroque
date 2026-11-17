@@ -106,5 +106,9 @@
     "spectate": "Modo espectador",
     "bracket": "Cuadro del torneo"
   },
-  "deckCount": "{{count}} de {{total}} en el mazo"
+  "deckCount": "{{count}} de {{total}} en el mazo",
+  "music": {
+    "mute": "Silenciar música",
+    "unmute": "Activar música"
+  }
 }

@@ -1,30 +1,86 @@
 /**
  * El motor compacto de la IA debe reproducir exactamente las reglas del juego:
- * mismas jugadas legales que MoveValidator y mismo resultado que TurnManager.
+ * mismas jugadas legales que TurnManager y mismo resultado que TurnManager.
+ * En jaque se contrasta además con una búsqueda de referencia hecha con las
+ * clases del juego (MoveValidator + ChessBoard), independiente del motor.
  */
 
 import { describe, it, expect } from 'vitest';
-import { GameManager, GameState } from '../core/game-state';
+import { GameManager, GameState, PlayerColor } from '../core/game-state';
+import { ChessBoard } from '../core/board';
+import { Position } from '../core/position';
 import { TurnManager } from '../game/turn-manager';
-import { MoveValidator } from '../chess/move-validator';
+import { MoveValidator, EnPassantState } from '../chess/move-validator';
 import {
   EngineState, fromGameState, genLegal, makeMove, encodeMove, posToSq, sqToPos, sqName,
+  CHECK_ESCAPE_HORIZON,
 } from '../ai/engine/board';
 
 function realLegal(gs: GameState): string[] {
-  const validator = new MoveValidator();
+  const tm = new TurnManager();
   const out: string[] = [];
   for (const [, piece] of gs.board.pieces) {
     if (piece.color !== gs.currentPlayer || !piece.position) continue;
-    for (const to of validator.getValidMoves(gs.board, piece, piece.position, gs.enPassant)) {
+    for (const to of tm.getValidMoves(gs, piece.position)) {
       out.push(sqName(posToSq(piece.position)) + sqName(posToSq(to)));
     }
   }
   return out.sort();
 }
 
-function engineLegal(s: EngineState): string[] {
-  return genLegal(s).map(m => sqName(m & 63) + sqName(m >> 6)).sort();
+// ─── Referencia en jaque (lenta, solo para el test) ──────────────────────────
+
+const validator = new MoveValidator();
+const enemyOf = (c: PlayerColor): PlayerColor => (c === 'white' ? 'black' : 'white');
+
+/** Todas las jugadas del bando sin exigir que su rey quede a salvo. */
+function looseMoves(board: ChessBoard, color: PlayerColor, ep: EnPassantState | null): [Position, Position][] {
+  const out: [Position, Position][] = [];
+  for (const [, piece] of board.pieces) {
+    if (piece.color !== color || !piece.position) continue;
+    for (const to of validator.getValidMoves(board, piece, piece.position, ep, true)) out.push([piece.position, to]);
+  }
+  return out;
+}
+
+/** Aplica la jugada en una copia (corona a dama; en jaque no hay enroque). */
+function applyCopy(board: ChessBoard, from: Position, to: Position, ep: EnPassantState | null): ChessBoard {
+  const nb = new ChessBoard();
+  for (const [, p] of board.pieces) nb.setPiece({ ...p, position: null }, { ...p.position! });
+  const piece = nb.getPieceAt(from)!;
+  const v = validator.validate({ board: nb, piece, from, to, isCapture: !!nb.getPieceAt(to), enPassant: ep, relaxKingSafety: true });
+  if (v.enPassantVictim) nb.removePiece(v.enPassantVictim);
+  nb.movePiece(from, to);
+  if (v.promotion) piece.type = 'queen';
+  return nb;
+}
+
+/** Sale del jaque: el rey queda a salvo o se ha comido al rey rival. */
+function resolved(board: ChessBoard, color: PlayerColor): boolean {
+  return !MoveValidator.findKing(board, enemyOf(color)) || !MoveValidator.isKingInCheck(board, color);
+}
+
+function canEscapeRef(board: ChessBoard, color: PlayerColor, d: number): boolean {
+  const moves = looseMoves(board, color, null);
+  const next = moves.map(([f, t]) => applyCopy(board, f, t, null));
+  if (next.some(nb => resolved(nb, color))) return true;
+  return d > 1 && next.some(nb => canEscapeRef(nb, color, d - 1));
+}
+
+function referenceInCheck(gs: GameState): string[] {
+  const color = gs.currentPlayer;
+  const depth = Math.min(Math.max(1, gs.movesRemaining), CHECK_ESCAPE_HORIZON);
+  const all = looseMoves(gs.board, color, gs.enPassant ?? null);
+  const name = ([f, t]: [Position, Position]) => sqName(posToSq(f)) + sqName(posToSq(t));
+  const ok = all.filter(([f, t]) => {
+    const nb = applyCopy(gs.board, f, t, gs.enPassant ?? null);
+    return resolved(nb, color) || (depth > 1 && canEscapeRef(nb, color, depth - 1));
+  });
+  return (ok.length > 0 ? ok : all).map(name).sort();
+}
+
+function engineLegal(s: EngineState, movesLeft: number): string[] {
+  return genLegal(s, s.stm, false, movesLeft).map(m => sqName(m & 63) + sqName(m >> 6)).sort();
 }
 
 function sameState(a: EngineState, b: EngineState): void {
@@ -43,6 +99,7 @@ describe('Motor de la IA: paridad con las reglas', () => {
     let checkedPositions = 0;
     let kingCaptures = 0;
     let mates = 0;
+    let inCheckChecked = 0;
 
     for (let game = 0; game < 40; game++) {
       const gm = new GameManager();
@@ -56,8 +113,12 @@ describe('Motor de la IA: paridad con las reglas', () => {
         while (gs.movesRemaining > 0 && gs.phase === 'playing') {
           const s = fromGameState(gs);
           const real = realLegal(gs);
-          expect(engineLegal(s)).toEqual(real);
+          expect(engineLegal(s, gs.movesRemaining)).toEqual(real);
           checkedPositions++;
+          if (MoveValidator.isKingInCheck(gs.board, gs.currentPlayer) && inCheckChecked < 500) {
+            expect(real).toEqual(referenceInCheck(gs));
+            inCheckChecked++;
+          }
           if (real.length === 0) {
             tm.endTurn(gs);
             break;
@@ -97,6 +158,7 @@ describe('Motor de la IA: paridad con las reglas', () => {
 
     expect(checkedPositions).toBeGreaterThan(1000);
     // Informativo: que el test realmente recorra los casos especiales.
-    console.log(`[paridad] posiciones=${checkedPositions} reyesComidos=${kingCaptures} mates=${mates}`);
+    console.log(`[paridad] posiciones=${checkedPositions} enJaque=${inCheckChecked} reyesComidos=${kingCaptures} mates=${mates}`);
+    expect(inCheckChecked).toBeGreaterThan(10);
   }, 120000);
 });

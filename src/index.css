@@ -570,7 +570,7 @@ button.accent:hover:not(:disabled) {
 }
 
 .mm-header-wordmark {
-  height: 24px;
+  height: 17px; /* wordmark-tight */
   object-fit: contain;
 }
 
@@ -1681,8 +1681,8 @@ button.accent:hover:not(:disabled) {
 }
 
 .card-overlay-content .draw-deck-logo {
-  width: 36px;
-  height: 36px;
+  width: 30px;
+  height: 30px;
 }
 
 /* Fila de carta + mazo lado a lado */
@@ -3129,8 +3129,8 @@ button.accent:hover:not(:disabled) {
   }
 
   .draw-deck-logo {
-    width: 48px;
-    height: 48px;
+    width: 40px;
+    height: 40px;
   }
 }
 
@@ -3200,20 +3200,23 @@ button.accent:hover:not(:disabled) {
   border-radius: var(--radius-card);
 }
 
-/* El óvalo rojo */
+/* El óvalo rojo: alto e inclinado, siempre dentro de la carta (las esquinas
+   quedan oscuras, como el reverso clásico). Antes era más ancho que la carta
+   y en mazos estrechos se veía como un círculo cortado por los lados. */
 .draw-deck-inner::before {
   content: '';
   position: absolute;
   background: var(--color-card-red);
-  width: 110%;
-  height: 68%;
+  width: 76%;
+  height: 90%;
   border-radius: 50%;
-  transform: rotate(-22deg);
+  transform: rotate(22deg);
+  box-shadow: inset 0 0 0 2px var(--color-card-red-dark);
 }
 
 .draw-deck-logo {
-  width: 54px;
-  height: 54px;
+  width: 46px;
+  height: 46px;
   object-fit: contain;
   position: relative;
   z-index: 2;
@@ -12845,8 +12848,8 @@ body.theme-light .main-layout-footer {
   }
 
   .draw-deck-logo {
-    width: 64px;
-    height: 64px;
+    width: 54px;
+    height: 54px;
   }
 
   /* Modals larger */

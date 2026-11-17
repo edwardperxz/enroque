@@ -16,7 +16,8 @@
     "showCoordinates": "Show coordinates",
     "highlightLastMove": "Highlight last move",
     "lightTheme": "Light theme",
-    "allowFriendRequests": "Allow friend requests"
+    "allowFriendRequests": "Allow friend requests",
+    "music": "Music"
   },
   "desc": {
     "soundEffects": "Play sounds on move, capture, and card use",
@@ -24,7 +25,8 @@
     "showCoordinates": "Show letters and numbers on the board",
     "highlightLastMove": "Highlight origin and destination of last move",
     "lightTheme": "Light background with soft colors",
-    "allowFriendRequests": "Other players can send you friend requests"
+    "allowFriendRequests": "Other players can send you friend requests",
+    "music": "Background soundtrack (each section has its own theme)"
   },
   "language": {
     "label": "Interface language",

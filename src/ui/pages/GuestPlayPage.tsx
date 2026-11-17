@@ -2,6 +2,7 @@
  * GuestPlayPage — Probar ENROQUE sin cuenta (/probar).
  *
  * Arranca directamente una partida contra la IA en nivel Medio, sin registro.
+ * La primera vez es el tutorial: inicio guionizado con el caballo del logo.
  * Solo existe este modo: el resto de funciones (online, análisis, historial,
  * récord...) piden cuenta. Quien ya tiene sesión va a la pantalla normal de IA.
  */
@@ -11,6 +12,7 @@ import { Navigate } from 'react-router-dom';
 import { useAuth } from '../../contexts/AuthContext';
 import { pruneAIGames } from '../../services/aiGameStore';
 import type { Difficulty } from '../../ai/types';
+import { isTutorialDone } from './game/tutorial';
 
 /** Nivel fijo para invitados: un reto real, pero sin la dureza de Difícil/Experto. */
 export const GUEST_AI_DIFFICULTY: Difficulty = 'medium';
@@ -29,7 +31,9 @@ export const GuestPlayPage: React.FC = () => {
     } catch {
       /* sin almacenamiento: la partida funciona igual, solo no sobrevive a recargar */
     }
-    return { path: `/game/${gameId}`, state: { vsAI: true, guest: true, ...config } };
+    // La primera vez, la partida es el tutorial guiado por el caballo.
+    const tutorial = !isTutorialDone();
+    return { path: `/game/${gameId}`, state: { vsAI: true, guest: true, tutorial, ...config } };
   }, [loading, isAuthenticated]);
 
   if (loading) return null;

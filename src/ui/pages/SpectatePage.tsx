@@ -362,7 +362,7 @@ export const SpectatePage: React.FC = () => {
               <div className="gp-card-face">
                 <div className="draw-deck gp-deck disabled" aria-hidden="true">
                   <div className="draw-deck-inner">
-                    <img src="/logo-principal.svg" alt="" className="draw-deck-logo" />
+                    <img src="/logo-mark.svg" alt="" className="draw-deck-logo" />
                   </div>
                   {gameState?.deck && <span className="gp-deck-count">{gameState.deck.remainingCards}</span>}
                 </div>

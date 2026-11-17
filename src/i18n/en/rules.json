@@ -41,7 +41,7 @@
     },
     "drawTwo": {
       "name": "Draw Two",
-      "desc": "Bring back your last 2 captured pieces and lose your turn. Fair trade."
+      "desc": "Bring back your last 2 captured pieces and lose your turn. You choose, one at a time, which free square in your first two rows each piece returns to (pawns only on the second row). Fair trade."
     },
     "wild": {
       "name": "Wild (Shield)",
@@ -52,7 +52,8 @@
     "text": "Everything you know about chess still applies: normal moves, castling, en passant, promotion.",
     "items": [
       "<strong>Check matters:</strong> you can't leave your king in check or move it to an attacked square.",
-      "<strong>Check with no way out:</strong> if you're in check and no single move saves you, you don't lose. Your card decides: you can move freely and, with enough moves, take out the attackers and get to safety. If it's not enough, your king is up for grabs.",
+      "<strong>Get out of check with your card:</strong> your opponent doesn't reply until your turn ends, so you don't have to escape check on the first move. With several moves you can bring a piece over and take the attacker, or clear a square for your king: any move is fine as long as you can still get out of check with the moves you have left.",
+      "<strong>Check with no way out:</strong> if no combination of your moves saves you, you don't lose: you move freely and your king is up for grabs.",
       "<strong>Stalemate:</strong> if you're not in check but can't move anything, it's a draw."
     ]
   },

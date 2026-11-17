@@ -82,6 +82,21 @@ export interface GameState {
    * cambia de dueño el ejército entero (con su escudo y sus piezas comidas).
    */
   colorSwapped: boolean;
+  /**
+   * +2 en curso: el jugador elige, una a una, en qué casilla libre de sus dos
+   * primeras filas reaparece cada pieza. Las piezas siguen en el CaptureTracker
+   * hasta colocarlas. null/ausente = no hay colocación pendiente.
+   */
+  pendingRestore?: PendingRestore | null;
+}
+
+export interface PendingRestore {
+  /** Ejército cuyas piezas vuelven (el que controla quien sacó el +2). */
+  color: PlayerColor;
+  /** Piezas que faltan por colocar. */
+  remaining: number;
+  /** Las ya colocadas en este +2, en orden. */
+  placed: { type: string; color: PlayerColor; square: string }[];
 }
 
 export class GameManager {

@@ -41,7 +41,7 @@
     },
     "drawTwo": {
       "name": "Draw Two",
-      "desc": "Revive tus 2 últimas piezas capturadas y pierdes el turno."
+      "desc": "Revive tus 2 últimas piezas capturadas y pierdes el turno. Tú eliges, una a una, en qué casilla libre de tus dos primeras filas reaparece cada pieza (los peones, solo en la segunda fila)."
     },
     "wild": {
       "name": "Wild (Escudo)",
@@ -52,7 +52,8 @@
     "text": "Todo lo que ya sabes de ajedrez sigue valiendo: movimientos normales, enroque, captura al paso, coronación.",
     "items": [
       "<strong>El jaque importa:</strong> no puedes dejar a tu rey en jaque ni moverlo a una casilla atacada.",
-      "<strong>Jaque sin salida:</strong> si estás en jaque y ninguna jugada te salva, no pierdes. Decide tu carta: puedes mover libremente y, con suficientes movimientos, eliminar a los atacantes y ponerte a salvo. Si no te alcanza, tu rey queda a tiro del rival.",
+      "<strong>Sal del jaque con tu carta:</strong> el rival no responde hasta que acabas el turno, así que no hace falta salir del jaque a la primera. Con varias jugadas puedes acercar una pieza y comerte al atacante o abrir hueco a tu rey: vale cualquier jugada mientras aún puedas salir del jaque con las que te quedan.",
+      "<strong>Jaque sin salida:</strong> si ninguna combinación de tus jugadas te salva, no pierdes: mueves libremente y tu rey queda a tiro del rival.",
       "<strong>Tablas por ahogado:</strong> si no estás en jaque pero no puedes mover nada, la partida es empate."
     ]
   },

@@ -39,7 +39,7 @@ const getCardFace = (card: GameCard | null): React.ReactNode => {
     case 'wild':
       return (
         <span className="ucv-face ucv-wild-face">
-          <img src="/logo-principal.svg" alt="Wild" className="ucv-wild-logo" />
+          <img src="/logo-mark.svg" alt="Wild" className="ucv-wild-logo" />
         </span>
       );
     default:

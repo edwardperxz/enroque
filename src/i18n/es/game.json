@@ -31,6 +31,10 @@
   "skipTurn": "¡Pierdes el turno!",
   "restorePieces": "+2: ¡Recuperas {{count}} pieza(s)!",
   "noPiecesToRestore": "+2: no tenías piezas comidas",
+  "restoreChoose": "+2: recuperas {{count}} pieza(s). Elige dónde reaparece cada una.",
+  "restorePlaceNext": "Coloca tu {{piece}} en una casilla marcada de tus dos primeras filas.",
+  "restorePlacePawn": "Coloca tu peón en una casilla marcada de tu segunda fila.",
+  "restorePlacing": "Coloca las piezas del +2",
   "kingRescued": "¡Rey rescatado!",
   "noWildToRescue": "No tienes wild guardado. ¡Juego terminado!",
   "deckEmpty": "No quedan cartas: tienes 1 movimiento",
@@ -56,7 +60,10 @@
     "waiting": "Esperando...",
     "shareCode": "Compartir código",
     "noOpponent": "Sin oponente",
-    "room": "Sala {{code}}"
+    "room": "Sala {{code}}",
+    "audioAll": "Música y efectos activados — toca para quitar la música",
+    "audioSfx": "Solo efectos — toca para silenciar todo",
+    "audioNone": "Silencio — toca para activar todo"
   },
   "turnBar": {
     "yourTurn": "♟ Tu turno",
@@ -130,7 +137,7 @@
     "rule1": "Cada turno robas una carta del mazo",
     "rule2": "Juega la carta o mueve una pieza",
     "rule3": "Captura el rey rival para ganar",
-    "rule4": "Jaque sin salida: no pierdes. Tu carta decide si escapas",
+    "rule4": "En jaque, tu carta decide: con varias jugadas puedes librarte",
     "rule5": "Reverse cambia tu bando",
     "rule6": "Skip: pierdes el turno",
     "rule7": "+2: recuperas piezas capturadas",
@@ -171,7 +178,7 @@
     "gotIt": "Entendido",
     "howToPlay": "Cómo se juega",
     "rules": [
-      "<strong>El jaque sí importa.</strong> No puedes dejar a tu rey en jaque ni moverlo a una casilla atacada. Si estás en jaque y ninguna jugada te salva, no pierdes: <strong>decide tu carta</strong>. Puedes mover libremente y, con suficientes movimientos, eliminar a los atacantes y ponerte a salvo. Si no te alcanza, tu rey queda a tiro.",
+      "<strong>El jaque sí importa.</strong> No puedes dejar a tu rey en jaque ni moverlo a una casilla atacada. Pero el rival no responde hasta que acabas el turno: <strong>con varias jugadas puedes salir del jaque</strong> (acercar una pieza y comerte al atacante, abrir hueco a tu rey…). Si ninguna combinación te salva, no pierdes: mueves libremente y tu rey queda a tiro.",
       "<strong>También se gana capturando el rey.</strong> Si comes el rey rival y no tiene Wild guardado, la partida es tuya.",
       "<strong>La carta manda.</strong> Cada turno sacas una carta y ella decide cuántos movimientos de ajedrez haces.",
       "<strong>1 a 5:</strong> tantos movimientos como indique el número.",
@@ -221,6 +228,7 @@
     "castleNoRook": "No hay torre para enrocar",
     "ownPiece": "No puedes capturar tus propias piezas",
     "leavesKingInCheck": "No puedes dejar a tu rey en jaque",
+    "cantEscapeCheck": "Con esa jugada ya no podrías salir del jaque este turno",
     "castleInCheck": "No puedes enrocar estando en jaque",
     "noCardsDraw": "No quedan cartas. ¡Tablas!",
     "kingRescuedFull": "¡Rey rescatado! La pieza atacante fue eliminada."
@@ -243,7 +251,8 @@
     "chat": "Chat",
     "rules": "Reglas",
     "sound": "Sonido",
-    "muted": "Silencio"
+    "muted": "Silencio",
+    "sfxOnly": "Efectos"
   },
   "history": {
     "reverseShort": "Reverse",
@@ -273,5 +282,70 @@
     "register": "Crear cuenta gratis",
     "rematch": "Revancha",
     "login": "Ya tengo cuenta"
+  },
+  "tutorial": {
+    "label": "Tutorial",
+    "close": "Cerrar",
+    "draw": [
+      "¡Bienvenido a ENROQUE! Aquí mandan las cartas: cada una dice cuántas veces mueves.",
+      "Roba una carta del mazo."
+    ],
+    "pawn": [
+      "¡Te salió un 2! Tienes 2 movimientos este turno.",
+      "Mueve tu peón, el que brilla."
+    ],
+    "knight": [
+      "¡Bien hecho! Aún tienes otro movimiento.",
+      "Ahora mueve a tu caballo. Es de la familia, trátalo bien."
+    ],
+    "aiTurn": [
+      "Se acabaron tus movimientos: le toca a la IA.",
+      "Veamos qué carta le sale…"
+    ],
+    "skip": [
+      "¡Mírate qué suertudo! A la IA le salió un Skip y perdió su turno.",
+      "Te toca de nuevo.",
+      "Toma otra carta."
+    ],
+    "reverse": [
+      "Parece que se te dio vuelta, ¿eh? Ahora mandas a las negras.",
+      "No pasa nada, tienes 1 movimiento para acomodarte.",
+      "Detén a ese peón."
+    ],
+    "aiTurn2": [
+      "Le toca a la IA otra vez. Crucemos los cascos…"
+    ],
+    "attack": [
+      "Uy… a la IA le salió un 4.",
+      "Me parece que te van a atacar. Oops."
+    ],
+    "rescue": [
+      "Capturaron a tu rey, pero puedes salvarte.",
+      "Tu Wild es un escudo: revive al rey y elimina a la pieza que lo capturó.",
+      "Usa tu Wild."
+    ],
+    "free": [
+      "¡Rey a salvo! Ya sabes lo esencial.",
+      "Estás listo. ¡Conquista ENROQUE!",
+      "Suerte, la necesitarás…"
+    ],
+    "drawTwoMine": [
+      "¡Te salió un +2!",
+      "El +2 trae de vuelta hasta 2 piezas que perdiste.",
+      "Mira: {{pieces}}, de nuevo en el tablero.",
+      "Eso sí: con él tu turno termina."
+    ],
+    "drawTwoMineEmpty": [
+      "¡Un +2! Trae de vuelta 2 piezas que hayas perdido.",
+      "Esta vez no tenías nada que recuperar… y tu turno termina."
+    ],
+    "drawTwoAI": [
+      "¡A la IA le salió un +2!",
+      "El +2 trae de vuelta hasta 2 piezas que perdiste. Esta vez, las suyas.",
+      "Cuando te salga a ti, recuperarás las tuyas."
+    ],
+    "progress": "Paso {{step}} de {{total}}",
+    "yourPiece": "tu {{piece}}",
+    "and": " y "
   }
 }

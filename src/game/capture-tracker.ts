@@ -46,66 +46,104 @@ export class CaptureTracker {
   }
 
   /**
-   * Revive las `count` piezas capturadas más recientes (carta +2).
-   * Si una pieza fue coronada, vuelve como peón (tipo original).
-   * Si una pieza no tiene hueco razonable, se queda capturada.
-   * Si hay menos de `count` piezas, devuelve solo las disponibles.
+   * Filas donde puede reaparecer una pieza revivida con +2: las dos primeras
+   * de su bando. Un peón no puede volver a la primera fila, solo a la segunda.
    */
-  restorePieces(color: PieceColor, count: number, board: ChessBoard): Piece[] {
-    const captured = this.capturedPieces.get(color) || [];
-    const restored: Piece[] = [];
-    const skipped: Piece[] = [];
+  static restoreRanks(color: PieceColor, type?: PieceType): Rank[] {
+    if (type === 'pawn') return color === 'white' ? [2] : [7];
+    return color === 'white' ? [1, 2] : [8, 7];
+  }
 
-    while (restored.length < count && captured.length > 0) {
-      const piece = captured.pop()!;
-
-      // Si la pieza fue coronada, restaurar como peón (tipo original)
-      const pieceToRestore = piece.originalType && piece.originalType !== piece.type
-        ? { ...piece, type: piece.originalType }
-        : piece;
-
-      const startPos = this.findValidStartPosition(pieceToRestore, board);
-      if (startPos) {
-        pieceToRestore.position = startPos;
-        pieceToRestore.hasMoved = true;
-        board.setPiece(pieceToRestore, startPos);
-        restored.push(pieceToRestore);
-      } else {
-        skipped.push(piece);
+  /** Casillas libres donde puede revivir una pieza `type` de `color` (sin tipo: las dos filas). */
+  static getRestoreSquares(color: PieceColor, board: ChessBoard, type?: PieceType): Position[] {
+    const squares: Position[] = [];
+    for (const rank of CaptureTracker.restoreRanks(color, type)) {
+      for (let file = 1; file <= 8; file++) {
+        const pos: Position = { file: PositionUtils.numberToFile(file), rank };
+        if (!board.getPieceAt(pos)) squares.push(pos);
       }
     }
+    return squares;
+  }
 
-    // Las que no cupieron vuelven al montón, conservando el orden original.
-    this.capturedPieces.set(color, [...captured, ...skipped.reverse()]);
+  /** Casillas libres donde puede revivir la próxima pieza del +2 (vacío si no hay ninguna). */
+  getNextRestoreSquares(color: PieceColor, board: ChessBoard): Position[] {
+    const type = this.peekNextRestore(color);
+    return type ? CaptureTracker.getRestoreSquares(color, board, type) : [];
+  }
+
+  /** Próxima pieza que devolvería el +2 (la última comida); coronada, vuelve como peón. */
+  peekNextRestore(color: PieceColor): PieceType | null {
+    const captured = this.capturedPieces.get(color) || [];
+    const piece = captured[captured.length - 1];
+    if (!piece) return null;
+    return piece.originalType && piece.originalType !== piece.type ? piece.originalType : piece.type;
+  }
+
+  /**
+   * Revive la última pieza comida de `color` en `pos` (carta +2, colocación a
+   * elección del jugador). `pos` debe ser una casilla libre de sus dos primeras
+   * filas (la segunda si es un peón); si no lo es, no hace nada y devuelve null.
+   */
+  restoreOneAt(color: PieceColor, pos: Position, board: ChessBoard): Piece | null {
+    const valid = this.getNextRestoreSquares(color, board)
+      .some((p) => p.file === pos.file && p.rank === pos.rank);
+    const captured = this.capturedPieces.get(color) || [];
+    if (!valid || captured.length === 0) return null;
+
+    const piece = captured.pop()!;
+    this.capturedPieces.set(color, captured);
+    const pieceToRestore = piece.originalType && piece.originalType !== piece.type
+      ? { ...piece, type: piece.originalType }
+      : piece;
+    pieceToRestore.position = { file: pos.file, rank: pos.rank };
+    pieceToRestore.hasMoved = true;
+    board.setPiece(pieceToRestore, pieceToRestore.position);
+    return pieceToRestore;
+  }
+
+  /**
+   * Revive las `count` piezas capturadas más recientes (carta +2) eligiendo la
+   * casilla automáticamente (IA, simulaciones): su casilla inicial si está
+   * libre y, si no, la libre más cercana dentro de sus dos primeras filas.
+   * Si una pieza fue coronada, vuelve como peón (tipo original).
+   * Si no queda hueco en esas filas, las que falten se quedan capturadas.
+   */
+  restorePieces(color: PieceColor, count: number, board: ChessBoard): Piece[] {
+    const restored: Piece[] = [];
+    while (restored.length < count) {
+      const type = this.peekNextRestore(color);
+      if (!type) break;
+      const pos = CaptureTracker.chooseRestoreSquare(type, color, board);
+      if (!pos) break;
+      const piece = this.restoreOneAt(color, pos, board);
+      if (!piece) break;
+      restored.push(piece);
+    }
     return restored;
   }
 
-  private findValidStartPosition(piece: Piece, board: ChessBoard): Position | null {
-    // Buscar posición inicial de la pieza
-    const startPositions = this.getInitialPositions(piece.type, piece.originalColor);
-
-    for (const pos of startPositions) {
-      if (!board.getPieceAt(pos)) {
-        return pos;
-      }
-    }
-
-    // Si su casilla inicial está ocupada, la más cercana libre en la misma
-    // columna avanzando hacia el centro: así una torre no reaparece en d5.
-    const direction = piece.originalColor === 'white' ? 1 : -1;
-    for (const start of startPositions) {
-      for (let rank = start.rank + direction; rank >= 1 && rank <= 8; rank += direction) {
-        const pos: Position = { file: start.file, rank: rank as Rank };
-        if (!board.getPieceAt(pos)) {
-          return pos;
+  /** Casilla automática para revivir: la inicial si está libre, si no la libre más cercana a ella. */
+  static chooseRestoreSquare(type: PieceType, color: PieceColor, board: ChessBoard): Position | null {
+    const free = CaptureTracker.getRestoreSquares(color, board, type);
+    if (free.length === 0) return null;
+    const homes = CaptureTracker.getInitialPositions(type, color);
+    let best: Position | null = null;
+    let bestDist = Infinity;
+    for (const pos of free) {
+      for (const home of homes) {
+        const df = Math.abs(PositionUtils.fileToNumber(pos.file) - PositionUtils.fileToNumber(home.file));
+        const dist = df + Math.abs(pos.rank - home.rank) * 0.5;
+        if (dist < bestDist) {
+          bestDist = dist;
+          best = pos;
         }
       }
     }
-
-    return null;
+    return best;
   }
 
-  private getInitialPositions(type: PieceType, color: PieceColor): Position[] {
+  private static getInitialPositions(type: PieceType, color: PieceColor): Position[] {
     const rank = color === 'white' ? 1 : 8;
     const pawnRank = color === 'white' ? 2 : 7;
 

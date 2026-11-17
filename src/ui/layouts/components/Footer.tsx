@@ -48,8 +48,8 @@ export const Footer: React.FC = () => {
       <div className="sf-inner">
         <div className="sf-brand">
           <Link to="/" className="sf-logo" aria-label="ENROQUE">
-            <img src="/logo-principal.svg" alt="" className="sf-logo-mark" />
-            <img src="/wordmark.svg" alt="ENROQUE" className="sf-logo-word" />
+            <img src="/logo-mark.svg" alt="" className="sf-logo-mark" />
+            <img src="/wordmark-tight.svg" alt="ENROQUE" className="sf-logo-word" />
           </Link>
           <p className="sf-tagline">{t('layout:footer.tagline')}</p>
         </div>

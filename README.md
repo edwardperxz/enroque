@@ -7,10 +7,10 @@ Ajedrez con un mazo de cartas. Cada turno robas una carta y ella decide cuántos
 - **Cartas numéricas (1–5):** tantos movimientos de ajedrez como indique el número.
 - **Reverse:** los jugadores intercambian de bando. Sigues tú, pero mandas sobre el otro ejército (con su escudo y sus piezas comidas) y juegas 1 movimiento.
 - **Skip:** pierdes tu turno sin mover.
-- **+2:** recuperas tus 2 últimas piezas comidas y pierdes el turno.
+- **+2:** recuperas tus 2 últimas piezas comidas y pierdes el turno. Eliges tú, una a una, en qué casilla libre de tus dos primeras filas reaparece cada pieza (los peones, solo en la segunda fila).
 - **Wild:** se guarda como escudo del rey. Si te comen el rey, gastas el Wild para revivirlo y eliminar al atacante. Cada jugador empieza con uno guardado y solo hay 2 en el mazo.
 
-El resto es ajedrez normal: el jaque importa (no puedes dejar a tu rey en jaque), y existen ahogado, enroque, captura al paso y coronación. **El jaque mate no termina la partida: decide la carta.** Si estás en jaque y ninguna jugada te salva, puedes mover libremente; con suficientes movimientos eliminas a los atacantes y te pones a salvo, y si no te alcanzan tu rey queda a tiro. Solo se gana capturando el rey de un rival sin escudo. Si se agotan el mazo y el descarte, la partida termina en tablas.
+El resto es ajedrez normal: el jaque importa (no puedes dejar a tu rey en jaque), y existen ahogado, enroque, captura al paso y coronación. **El jaque mate no termina la partida: decide la carta.** Como el rival no responde hasta que acabas el turno, en jaque no hace falta salir a la primera: vale cualquier jugada mientras aún puedas salir del jaque con las que te quedan (acercar una pieza y comerte al atacante, abrir hueco a tu rey…). Si ninguna combinación te salva, mueves libremente y tu rey queda a tiro. Solo se gana capturando el rey de un rival sin escudo. Si se agotan el mazo y el descarte, la partida termina en tablas.
 
 ## Funcionalidades
 
@@ -73,7 +73,7 @@ La IA (`src/ai/engine/`) está hecha para ENROQUE, no para el ajedrez común:
 
 - **El turno es una secuencia.** La carta da 1–5 jugadas seguidas sin respuesta del rival, así que la IA busca la mejor *secuencia* (búsqueda en haz): jaque + otra jugada = rey comido, atacar y retirarse en el mismo turno, etc.
 - **La respuesta del rival es azar.** Calcula la esperanza sobre la carta que puede robar el rival (1–5 jugadas, Wild, Skip, +2 y Reverse, en el que el rival pasa a mandar sobre su ejército). En Difícil y Experto cuenta cartas con la composición que queda en el mazo (lo deducible del descarte público, nunca el orden).
-- **Escudo y rey acorralado.** Comer un rey con Wild no gana (lo rescata, el atacante desaparece y quien atacó repite turno), y el jaque mate tampoco: el rey acorralado mueve libremente y su carta decide si escapa. `genLegal` replica esa regla, así que la IA sabe escapar y no regala piezas por un mate que ya no gana.
+- **Escudo y jaque.** Comer un rey con Wild no gana (lo rescata, el atacante desaparece y quien atacó repite turno), y el jaque mate tampoco. En jaque vale cualquier jugada que deje una salida al alcance de las jugadas del turno (se miran hasta 3), y si no hay ninguna el rey mueve libremente. Esa regla vive en `genLegal` y la usan tanto `TurnManager` como la IA, así que la IA sabe preparar la salida (acercar una pieza y comerse al atacante) y no regala piezas por un mate que ya no gana.
 - **Reglas idénticas al juego.** `board.ts` replica `MoveValidator`/`TurnManager` (lo comprueba `ai-engine-parity.test.ts`) y la búsqueda corre en un Web Worker.
 
 | Nivel | Cómo juega |

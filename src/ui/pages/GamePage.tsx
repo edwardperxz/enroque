@@ -15,6 +15,7 @@ import { Position } from '../../core/position';
 import { ChessBoard } from '../../core/board';
 import { PieceFactory, PieceType } from '../../core/piece';
 import { soundManager } from '../../services/soundManager';
+import { MusicIcon, useAudioPrefs } from '../components/MusicToggle';
 import { recordAIResult } from '../../services/aiGameStore';
 import { GUEST_AI_DIFFICULTY } from './GuestPlayPage';
 import { useAIPlayer } from '../../hooks/useAIPlayer';
@@ -28,6 +29,12 @@ import './game/game.css';
 import { RoomData, getPieceLabel, PROMOTION_CHOICES, serializeGameState, parseSquare, describeCardEffect, translateReason, toServerEvent, moveFromServerRow } from './game-utils';
 import { MoveEntry, isSpecialMove } from '../components/MoveEntry';
 import { GuestEndModal } from './game/GuestEndModal';
+import { TutorHorse, type TutorDialog } from './game/TutorHorse';
+import {
+  getTutorialStep, markTutorialDone, rigTutorialDeck,
+  TUTORIAL_AI_ATTACK, TUTORIAL_MOVES, TUTORIAL_PROGRESS, TUTORIAL_PROGRESS_TOTAL, TUTORIAL_ACTION_STEPS,
+  tutorLineTimes, tutorLineMs, TUTOR_READ_MS,
+} from './game/tutorial';
 
 export const GamePage: React.FC = () => {
   const { t } = useTranslation();
@@ -50,8 +57,20 @@ export const GamePage: React.FC = () => {
   const [connectionStatus, setConnectionStatus] = useState<'connecting' | 'connected' | 'disconnected'>('connecting');
   const [isMyTurn, setIsMyTurn] = useState(false);
   const [copied, setCopied] = useState(false);
-  // Arranca con el estado real del gestor de sonido (antes mostraba siempre "con sonido").
-  const [muted, setMuted] = useState(() => soundManager.isMuted());
+  // Sonido de la partida en un solo botón: todo → solo efectos → silencio.
+  const audioPrefs = useAudioPrefs();
+  const audioMode: 'all' | 'sfx' | 'none' | 'music' = !audioPrefs.sfxMuted
+    ? (audioPrefs.musicMuted ? 'sfx' : 'all')
+    : (audioPrefs.musicMuted ? 'none' : 'music');
+  const muted = audioMode === 'none';
+  const audioLabel = t(audioMode === 'all' ? 'game:header.audioAll' : audioMode === 'sfx' ? 'game:header.audioSfx' : 'game:header.audioNone');
+  const audioShort = audioMode === 'sfx' ? t('game:nav.sfxOnly') : audioMode === 'none' ? t('game:nav.muted') : t('game:nav.sound');
+  const cycleAudio = () => { soundManager.cycleGameAudio(); soundManager.play('button-click'); };
+  const audioIcon = (size: number) => audioMode === 'all'
+    ? <SpeakerHigh size={size} weight="bold" aria-hidden="true" />
+    : audioMode === 'none'
+      ? <SpeakerSlash size={size} weight="bold" aria-hidden="true" />
+      : <MusicIcon size={size} off={audioMode === 'sfx'} />;
   const [menuOpen, setMenuOpen] = useState(false);
   const [menuAnimating, setMenuAnimating] = useState(false);
   const [lastMove, setLastMove] = useState<{ from: Position; to: Position } | null>(null);
@@ -83,6 +102,16 @@ export const GamePage: React.FC = () => {
   /** Partida de prueba sin cuenta (/probar): solo contra la IA, sin análisis ni récord. */
   const guestFlag = !!(location.state as any)?.guest;
   const isGuest = guestFlag && !user;
+  /** Primera partida sin cuenta: inicio guionizado con el caballo como guía. */
+  const isTutorial = isGuest && !!(location.state as any)?.tutorial;
+  const tutorialRef = useRef(isTutorial);
+  tutorialRef.current = isTutorial;
+  /** Hasta cuándo habla el caballo (más un rato de lectura): la IA no juega antes. */
+  const tutorBusyUntilRef = useRef(0);
+  /** El caballo ya dijo todo lo del paso actual: el jugador puede actuar. */
+  const [tutorReady, setTutorReady] = useState(true);
+  const tutorReadyRef = useRef(true);
+  tutorReadyRef.current = tutorReady;
   /** A dónde vuelve "Salir": el invitado no tiene panel. */
   const homePath = isGuest ? '/' : '/dashboard';
 
@@ -280,6 +309,7 @@ export const GamePage: React.FC = () => {
       enPassant: state.enPassant,
       check: state.check,
       colorSwapped: state.colorSwapped,
+      pendingRestore: state.pendingRestore ?? null,
       players: playersObj,
       capturedPieces: capturedObj,
       deck: {
@@ -327,6 +357,7 @@ export const GamePage: React.FC = () => {
         state.enPassant = data.enPassant || null;
         state.check = data.check || null;
         state.colorSwapped = data.colorSwapped || false;
+        state.pendingRestore = data.pendingRestore || null;
         state.moveHistory = data.moveHistory || [];
 
         // Players
@@ -384,6 +415,8 @@ export const GamePage: React.FC = () => {
 
     // New game
     const state = gm.getState();
+    // Tutorial: el mazo trae arriba las cartas del guion (2, Skip, Reverse, 4).
+    if (tutorialRef.current) rigTutorialDeck(state.deck);
     gameManagerRef.current = gm;
     setGameState(state);
     setIsMyTurn(state.currentPlayer === colorFor(state));
@@ -407,6 +440,16 @@ export const GamePage: React.FC = () => {
   //   4. endTurn()   → pasa al humano
   //   5. startTurn() → saca carta para el humano
   //   6. espera input del usuario
+
+  /** Tutorial: espera a que el caballo termine de hablar y se pueda leer. */
+  const waitForTutor = async () => {
+    if (!tutorialRef.current) return;
+    // Un render para que el diálogo nuevo (si lo hay) marque su duración.
+    await new Promise(r => setTimeout(r, 60));
+    while (Date.now() < tutorBusyUntilRef.current) {
+      await new Promise(r => setTimeout(r, 150));
+    }
+  };
 
   /** Ejecuta un turno completo de la IA y pasa al humano. */
   const executeFullAITurn = useCallback(async (state: GameState) => {
@@ -452,6 +495,8 @@ export const GamePage: React.FC = () => {
     try {
       // Delay antes de que la IA saque carta (pausa entre turnos)
       await new Promise(r => setTimeout(r, 1500));
+      // Tutorial: la IA no roba mientras el caballo habla.
+      await waitForTutor();
 
       // --- PASO 1: Sacar carta para la IA ---
       // Actualizar gs con el estado más reciente antes de operar
@@ -470,7 +515,7 @@ export const GamePage: React.FC = () => {
           return;
         }
         setMessage(describeCardEffect(t, drawResult.effect, drawResult.card) || translateReason(t, drawResult.reason) || '');
-        soundManager.playCard(drawResult.card?.type);
+        soundManager.playCard(drawResult.card);
         setGameState({ ...gs });
         saveAIGame(gs);
 
@@ -483,6 +528,8 @@ export const GamePage: React.FC = () => {
         }
 
         await new Promise(r => setTimeout(r, 800));
+        // Tutorial: tras robar, el caballo comenta la carta antes de que la IA mueva.
+        await waitForTutor();
       } else if (gs.currentCard?.type === 'reverse' && gs.movesRemaining > 0) {
         // IA ya tiene movimientos de Reverse — jugar directamente
       }
@@ -494,7 +541,13 @@ export const GamePage: React.FC = () => {
       console.log('[AI EXEC]   currentPlayer:', gs.currentPlayer);
       console.log('[AI EXEC]   movesRemaining:', gs.movesRemaining);
 
-      const decision = await runAIMove(gs);
+      // Tutorial: con el 4 la IA juega el ataque del guion (termina capturando al rey).
+      const scriptedAttack = tutorialRef.current
+        && gs.moveHistory.length === 5
+        && getTutorialStep(gs, colorFor(gs)) === 'attack';
+      const decision = scriptedAttack
+        ? { moves: TUTORIAL_AI_ATTACK, shouldRescueKing: false }
+        : await runAIMove(gs);
 
       // Rescate de rey?
       if (decision.shouldRescueKing) {
@@ -531,7 +584,7 @@ export const GamePage: React.FC = () => {
         const humanResult = turnMgr.startTurn(gs);
         if (!humanResult.skipped) {
           setMessage(describeCardEffect(t, humanResult.effect, humanResult.card) || translateReason(t, humanResult.reason) || '');
-          soundManager.playCard(humanResult.card?.type);
+          soundManager.playCard(humanResult.card);
         } else {
           setMessage(t('game:effects.aiNoMoves') + ' ' + translateReason(t, humanResult.reason));
         }
@@ -586,7 +639,7 @@ export const GamePage: React.FC = () => {
 
         // Delay entre movimientos
         if (i < decision.moves.length - 1) {
-          await new Promise(r => setTimeout(r, decision.moves.length <= 2 ? 1200 : 900));
+          await new Promise(r => setTimeout(r, scriptedAttack ? 1700 : decision.moves.length <= 2 ? 1200 : 900));
         } else {
           await new Promise(r => setTimeout(r, 800));
         }
@@ -772,7 +825,7 @@ export const GamePage: React.FC = () => {
           const humanResult = turnMgr.startTurn(gs);
           if (!humanResult.skipped) {
             setMessage(`${translateReason(t, rescueResult.reason)} → ${describeCardEffect(t, humanResult.effect, humanResult.card) || translateReason(t, humanResult.reason) || ''}`);
-            soundManager.playCard(humanResult.card?.type);
+            soundManager.playCard(humanResult.card);
           }
           setGameState({ ...gs });
           saveAIGame(gs);
@@ -874,6 +927,8 @@ export const GamePage: React.FC = () => {
     try {
       const gm = gameManagerRef.current || new GameManager();
       const currentState = gm.getState();
+      // +2 a medio colocar: el servidor aún no lo sabe; se le envía al terminar.
+      if (currentState.pendingRestore) return;
 
       if (typeof serverState.boardState === 'string') {
         try {
@@ -1080,7 +1135,7 @@ export const GamePage: React.FC = () => {
       applyServerState(data.state);
       const card = data.card || data.state?.currentCard;
       // El servidor también devuelve la carta a quien la jugó: ese ya la oyó.
-      if (Date.now() - localCardSoundAt.current > 2000) soundManager.playCard(card?.type);
+      if (Date.now() - localCardSoundAt.current > 2000) soundManager.playCard(card);
     }
   }, [applyServerState]);
 
@@ -1240,6 +1295,64 @@ export const GamePage: React.FC = () => {
     setValidMoves([]);
   }, []);
 
+  /** Indicación para colocar la siguiente pieza de un +2 ("Coloca tu caballo…"). */
+  const restorePrompt = useCallback((state: GameState): string => {
+    const next = turnManager.getNextRestorePiece(state);
+    if (!next) return '';
+    return next === 'pawn'
+      ? t('game:restorePlacePawn')
+      : t('game:restorePlaceNext', { piece: getPieceLabel(t, next).toLowerCase() });
+  }, [turnManager, t]);
+
+  /**
+   * +2: coloca la siguiente pieza revivida en `pos`. Con la última colocada el
+   * turno termina y la jugada entera (carta + piezas) se envía al servidor.
+   */
+  const placeRestoredPiece = useCallback(async (pos: Position) => {
+    const gm = gameManagerRef.current;
+    if (!gm) return;
+    const state = gm.getState();
+    const result = turnManager.placeRestoredPiece(state, pos);
+    if (!result.success) {
+      soundManager.play('block');
+      setMessage(restorePrompt(state));
+      return;
+    }
+    soundManager.play('move');
+    setGameState({ ...state });
+    saveAIGame(state);
+    if (!result.done) {
+      setMessage(restorePrompt(state));
+      return;
+    }
+
+    const record = state.moveHistory[state.moveHistory.length - 1];
+    const placed = record?.restored?.length ?? 0;
+    setMessage(`${t('game:restorePieces', { count: placed })} ${t('game:effects.turnEnds')}`);
+    setIsMyTurn(state.currentPlayer === colorFor(state) && state.phase === 'playing');
+
+    if (!isVsAI && id) {
+      try {
+        await socketService.sendPlayCard(id, {
+          card: record?.card ?? null,
+          newCardState: JSON.stringify({
+            currentCard: state.currentCard,
+            deck: state.deck.getAllCards(),
+            discardPile: state.deck.getDiscardPile()
+          }),
+          newBoardState: serializeGameState(state),
+          movesRemaining: state.movesRemaining,
+          currentTurn: state.currentPlayer.toUpperCase(),
+          event: record ? toServerEvent(record, state.moveHistory.length) : undefined,
+        }, colorFor(state).toUpperCase());
+        setTimeout(() => syncWithServer(), 100);
+      } catch (error) {
+        console.error('[GamePage] Error al enviar el +2:', error);
+        setTimeout(() => syncWithServer(), 500);
+      }
+    }
+  }, [id, colorFor, syncWithServer, turnManager, isVsAI, saveAIGame, t, restorePrompt]);
+
   const handleSquareClick = useCallback((pos: Position) => {
     const gm = gameManagerRef.current;
     if (!gm) return;
@@ -1248,11 +1361,26 @@ export const GamePage: React.FC = () => {
     const currentState = gm.getState();
     const myColor = colorFor(currentState);
 
+    // Tutorial: nada se mueve hasta que el caballo termine de explicar el paso.
+    if (tutorialRef.current && !tutorReadyRef.current) return;
+
+    // +2: cada clic en una casilla marcada coloca la siguiente pieza revivida.
+    if (currentState.pendingRestore) {
+      if (currentState.currentPlayer === myColor) void placeRestoredPiece(pos);
+      return;
+    }
+
+    // Tutorial: en los pasos guionizados solo vale la jugada que pide el caballo.
+    const step = tutorialRef.current ? getTutorialStep(currentState, myColor) : null;
+    const scripted = step ? TUTORIAL_MOVES[step] : undefined;
+
     const selectOwnPiece = (target: Position): boolean => {
       const piece = currentState.board.getPieceAt(target);
       if (piece && piece.color === myColor) {
+        if (scripted && `${target.file}${target.rank}` !== scripted.from) return false;
         setSelectedPiece(target);
-        setValidMoves(getValidMovesForPiece(target));
+        const moves = getValidMovesForPiece(target);
+        setValidMoves(scripted ? moves.filter((m) => `${m.file}${m.rank}` === scripted.to) : moves);
         return true;
       }
       return false;
@@ -1291,7 +1419,7 @@ export const GamePage: React.FC = () => {
     }
 
     selectOwnPiece(pos);
-  }, [selectedPiece, validMoves, colorFor, pendingPromotion, getValidMovesForPiece, executeMove, turnManager]);
+  }, [selectedPiece, validMoves, colorFor, pendingPromotion, getValidMovesForPiece, executeMove, turnManager, placeRestoredPiece]);
 
   const confirmPromotion = useCallback((type: PieceType) => {
     const pending = pendingPromotion;
@@ -1374,6 +1502,9 @@ export const GamePage: React.FC = () => {
     const gm = gameManagerRef.current;
     if (!gm) return;
 
+    // Tutorial: se roba cuando el caballo termina de explicar el paso.
+    if (tutorialRef.current && !tutorReadyRef.current) return;
+
     // No permitir sacar carta si la IA está ejecutando su turno
     if (aiExecutingRef.current) {
       console.log('[HUMAN DRAW] ❌ SKIP: IA está ejecutando su turno');
@@ -1384,7 +1515,8 @@ export const GamePage: React.FC = () => {
     const actingColor = colorFor(currentState);
     const historyBefore = currentState.moveHistory.length;
 
-    const result = turnManager.startTurn(currentState);
+    // Con un +2 el jugador elige dónde reaparece cada pieza (placeRestoredPiece).
+    const result = turnManager.startTurn(currentState, { chooseRestoreSquares: true });
 
     if (result.skipped) {
       setMessage(translateReason(t, result.reason) || '');
@@ -1393,6 +1525,19 @@ export const GamePage: React.FC = () => {
 
     const newState = gm.getState();
     const card: GameCard | null = result.card as GameCard | null;
+
+    if (newState.pendingRestore) {
+      // La jugada se envía al servidor cuando esté colocada la última pieza.
+      setGameState({ ...newState });
+      saveAIGame(newState);
+      setSelectedPiece(null);
+      setValidMoves([]);
+      setMessage(`${describeCardEffect(t, result.effect, result.card)} ${restorePrompt(newState)}`);
+      soundManager.playCard(card);
+      localCardSoundAt.current = Date.now();
+      return;
+    }
+
     // Reverse, Skip y +2 quedan registrados como jugada en el historial.
     const cardEvent = newState.moveHistory.length > historyBefore
       ? toServerEvent(newState.moveHistory[newState.moveHistory.length - 1], newState.moveHistory.length)
@@ -1408,7 +1553,7 @@ export const GamePage: React.FC = () => {
     setValidMoves([]);
     setMessage(describeCardEffect(t, result.effect, result.card) || translateReason(t, result.reason) || '');
 
-    soundManager.playCard(card?.type);
+    soundManager.playCard(card);
     localCardSoundAt.current = Date.now();
 
     if (!isVsAI && id) {
@@ -1432,7 +1577,7 @@ export const GamePage: React.FC = () => {
         setTimeout(() => syncWithServer(), 500);
       }
     }
-  }, [colorFor, id, syncWithServer, turnManager, isVsAI, saveAIGame, t]);
+  }, [colorFor, id, syncWithServer, turnManager, isVsAI, saveAIGame, t, restorePrompt]);
 
   const myColor = colorFor(gameState);
   const opponentColor = oppositeColor(myColor);
@@ -1448,7 +1593,10 @@ export const GamePage: React.FC = () => {
   const capturedByOpponent = gameState?.captureTracker?.getCapturedPieces(myColor) ?? [];
   const moveHistory: any[] = gameState?.moveHistory ?? [];
   const isMyMove = isPlaying && !waitingForPlayer && gameState?.currentPlayer === myColor;
-  const canDraw = isMyMove && gameState?.movesRemaining === 0;
+  const isPlacingRestore = isMyMove && !!gameState?.pendingRestore;
+  const canDraw = isMyMove && gameState?.movesRemaining === 0 && !gameState?.pendingRestore;
+  /** Casillas marcadas: durante un +2, donde puede reaparecer la siguiente pieza. */
+  const boardValidMoves = isPlacingRestore && gameState ? turnManager.getRestoreSquares(gameState) : validMoves;
   const deckCount: number | null = gameState?.deck
     ? (gameState.deck.remainingCards ?? gameState.deck.cards?.length ?? null)
     : null;
@@ -1467,6 +1615,10 @@ export const GamePage: React.FC = () => {
     turnTone = 'is-danger';
     turnKicker = t('game:playerBar.kingCaptured');
     turnTitle = kingCaptureVictim === myColor ? t('game:modals.rescueKing') : t('game:header.waiting');
+  } else if (isPlacingRestore) {
+    turnTone = 'is-mine';
+    turnKicker = t('game:header.yourTurn');
+    turnTitle = t('game:restorePlacing');
   } else if (isMyMove) {
     turnTone = 'is-mine';
     turnKicker = t('game:header.yourTurn');
@@ -1477,6 +1629,90 @@ export const GamePage: React.FC = () => {
     turnKicker = t('game:turnPanel.theirTurn');
     turnTitle = isVsAI && isThinking ? t('game:aiThinking') : opponentNameInRoom;
   }
+
+  // ── Tutorial: el caballo del logo habla según el paso de la partida ──
+  const tutorialStep = isTutorial ? getTutorialStep(gameState, myColor) : null;
+  // Las señales (casillas, mazo) aparecen cuando el caballo ya dio la orden.
+  const tutorialHints = tutorReady && tutorialStep && TUTORIAL_MOVES[tutorialStep]
+    ? [TUTORIAL_MOVES[tutorialStep]!.from, TUTORIAL_MOVES[tutorialStep]!.to]
+    : undefined;
+  const tutorialWantsDraw = tutorReady && (tutorialStep === 'draw' || tutorialStep === 'skip') && canDraw;
+  /** Diálogo final y el del primer +2 se pueden cerrar y se van solos. */
+  const [tutorDismissed, setTutorDismissed] = useState<string | null>(null);
+  /** Índice en el historial del primer +2 de la partida (ya sin guion). */
+  const firstRestoreIdx = isTutorial
+    ? moveHistory.findIndex((m: any) => m.kind === 'restore')
+    : -1;
+
+  let tutorDialog: TutorDialog | null = null;
+  if (isTutorial && !isFinished && gameState?.phase !== 'draw') {
+    if (firstRestoreIdx >= 0) {
+      const rec = moveHistory[firstRestoreIdx];
+      // ¿Lo sacó el jugador? Depende de qué ejército manejaba entonces (cada Reverse lo cambia).
+      const swappedThen = moveHistory.slice(0, firstRestoreIdx).filter((m: any) => m.kind === 'reverse').length % 2 === 1;
+      const mine = rec.player === (swappedThen ? oppositeColor(seatColor) : seatColor);
+      const variant = mine ? (rec.restored?.length ? 'drawTwoMine' : 'drawTwoMineEmpty') : 'drawTwoAI';
+      // "tu peón", "tu peón y tu caballo"…
+      const pieces = (rec.restored ?? [])
+        .map((p: { type: string }) => t('game:tutorial.yourPiece', { piece: getPieceLabel(t, p.type as PieceType).toLowerCase() }))
+        .join(t('game:tutorial.and'));
+      const key = `restore-${firstRestoreIdx}`;
+      tutorDialog = {
+        key,
+        lines: t(`game:tutorial.${variant}`, { returnObjects: true, pieces }) as string[],
+        onDismiss: () => setTutorDismissed(key),
+      };
+    } else if (tutorialStep) {
+      const step = tutorialStep;
+      tutorDialog = {
+        key: step,
+        lines: t(`game:tutorial.${step}`, { returnObjects: true }) as string[],
+        progress: TUTORIAL_PROGRESS[step] ? { step: TUTORIAL_PROGRESS[step]!, total: TUTORIAL_PROGRESS_TOTAL } : undefined,
+        instruction: TUTORIAL_ACTION_STEPS.includes(step),
+        onDismiss: step === 'free' ? () => setTutorDismissed(step) : undefined,
+      };
+    }
+    if (tutorDialog && tutorDialog.key === tutorDismissed) tutorDialog = null;
+  }
+  const tutorDialogKey = tutorDialog?.key;
+  const tutorClosable = !!tutorDialog?.onDismiss;
+  const tutorLineCount = tutorDialog?.lines.length ?? 0;
+  /** Cuándo aparece la última frase del diálogo actual (ms desde que empieza). */
+  const tutorLastLineAt = tutorDialog ? tutorLineTimes(tutorDialog.lines)[tutorLineCount - 1] : 0;
+
+  // Ritmo del tutorial: mientras el caballo habla, el jugador no puede actuar
+  // (se le ve la orden al final) y la IA espera además un rato de lectura.
+  useEffect(() => {
+    if (!tutorDialogKey) {
+      tutorBusyUntilRef.current = 0;
+      setTutorReady(true);
+      return;
+    }
+    const talkMs = tutorLastLineAt + 400;
+    // La IA espera además a que se pueda leer la última frase con calma.
+    const lastLine = tutorDialog?.lines[tutorLineCount - 1] ?? '';
+    tutorBusyUntilRef.current = Date.now() + talkMs + Math.max(TUTOR_READ_MS, tutorLineMs(lastLine));
+    setTutorReady(false);
+    const timer = window.setTimeout(() => setTutorReady(true), talkMs);
+    return () => window.clearTimeout(timer);
+    // Solo al cambiar de diálogo.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [tutorDialogKey]);
+
+  // Usar el Wild cierra el guion: el tutorial queda hecho para la próxima vez.
+  useEffect(() => {
+    if (tutorialStep === 'free') markTutorialDone();
+  }, [tutorialStep]);
+
+  // Los diálogos sin guion (final y +2) se retiran solos tras unos segundos.
+  useEffect(() => {
+    if (!tutorDialogKey || !tutorClosable) return;
+    const timer = window.setTimeout(
+      () => setTutorDismissed(tutorDialogKey),
+      tutorLastLineAt + 7000
+    );
+    return () => window.clearTimeout(timer);
+  }, [tutorDialogKey, tutorClosable, tutorLastLineAt]);
 
   // El historial sigue la última jugada.
   useEffect(() => {
@@ -1525,6 +1761,23 @@ export const GamePage: React.FC = () => {
   }
 
 
+  /**
+   * Aviso de rey capturado con el botón del Wild. En el tutorial sale cuando el
+   * caballo termina de explicarlo, y se dibuja dentro de la zona de juego para
+   * que el caballo quede por encima, nítido, mientras se lee el aviso.
+   */
+  const kingLostModal = isKingCaptured && kingCaptureVictim === myColor && (tutorialStep !== 'rescue' || tutorReady) ? (
+    <div className="modal-overlay fade-in">
+      <div className="modal-card modal-danger" role="dialog" aria-modal="true" aria-labelledby="modal-kinglost-title">
+        <h2 className="modal-title" id="modal-kinglost-title">{t('game:modals.kingLostTitle')}</h2>
+        <p className="modal-text">{t('game:modals.kingLostText')}</p>
+        <button className="modal-btn modal-btn-primary" onClick={handleRescueKing}>
+          {t('game:modals.rescueKing')}
+        </button>
+      </div>
+    </div>
+  ) : null;
+
   /** El motivo real del final: rendición o rey capturado sin escudo. */
   const finishedText = (): string => {
     // El mate ya no termina la partida: si no hubo rendición, se ganó capturando el rey.
@@ -1563,8 +1816,8 @@ export const GamePage: React.FC = () => {
       {/* Header */}
       <header className="game-header">
         <div className="header-left">
-          <img src="/logo-principal.svg" alt="ENROQUE" className="header-icon" />
-          <img src="/wordmark.svg" alt="" aria-hidden="true" className="wordmark-img header-wordmark" />
+          <img src="/logo-mark.svg" alt="ENROQUE" className="header-icon" />
+          <img src="/wordmark-tight.svg" alt="" aria-hidden="true" className="wordmark-img header-wordmark" />
         </div>
 
         {/* Hamburguesa (mvil/tablet) */}
@@ -1600,25 +1853,14 @@ export const GamePage: React.FC = () => {
             </svg>
           </button>
 
-          {/* Mute */}
+          {/* Sonido: todo → solo efectos → silencio */}
           <button
-            onClick={() => { const m = soundManager.toggleMute(); setMuted(m); }}
+            onClick={cycleAudio}
             className="btn-icon"
-            title={muted ? t('game:header.unmute') : t('game:header.mute')}
-            aria-label={muted ? t('game:header.unmute') : t('game:header.mute')}
+            title={audioLabel}
+            aria-label={audioLabel}
           >
-            {muted ? (
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
-                <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
-                <line x1="23" y1="9" x2="17" y2="15"></line>
-                <line x1="17" y1="9" x2="23" y2="15"></line>
-              </svg>
-            ) : (
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
-                <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
-                <path d="M19.07 4.93a10 10 0 0 1 0 14.14M15.54 8.46a5 5 0 0 1 0 7.07"></path>
-              </svg>
-            )}
+            {audioIcon(18)}
           </button>
 
           {/* Idioma */}
@@ -1669,8 +1911,8 @@ export const GamePage: React.FC = () => {
           {/* Header del menú: logo + cerrar */}
           <div className="mobile-menu-header">
             <div className="mm-header-brand">
-              <img src="/logo-principal.svg" alt="" className="mm-header-logo" />
-              <img src="/wordmark.svg" alt="" aria-hidden="true" className="mm-header-wordmark" />
+              <img src="/logo-mark.svg" alt="" className="mm-header-logo" />
+              <img src="/wordmark-tight.svg" alt="" aria-hidden="true" className="mm-header-wordmark" />
             </div>
             <button className="mobile-menu-close" onClick={() => { soundManager.play('button-click'); setMenuOpen(false); }}>
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
@@ -1738,21 +1980,11 @@ export const GamePage: React.FC = () => {
 
             <button
               className="mobile-menu-item"
-              onClick={() => { const m = soundManager.toggleMute(); setMuted(m); }}
+              onClick={cycleAudio}
+              aria-label={audioLabel}
             >
-              {muted ? (
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
-                  <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
-                  <line x1="23" y1="9" x2="17" y2="15"></line>
-                  <line x1="17" y1="9" x2="23" y2="15"></line>
-                </svg>
-              ) : (
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
-                  <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
-                  <path d="M19.07 4.93a10 10 0 0 1 0 14.14M15.54 8.46a5 5 0 0 1 0 7.07"></path>
-                </svg>
-              )}
-              <span>{muted ? t('game:header.unmute') : t('game:header.mute')}</span>
+              {audioIcon(18)}
+              <span>{audioShort}</span>
             </button>
 
             {gameState?.phase === 'playing' && (
@@ -1799,7 +2031,11 @@ export const GamePage: React.FC = () => {
           <div className="gp-toast error-banner fade-in" role="alert">{error}</div>
         )}
 
-        <div className="gp-stage">
+        <div className={`gp-stage${isTutorial ? ' has-tutor' : ''}`}>
+          {/* Tutorial: el caballo del logo, en su propio hueco junto al tablero */}
+          {isTutorial && !waitingForPlayer && <TutorHorse dialog={tutorDialog} />}
+          {isTutorial && kingLostModal}
+
           {/* Tira de jugadas (solo en vertical): toca para ver el historial completo */}
           {!waitingForPlayer && (
             <div
@@ -1861,11 +2097,12 @@ export const GamePage: React.FC = () => {
                 board={gameState.board}
                 onSquareClick={handleSquareClick}
                 onCancel={clearSelection}
-                validMoves={validMoves}
+                validMoves={boardValidMoves}
                 selectedPiece={selectedPiece}
                 playerColor={myColor}
                 lastMove={lastMove}
                 checkSquare={gameState?.check ? MoveValidator.findKing(gameState.board, gameState.check.color) : null}
+                hintSquares={tutorialHints}
               />
             ) : null}
           </section>
@@ -1884,7 +2121,7 @@ export const GamePage: React.FC = () => {
           />
 
           {/* Panel de juego: turno, carta, mazo, estado, jugadas y chat */}
-          <aside className="gp-side">
+          <aside className={`gp-side${tutorialWantsDraw ? ' tutor-draw-hint' : ''}`}>
             <div className="gp-info">
               {canDraw ? (
                 <button type="button" className="gp-turn is-draw" onClick={handleDrawCard}>
@@ -1950,7 +2187,7 @@ export const GamePage: React.FC = () => {
                       className={`draw-deck gp-deck ${canDraw ? 'clickable' : 'disabled'}`}
                     >
                       <div className="draw-deck-inner">
-                        <img src="/logo-principal.svg" alt="" className="draw-deck-logo" />
+                        <img src="/logo-mark.svg" alt="" className="draw-deck-logo" />
                       </div>
                       {deckCount !== null && <span className="gp-deck-count">{deckCount}</span>}
                     </div>
@@ -2075,12 +2312,13 @@ export const GamePage: React.FC = () => {
             <button
               type="button"
               className={`gp-nav-btn${muted ? ' is-muted' : ''}`}
-              onClick={() => { const m = soundManager.toggleMute(); setMuted(m); }}
+              onClick={cycleAudio}
               aria-pressed={muted}
-              aria-label={muted ? t('game:header.unmute') : t('game:header.mute')}
+              aria-label={audioLabel}
+              title={audioLabel}
             >
-              {muted ? <SpeakerSlash weight="bold" aria-hidden="true" /> : <SpeakerHigh weight="bold" aria-hidden="true" />}
-              <span>{muted ? t('game:nav.muted') : t('game:nav.sound')}</span>
+              {audioIcon(20)}
+              <span>{audioShort}</span>
             </button>
           </nav>
         </div>
@@ -2139,18 +2377,8 @@ export const GamePage: React.FC = () => {
         </div>
       )}
 
-      {/* Rey capturado: rescate con el Wild */}
-      {isKingCaptured && kingCaptureVictim === myColor && (
-        <div className="modal-overlay fade-in">
-          <div className="modal-card modal-danger" role="dialog" aria-modal="true" aria-labelledby="modal-kinglost-title">
-            <h2 className="modal-title" id="modal-kinglost-title">{t('game:modals.kingLostTitle')}</h2>
-            <p className="modal-text">{t('game:modals.kingLostText')}</p>
-            <button className="modal-btn modal-btn-primary" onClick={handleRescueKing}>
-              {t('game:modals.rescueKing')}
-            </button>
-          </div>
-        </div>
-      )}
+      {/* Rey capturado: rescate con el Wild (en el tutorial va dentro de la zona de juego) */}
+      {!isTutorial && kingLostModal}
 
       {isKingCaptured && kingCaptureVictim !== myColor && (
         <div className="modal-overlay fade-in">

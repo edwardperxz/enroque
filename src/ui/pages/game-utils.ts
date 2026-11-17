@@ -110,6 +110,8 @@ interface EffectLike {
   type: string;
   moves?: number;
   restoredPieces?: unknown[];
+  /** +2 con colocación a elegir: piezas que faltan por colocar. */
+  pendingRestore?: number;
   army?: 'white' | 'black';
   description?: string;
 }
@@ -139,6 +141,7 @@ export const describeCardEffect = (
     case 'skip':
       return t('game:skipTurn');
     case 'restore': {
+      if (effect.pendingRestore) return t('game:restoreChoose', { count: effect.pendingRestore });
       const n = effect.restoredPieces?.length ?? 0;
       const base = n > 0 ? t('game:restorePieces', { count: n }) : t('game:noPiecesToRestore');
       return base + ' ' + t('game:effects.turnEnds');
@@ -177,6 +180,7 @@ const ENGINE_REASON_KEYS: Record<string, string> = {
   "No hay torre para enrocar": 'reasons.castleNoRook',
   "No puedes capturar tus propias piezas": 'reasons.ownPiece',
   "No puedes dejar a tu rey en jaque": 'reasons.leavesKingInCheck',
+  "Con esa jugada ya no podrías salir del jaque este turno": 'reasons.cantEscapeCheck',
   "No puedes enrocar estando en jaque": 'reasons.castleInCheck',
   "No puedes mover piezas del oponente": 'cantMoveOpponentPieces',
   "No quedan cartas. ¡Tablas!": 'reasons.noCardsDraw',

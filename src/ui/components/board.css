@@ -21,6 +21,7 @@
   --sq: calc(var(--board-size, min(calc(100vw - 56px), 72vh, 640px)) / 8);
   display: block;
   width: calc(var(--sq) * 8);
+  position: relative;
   border-radius: 10px;
   overflow: hidden;
   touch-action: manipulation;
@@ -162,8 +163,8 @@
   top: 0;
   left: 0;
   z-index: 20;
-  width: calc(var(--board-size, 400px) / 8 * 1.2);
-  height: calc(var(--board-size, 400px) / 8 * 1.2);
+  width: calc(var(--board-size, 400px) / 8 * 1.15);
+  height: calc(var(--board-size, 400px) / 8 * 1.15);
   pointer-events: none;
   will-change: transform;
 }
@@ -172,6 +173,49 @@
   width: 100%;
   height: 100%;
   filter: drop-shadow(0 10px 6px rgba(27, 24, 48, 0.45));
+  /* Se "levanta" con un pequeño rebote al cogerla. */
+  animation: ghostLift 160ms var(--ease-bounce);
+}
+
+@keyframes ghostLift {
+  0%   { transform: scale(0.85); }
+  100% { transform: scale(1); }
+}
+
+/* ---------- Anotaciones (clic derecho) ---------- */
+
+/* Marca de casilla: velo del color de la carta, bajo la pieza. */
+.board-wrapper .square-mark {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  opacity: 0.72;
+  box-shadow: inset 0 0 0 calc(var(--sq) * 0.04) rgba(27, 24, 48, 0.35);
+}
+
+.board-wrapper .square-mark.mark-red    { background: var(--color-card-red); }
+.board-wrapper .square-mark.mark-green  { background: var(--color-card-green); }
+.board-wrapper .square-mark.mark-blue   { background: var(--color-card-blue); }
+.board-wrapper .square-mark.mark-yellow { background: var(--color-card-yellow); }
+
+/* Flechas: capa SVG 8×8 encima de las piezas, sin capturar el puntero. */
+.board-wrapper .board-arrows {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 6;
+  pointer-events: none;
+  overflow: visible;
+}
+
+.board-wrapper .board-arrow {
+  opacity: 0.82;
+}
+
+.board-wrapper .board-arrow.is-preview {
+  opacity: 0.6;
 }
 
 /* ---------- Resaltados ---------- */
@@ -307,7 +351,8 @@
 @media (prefers-reduced-motion: reduce) {
   .board-wrapper .board.rotating,
   .board-wrapper .square.last-move-to .piece-wrapper,
-  .board-wrapper .square.check-square .piece-wrapper {
+  .board-wrapper .square.check-square .piece-wrapper,
+  .board-drag-ghost .piece-svg-img {
     animation: none;
   }
 }
