@@ -214,6 +214,17 @@ export const updateMyProfile = async (req: Request, res: Response) => {
 };
 
 /**
+ * Quién aparece en el ranking: todos los humanos y los bots que ya jugaron al
+ * menos una partida (los bots se crean al primer emparejamiento y deben tener sala).
+ */
+const RANKED_USERS = {
+  OR: [
+    { isBot: false },
+    { isBot: true, OR: [{ gameRoomsAsP1: { some: {} } }, { gameRoomsAsP2: { some: {} } }] },
+  ],
+};
+
+/**
  * GET /api/users/rankings
  * Returns top players by rating
  */
@@ -222,12 +233,12 @@ export const getRankings = async (req: Request, res: Response) => {
     const limit = Math.min(parseInt(req.query.limit as string) || 10, 100);
     const offset = Math.max(parseInt(req.query.offset as string) || 0, 0);
 
-    // Los rivales automáticos del emparejamiento no salen en el ranking.
-    const total = await prisma.user.count({ where: { isBot: false } });
+    // Los rivales automáticos salen en el ranking solo si ya existen y jugaron alguna partida.
+    const total = await prisma.user.count({ where: RANKED_USERS });
 
     // Obtener usuarios con paginación (solo top 50)
     const users = await prisma.user.findMany({
-      where: { isBot: false },
+      where: RANKED_USERS,
       orderBy: { rating: 'desc' },
       take: limit,
       skip: offset,
@@ -319,7 +330,7 @@ export const getRankings = async (req: Request, res: Response) => {
           if (currentUser) {
             // Calcular posición del usuario en el ranking total
             const usersAbove = await prisma.user.count({
-              where: { rating: { gt: currentUser.rating }, isBot: false }
+              where: { rating: { gt: currentUser.rating }, ...RANKED_USERS }
             });
 
             // Calcular racha del usuario
