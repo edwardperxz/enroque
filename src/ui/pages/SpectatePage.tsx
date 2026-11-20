@@ -228,7 +228,8 @@ export const SpectatePage: React.FC = () => {
         moveHistory: Array.isArray(parsedBoard?.moveHistory)
           ? parsedBoard.moveHistory
           : (serverState.moves?.map(moveFromServerRow) || []),
-        turnNumber: serverState.moves?.length || 0,
+        // Las jugadas ya no reenvían todas las filas de `moves`: el turno sale del estado.
+        turnNumber: parsedBoard?.turnNumber ?? serverState.moves?.length ?? 0,
       };
 
       // Datos de la sala al día (estado, ganador) aunque el evento sea una jugada.

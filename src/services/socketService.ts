@@ -172,6 +172,28 @@ class SocketService {
     });
   }
 
+  /**
+   * Robar carta: la elige el servidor (el orden del mazo no llega al navegador).
+   * Devuelve la carta y el mazo/descarte públicos que quedan; card null = sin cartas.
+   */
+  drawCard(gameId: string, playerColor: string): Promise<{ card: any | null; deck: any[]; discardPile: any[] }> {
+    return new Promise((resolve, reject) => {
+      if (!this.socket?.connected) {
+        reject(new Error('Socket no conectado'));
+        return;
+      }
+      const timer = setTimeout(() => reject(new Error('Timeout esperando confirmación')), TIMEOUTS.SOCKET_ACK_TIMEOUT);
+      this.socket.emit('game:draw', { gameId, playerColor }, (response: any) => {
+        clearTimeout(timer);
+        if (response?.success) {
+          resolve({ card: response.card ?? null, deck: response.deck ?? [], discardPile: response.discardPile ?? [] });
+        } else {
+          reject(new Error(response?.error || 'Error al robar carta'));
+        }
+      });
+    });
+  }
+
   // Enviar carta del juego jugada
   sendPlayCard(gameId: string, card: any, playerColor: string): Promise<any> {
     return new Promise((resolve, reject) => {

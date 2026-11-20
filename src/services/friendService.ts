@@ -16,7 +16,6 @@ export interface FriendUser {
 export interface FriendshipRequest {
   id: string;
   fromUser: FriendUser;
-  toUser: FriendUser;
   createdAt: string;
 }
 
@@ -82,7 +81,21 @@ const getFriendsList = async (): Promise<FriendUser[]> => {
 const getPendingRequests = async (): Promise<FriendshipRequest[]> => {
   try {
     const response = await api.get('/friends/requests');
-    return response.data.requests || [];
+    // Backend devuelve { id, requester: { ...user... }, status, createdAt }
+    return (response.data.requests || [])
+      .filter((r: any) => r.requester)
+      .map((r: any) => ({
+        id: r.id,
+        fromUser: {
+          id: r.requester.id,
+          username: r.requester.username || '',
+          rating: r.requester.rating || 0,
+          gamesPlayed: r.requester.gamesPlayed || 0,
+          gamesWon: r.requester.gamesWon || 0,
+          gamesLost: r.requester.gamesLost || 0,
+        },
+        createdAt: r.createdAt,
+      }));
   } catch (error: any) {
     const message = error.response?.data?.error || 'Error al obtener solicitudes pendientes';
     throw new Error(message);

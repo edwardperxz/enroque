@@ -222,11 +222,12 @@ export const getRankings = async (req: Request, res: Response) => {
     const limit = Math.min(parseInt(req.query.limit as string) || 10, 100);
     const offset = Math.max(parseInt(req.query.offset as string) || 0, 0);
 
-    // Obtener total de usuarios para paginación
-    const total = await prisma.user.count();
+    // Los rivales automáticos del emparejamiento no salen en el ranking.
+    const total = await prisma.user.count({ where: { isBot: false } });
 
     // Obtener usuarios con paginación (solo top 50)
     const users = await prisma.user.findMany({
+      where: { isBot: false },
       orderBy: { rating: 'desc' },
       take: limit,
       skip: offset,
@@ -318,7 +319,7 @@ export const getRankings = async (req: Request, res: Response) => {
           if (currentUser) {
             // Calcular posición del usuario en el ranking total
             const usersAbove = await prisma.user.count({
-              where: { rating: { gt: currentUser.rating } }
+              where: { rating: { gt: currentUser.rating }, isBot: false }
             });
 
             // Calcular racha del usuario

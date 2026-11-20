@@ -41,7 +41,7 @@
     },
     "drawTwo": {
       "name": "Draw Two",
-      "desc": "Revive tus 2 últimas piezas capturadas y pierdes el turno. Tú eliges, una a una, en qué casilla libre de tus dos primeras filas reaparece cada pieza (los peones, solo en la segunda fila)."
+      "desc": "Revive tus 2 últimas piezas capturadas y pierdes el turno (si no te han comido ninguna, te da 2 movimientos). Tú eliges, una a una, en qué casilla libre de tus dos primeras filas reaparece cada pieza (los peones, solo en la segunda fila)."
     },
     "wild": {
       "name": "Wild (Escudo)",

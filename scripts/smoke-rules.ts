@@ -275,7 +275,7 @@ console.log('\nCaptura del rey');
   check('el atacante muere', state2.board.getPieceAt(sq('d1')) === undefined);
   check('el escudo se gasta', state2.players.get('black')!.savedWild === null);
   check('la partida continúa', state2.phase === 'playing');
-  check('el turno pasa al atacante', state2.currentPlayer === 'white');
+  check('el turno es del rescatado', state2.currentPlayer === 'black');
 }
 
 // --------------------------------------------------------- mazo agotado

@@ -33,8 +33,8 @@ import tournamentRoutes from './routes/tournament.routes.js';
 import { goRouter } from './routes/go.routes.js';
 import { createAdminApp, isAdminRequest } from './admin/app.js';
 import { handleSocketMatchmaking, startMatchmakingSweep } from './controllers/matchmaking-controller.js';
-import { validateChessMove, validatePlayerInGame } from './utils/game-validator.js';
-import { finalizeGame, finishIfOver, parseJson, seatControlling, seatPlayerId } from './utils/game-finalizer.js';
+import { getFullRoom, processCard, processDraw, processMove, processResign, processTurnTimeout, processUpdate } from './utils/game-actions.js';
+import { resumeBotGames } from './bot/driver.js';
 import logger from './utils/logger.js';
 import { createNotification } from './controllers/notification-controller.js';
 
@@ -92,52 +92,6 @@ if (process.env.NODE_ENV !== 'production') {
     }
   }
 }
-
-// ---------- Historial de jugadas ----------
-const MOVE_QUALITIES = ['BOOK', 'GOOD', 'REGULAR', 'MISTAKE'];
-/** El cliente puede mandar la calidad en minúsculas: se guarda siempre en mayúsculas. */
-const normalizeQuality = (q: unknown): string => {
-  const v = String(q ?? '').toUpperCase();
-  return MOVE_QUALITIES.includes(v) ? v : 'REGULAR';
-};
-
-/** Jugadas de carta especial que se guardan en el historial (no mueven pieza). */
-const SPECIAL_MOVE_KINDS = ['reverse', 'skip', 'restore', 'rescue'];
-
-/**
- * Guarda una jugada de carta especial (Reverse, Skip, +2, rescate con Wild).
- * El detalle (tipo, carta, piezas recuperadas, ejército tras el Reverse) va en
- * `cardPlayed` como JSON; así no hace falta cambiar el esquema.
- */
-const recordSpecialMove = async (gameId: string, event: any, playerColor: string, userId?: string) => {
-  if (!event || typeof event !== 'object' || !SPECIAL_MOVE_KINDS.includes(event.kind)) return;
-  const restored = Array.isArray(event.restored)
-    ? event.restored.slice(0, 16).map((p: any) => ({
-        type: String(p?.type ?? ''),
-        color: String(p?.color ?? ''),
-        square: String(p?.square ?? ''),
-      }))
-    : [];
-  await prisma.move.create({
-    data: {
-      roomId: gameId,
-      moveNumber: Number.isFinite(Number(event.moveNumber)) ? Number(event.moveNumber) : 0,
-      playerColor: String(event.player || playerColor).toUpperCase() === 'BLACK' ? 'BLACK' : 'WHITE',
-      userId: userId || undefined,
-      pieceType: event.kind === 'rescue' ? 'king' : null,
-      from: null,
-      to: typeof event.to === 'string' ? event.to.slice(0, 4) : '',
-      captured: typeof event.captured === 'string' ? event.captured.slice(0, 12) : null,
-      cardPlayed: JSON.stringify({
-        kind: event.kind,
-        card: event.card ?? null,
-        restored,
-        army: event.army ?? null,
-      }),
-      quality: normalizeQuality(event.quality),
-    },
-  });
-};
 
 // Función helper para verificar CORS
 const checkOrigin = (origin: string | undefined, callback: (err: Error | null, allow?: boolean) => void) => {
@@ -613,123 +567,34 @@ io.on('connection', (socket) => {
     }
   });
 
-  // Movimiento en el juego - Validar y persistir
+  // Jugadas, cartas, rescates, rendición y tiempo agotado: misma lógica que usa
+  // el rival automático del emparejamiento (utils/game-actions).
   socket.on('game:move', async (data, callback) => {
     if (!rateLimitCheck('game:move')) {
       if (callback) callback({ success: false, error: 'Rate limit excedido' });
       return;
     }
-    const { gameId, move, playerColor } = data;
-
     try {
-      // Obtener estado actual del juego
-      const room = await prisma.gameRoom.findUnique({
-        where: { id: gameId }
-      });
-
-      if (!room) {
-        if (callback) callback({ success: false, error: 'Sala no encontrada' });
-        return;
-      }
-
-      // Validar que sea el turno del jugador
-      if (room.currentTurn !== playerColor.toUpperCase()) {
-        if (callback) callback({ success: false, error: 'No es tu turno' });
-        return;
-      }
-
-      // Validar que el jugador pertenezca a la partida
-      const socketUserId = (socket as any).userId;
-      if (socketUserId && !validatePlayerInGame(playerColor, room, socketUserId)) {
-        console.warn(`Usuario ${socketUserId} intentó mover en partida ${gameId} donde no participa`);
-        if (callback) callback({ success: false, error: 'No eres parte de esta partida' });
-        return;
-      }
-
-      // Validar reglas de ajedrez (si el movimiento incluye from/to)
-      if (move.from && move.to && move.pieceType) {
-        // Jugadas que le quedaban antes de esta (para la regla del jaque).
-        const movesBefore = Math.max(
-          room.movesRemaining ?? 0,
-          typeof move.movesRemaining === 'number' ? move.movesRemaining + 1 : 0
-        );
-        const validation = validateChessMove(room.boardState, {
-          from: move.from,
-          to: move.to,
-          pieceType: move.pieceType,
-          captured: move.captured,
-        }, playerColor, movesBefore);
-
-        if (!validation.valid) {
-          console.warn(`Movimiento inválido de ${playerColor} en ${gameId}: ${validation.reason} (${move.from} -> ${move.to})`);
-          if (callback) callback({ success: false, error: `Movimiento inválido: ${validation.reason}` });
-          return;
-        }
-      }
-
-      // Persistir el movimiento
-      const newMove = await prisma.move.create({
-        data: {
-          roomId: gameId,
-          moveNumber: move.moveNumber,
-          playerColor: playerColor.toUpperCase(),
-          pieceType: move.pieceType,
-          from: move.from,
-          to: move.to,
-          captured: move.captured,
-          cardPlayed: move.cardPlayed ? JSON.stringify(move.cardPlayed) : null,
-          quality: normalizeQuality(move.quality)
-        }
-      });
-
-      // Actualizar estado del juego
-      // Solo cambiar de turno cuando movesRemaining llegue a 0
-      const newMovesRemaining = move.movesRemaining !== undefined ? move.movesRemaining : room.movesRemaining;
-      const shouldSwitchTurn = newMovesRemaining <= 0;
-      const currentTurn = playerColor.toUpperCase();
-      const nextTurn = shouldSwitchTurn
-        ? (currentTurn === 'WHITE' ? 'BLACK' : 'WHITE')
-        : currentTurn;
-
-      // turnStartedAt: se actualiza SOLO cuando el turno cambia de jugador
-      const turnStartedAt = shouldSwitchTurn ? new Date() : undefined;
-
-      const updatedRoom = await prisma.gameRoom.update({
-        where: { id: gameId },
-        data: {
-          currentTurn: nextTurn,
-          boardState: move.newBoardState || room.boardState,
-          cardState: move.newCardState || room.cardState,
-          movesRemaining: newMovesRemaining,
-          ...(turnStartedAt ? { turnStartedAt } : {})
-        }
-      });
-
-      await finishIfOver(gameId, move.newBoardState);
-
-      // Obtener estado completo actualizado
-      const fullRoom = await prisma.gameRoom.findUnique({
-        where: { id: gameId },
-        include: {
-          moves: {
-            orderBy: [{ moveNumber: 'asc' }, { timestamp: 'asc' }]
-          }
-        }
-      });
-
-      // Emitir a todos en la sala (incluyendo el que envió)
-      io.to(`game:${gameId}`).emit('game:move', {
-        gameId,
-        move: newMove,
-        state: fullRoom
-      });
-
-      // Confirmar al cliente que el movimiento fue procesado
-      if (callback) callback({ success: true, move: newMove });
-
+      const result = await processMove(data, (socket as any).userId);
+      if (callback) callback(result);
     } catch (error) {
       logger.error('Error al procesar movimiento:', error);
       if (callback) callback({ success: false, error: 'Error al procesar movimiento' });
+    }
+  });
+
+  // Robar carta: la saca el servidor de su mazo secreto (el navegador no conoce el orden)
+  socket.on('game:draw', async (data, callback) => {
+    if (!rateLimitCheck('game:draw')) {
+      if (callback) callback({ success: false, error: 'Rate limit excedido' });
+      return;
+    }
+    try {
+      const result = await processDraw(data, (socket as any).userId);
+      if (callback) callback(result);
+    } catch (error) {
+      logger.error('Error al robar carta:', error);
+      if (callback) callback({ success: false, error: 'Error al robar carta' });
     }
   });
 
@@ -739,83 +604,9 @@ io.on('connection', (socket) => {
       if (callback) callback({ success: false, error: 'Rate limit excedido' });
       return;
     }
-    const { gameId, card, playerColor } = data;
-
     try {
-      const room = await prisma.gameRoom.findUnique({
-        where: { id: gameId }
-      });
-
-      if (!room) {
-        if (callback) callback({ success: false, error: 'Sala no encontrada' });
-        return;
-      }
-
-      // Solo los jugadores de la partida pueden jugar cartas (como en game:move)
-      const socketUserId = (socket as any).userId;
-      if (socketUserId && !validatePlayerInGame(playerColor, room, socketUserId)) {
-        if (callback) callback({ success: false, error: 'No eres parte de esta partida' });
-        return;
-      }
-
-      // Validar que sea el turno del jugador
-      if (typeof playerColor !== 'string' || room.currentTurn !== playerColor.toUpperCase()) {
-        if (callback) callback({ success: false, error: 'No es tu turno' });
-        return;
-      }
-
-      // Actualizar estado del juego y también boardState + movesRemaining si vienen
-      const updateData: any = {
-        cardState: card.newCardState
-      };
-
-      // Si el cliente envía el estado completo del juego, actualizarlo
-      if (card.newBoardState) {
-        updateData.boardState = card.newBoardState;
-      }
-
-      // Actualizar movesRemaining según el efecto de la carta
-      if (card.movesRemaining !== undefined) {
-        updateData.movesRemaining = card.movesRemaining;
-      }
-
-      // Skip y +2 terminan el turno del que saca la carta: el cliente indica
-      // a quién le toca ahora para que el rival no se quede bloqueado.
-      if (card.currentTurn) {
-        updateData.currentTurn = card.currentTurn;
-        // Si cambió el turno, reiniciar el temporizador
-        updateData.turnStartedAt = new Date();
-      }
-
-      const updatedRoom = await prisma.gameRoom.update({
-        where: { id: gameId },
-        data: updateData
-      });
-
-      // Reverse, Skip y +2 quedan en el historial de la partida.
-      await recordSpecialMove(gameId, card.event, playerColor, socketUserId);
-      // Mazo agotado = tablas.
-      await finishIfOver(gameId, card.newBoardState);
-
-      // Obtener estado completo actualizado
-      const fullRoom = await prisma.gameRoom.findUnique({
-        where: { id: gameId },
-        include: {
-          moves: {
-            orderBy: [{ moveNumber: 'asc' }, { timestamp: 'asc' }]
-          }
-        }
-      });
-
-      // Emitir a todos en la sala
-      io.to(`game:${gameId}`).emit('game:play-card', {
-        gameId,
-        card,
-        state: fullRoom
-      });
-
-      if (callback) callback({ success: true });
-
+      const result = await processCard(data, (socket as any).userId);
+      if (callback) callback(result);
     } catch (error) {
       logger.error('Error al procesar carta del juego:', error);
       if (callback) callback({ success: false, error: 'Error al procesar carta' });
@@ -828,50 +619,9 @@ io.on('connection', (socket) => {
       if (callback) callback({ success: false, error: 'Rate limit excedido' });
       return;
     }
-    const { gameId, update, playerColor } = data;
-
     try {
-      const room = await prisma.gameRoom.findUnique({ where: { id: gameId } });
-
-      if (!room) {
-        if (callback) callback({ success: false, error: 'Sala no encontrada' });
-        return;
-      }
-
-      if (room.currentTurn !== playerColor.toUpperCase()) {
-        if (callback) callback({ success: false, error: 'No es tu turno' });
-        return;
-      }
-
-      const updateData: any = {};
-      if (update.newBoardState) updateData.boardState = update.newBoardState;
-      if (update.newCardState) updateData.cardState = update.newCardState;
-      if (update.movesRemaining !== undefined) updateData.movesRemaining = update.movesRemaining;
-      if (update.currentTurn) {
-        updateData.currentTurn = update.currentTurn;
-        // Si cambió el turno, reiniciar el temporizador
-        updateData.turnStartedAt = new Date();
-      }
-
-      await prisma.gameRoom.update({ where: { id: gameId }, data: updateData });
-
-      // Rescate del rey con el Wild: queda en el historial.
-      await recordSpecialMove(gameId, update.event, playerColor, (socket as any).userId);
-      // Rescate imposible (sin Wild) = derrota.
-      await finishIfOver(gameId, update.newBoardState);
-
-      const fullRoom = await prisma.gameRoom.findUnique({
-        where: { id: gameId },
-        include: {
-          moves: {
-            orderBy: [{ moveNumber: 'asc' }, { timestamp: 'asc' }]
-          }
-        }
-      });
-
-      io.to(`game:${gameId}`).emit('game:state', { gameId, state: fullRoom });
-
-      if (callback) callback({ success: true });
+      const result = await processUpdate(data, (socket as any).userId);
+      if (callback) callback(result);
     } catch (error) {
       logger.error('Error al actualizar el estado:', error);
       if (callback) callback({ success: false, error: 'Error al actualizar el estado' });
@@ -880,44 +630,9 @@ io.on('connection', (socket) => {
 
   // Rendición (no valida turno — cualquiera puede rendirse en cualquier momento)
   socket.on('game:resign', async (data, callback) => {
-    const { gameId, playerColor } = data;
-
     try {
-      const room = await prisma.gameRoom.findUnique({ where: { id: gameId } });
-      if (!room) {
-        if (callback) callback({ success: false, error: 'Sala no encontrada' });
-        return;
-      }
-
-      if (room.status !== 'PLAYING') {
-        if (callback) callback({ success: false, error: 'La partida no está en curso' });
-        return;
-      }
-
-      // Gana quien controla el otro ejército (tras un Reverse no es el color inicial).
-      const winner = playerColor.toUpperCase() === 'WHITE' ? 'BLACK' : 'WHITE';
-      const swapped = !!parseJson(room.boardState)?.colorSwapped;
-      const winnerId = seatPlayerId(room, seatControlling(room, winner, swapped));
-
-      await prisma.gameRoom.update({
-        where: { id: gameId },
-        data: {
-          status: 'FINISHED',
-          winnerId: winnerId,
-          finishedAt: new Date(),
-        }
-      });
-
-      // Finalizar partida y actualizar ratings
-      await finalizeGame(gameId, winnerId);
-
-      const fullRoom = await prisma.gameRoom.findUnique({
-        where: { id: gameId },
-        include: { moves: { orderBy: [{ moveNumber: 'asc' }, { timestamp: 'asc' }] } }
-      });
-
-      io.to(`game:${gameId}`).emit('game:state', { gameId, state: fullRoom });
-      if (callback) callback({ success: true });
+      const result = await processResign(data);
+      if (callback) callback(result);
     } catch (error) {
       logger.error('Error al procesar rendición:', error);
       if (callback) callback({ success: false, error: 'Error al procesar rendición' });
@@ -926,21 +641,9 @@ io.on('connection', (socket) => {
 
   // Sincronizar estado completo del juego
   socket.on('game:sync', async (data) => {
-    const { gameId } = data;
-
     try {
-      const room = await prisma.gameRoom.findUnique({
-        where: { id: gameId },
-        include: {
-          moves: {
-            orderBy: [{ moveNumber: 'asc' }, { timestamp: 'asc' }]
-          }
-        }
-      });
-
-      if (room) {
-        socket.emit('game:state', { gameId, state: room });
-      }
+      const room = await getFullRoom(data?.gameId);
+      if (room) socket.emit('game:state', { gameId: data.gameId, state: room });
     } catch (error) {
       logger.error('Error al sincronizar estado:', error);
     }
@@ -948,40 +651,8 @@ io.on('connection', (socket) => {
 
   // Tiempo de turno agotado — cambiar turno al rival
   socket.on('game:turn-timeout', async (data) => {
-    const { gameId, playerColor } = data;
-
     try {
-      const room = await prisma.gameRoom.findUnique({ where: { id: gameId } });
-      if (!room) return;
-
-      // Solo procesar si el turno coincide con el color que agotó el tiempo
-      if (room.status !== 'PLAYING' || room.currentTurn !== String(playerColor).toUpperCase()) return;
-
-      // Puede avisar cualquiera de los dos (si el que tiene el turno abandona, avisa
-      // el rival), así que el servidor comprueba que el tiempo se agotó de verdad.
-      const TURN_TIME_LIMIT_MS = 180_000;
-      const TOLERANCE_MS = 5_000;
-      if (room.turnStartedAt && Date.now() - room.turnStartedAt.getTime() < TURN_TIME_LIMIT_MS - TOLERANCE_MS) return;
-
-      const nextTurn = playerColor.toUpperCase() === 'WHITE' ? 'BLACK' : 'WHITE';
-
-      await prisma.gameRoom.update({
-        where: { id: gameId },
-        data: {
-          currentTurn: nextTurn,
-          movesRemaining: 0,
-          turnStartedAt: new Date()
-        }
-      });
-
-      const fullRoom = await prisma.gameRoom.findUnique({
-        where: { id: gameId },
-        include: {
-          moves: { orderBy: [{ moveNumber: 'asc' }, { timestamp: 'asc' }] }
-        }
-      });
-
-      io.to(`game:${gameId}`).emit('game:state', { gameId, state: fullRoom });
+      await processTurnTimeout(data);
     } catch (error) {
       logger.error('Error al procesar timeout de turno:', error);
     }
@@ -1107,6 +778,9 @@ async function startServer() {
       // Iniciar sweep periódico de matchmaking
       startMatchmakingSweep(io);
       logger.info(`🧹 Sweep de matchmaking activo (cada 30s)`);
+
+      // Partidas contra rivales automáticos que seguían en curso antes del reinicio
+      resumeBotGames().catch((error) => logger.error('Error al reanudar partidas automáticas:', error));
 
       // Limpieza periódica de sesiones expiradas (cada 1 hora)
       setInterval(async () => {

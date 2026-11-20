@@ -27,6 +27,10 @@ model User {
   dayStreak     Int       @default(0) // racha guardada; vale si lastPlayedDay es hoy o ayer
   bestDayStreak Int       @default(0)
   lastPlayedDay String?   // YYYY-MM-DD en la zona horaria de las rachas (STREAK_TZ)
+  // Partidas unranked terminadas: hacen falta UNRANKED_TO_UNLOCK_RANKED para jugar ranked
+  unrankedPlayed Int      @default(0)
+  // Rival automático del emparejamiento (no aparece en el ranking ni puede iniciar sesión)
+  isBot         Boolean   @default(false)
   createdAt     DateTime  @default(now())
   updatedAt     DateTime  @updatedAt
 
@@ -46,6 +50,7 @@ model User {
   @@index([rating])
   @@index([username])
   @@index([createdAt])
+  @@index([isBot])
   @@map("users")
 }
 
@@ -70,7 +75,7 @@ model GameRoom {
   id              String      @id @default(uuid())
   roomCode        String      @unique // Código de 3 dígitos
   status          String      @default("WAITING") // WAITING, PLAYING, FINISHED, ABANDONED
-  matchType       String      @default("PRIVATE") // PRIVATE, MATCHMAKED
+  matchType       String      @default("PRIVATE") // PRIVATE, MATCHMAKED (ranked, con ELO), UNRANKED
   allowSpectators Boolean     @default(true)
 
   // Jugadores (ahora con User IDs opcionales para soportar tanto anónimos como autenticados)
@@ -105,6 +110,7 @@ model GameRoom {
   player1User     User?       @relation("Player1Games", fields: [player1UserId], references: [id])
   player2User     User?       @relation("Player2Games", fields: [player2UserId], references: [id])
   moves           Move[]
+  deckSecret      GameDeckSecret?
 
   @@index([status])
   @@index([roomCode])
@@ -113,6 +119,19 @@ model GameRoom {
   @@index([createdAt])
   @@index([winnerId])
   @@map("game_rooms")
+}
+
+// Orden real del mazo de una partida online. Va aparte de GameRoom para que nunca
+// llegue a los navegadores: ellos solo reciben las cartas que quedan, ordenadas.
+model GameDeckSecret {
+  roomId    String   @id
+  cards     String   // JSON: cartas por robar, la de arriba al final
+  pending   String?  // JSON: carta robada aún sin jugar { card, color, turnKey }
+  updatedAt DateTime @updatedAt
+
+  room      GameRoom @relation(fields: [roomId], references: [id], onDelete: Cascade)
+
+  @@map("game_deck_secrets")
 }
 
 // Modelo de Historial de Partidas (nuevo para estadísticas)

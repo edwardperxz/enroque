@@ -1,11 +1,19 @@
 import api from './api';
 import { socketService } from './socketService';
 
+/** ranked: suma o resta ELO. unranked: sin ELO; hacen falta varias para desbloquear las ranked. */
+export type MatchMode = 'ranked' | 'unranked';
+
 export interface MatchmakingStatus {
   inQueue: boolean;
   queueSize: number;
   rating?: number;
   joinedAt?: number;
+  mode?: MatchMode;
+  /** Partidas unranked terminadas y las que hacen falta para jugar ranked. */
+  unrankedPlayed: number;
+  unrankedRequired: number;
+  rankedUnlocked: boolean;
 }
 
 export interface MatchFoundData {
@@ -14,6 +22,15 @@ export interface MatchFoundData {
   yourColor: 'WHITE' | 'BLACK';
   opponentUsername: string;
   opponentRating: number;
+  mode?: MatchMode;
+}
+
+export interface MatchmakingError {
+  error: string;
+  /** RANKED_LOCKED: aún no jugó las unranked necesarias. */
+  code?: string;
+  unrankedPlayed?: number;
+  unrankedRequired?: number;
 }
 
 /**
@@ -45,13 +62,14 @@ export async function getMatchmakingStatus(): Promise<MatchmakingStatus> {
 /** Última petición de entrada a la cola (evita mandarla dos veces seguidas). */
 let lastJoinAt = 0;
 
-export function joinMatchmakingWS(userId: string, username: string, rating: number) {
+export function joinMatchmakingWS(mode: MatchMode) {
   // En desarrollo la página se monta dos veces y ambas piden entrar: la segunda
   // llegaba tras el emparejamiento y volvía a meter al jugador en la cola.
+  // (Identidad y rating los toma el servidor del token, no de aquí.)
   const now = Date.now();
   if (now - lastJoinAt < 1000) return;
   lastJoinAt = now;
-  socketService.send('matchmaking:join', { userId, username, rating });
+  socketService.send('matchmaking:join', { mode });
 }
 
 /**
@@ -85,7 +103,7 @@ export function onLeft(callback: (data: { message: string }) => void) {
 /**
  * Registrar listener para error
  */
-export function onMMError(callback: (data: { error: string }) => void) {
+export function onMMError(callback: (data: MatchmakingError) => void) {
   socketService.on('matchmaking:error', callback);
 }
 

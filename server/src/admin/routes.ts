@@ -104,11 +104,12 @@ dataRouter.get(
       unread,
       online,
     ] = await Promise.all([
-      prisma.user.count(),
-      prisma.user.count({ where: { createdAt: { gte: since } } }),
-      prisma.user.count({ where: { createdAt: { gte: d7 } } }),
-      prisma.user.count({ where: { lastLoginAt: { gte: d7 } } }),
-      prisma.user.count({ where: { lastLoginAt: { gte: d1 } } }),
+      // Los rivales automáticos del emparejamiento no cuentan como usuarios.
+      prisma.user.count({ where: { isBot: false } }),
+      prisma.user.count({ where: { isBot: false, createdAt: { gte: since } } }),
+      prisma.user.count({ where: { isBot: false, createdAt: { gte: d7 } } }),
+      prisma.user.count({ where: { isBot: false, lastLoginAt: { gte: d7 } } }),
+      prisma.user.count({ where: { isBot: false, lastLoginAt: { gte: d1 } } }),
       prisma.gameRoom.groupBy({ by: ['status'], _count: { _all: true } }),
       prisma.matchHistory.count({ where: { playedAt: { gte: since } } }),
       prisma.tournament.count(),
@@ -119,7 +120,7 @@ dataRouter.get(
     ]);
 
     const [signups, games, matches, clicks, bySource, recentUsers, topPlayers, ratingRows] = await Promise.all([
-      dailyCounts('signups', days),
+      dailyCounts('signups', days, 'AND "isBot" = false'),
       dailyCounts('games', days),
       dailyCounts('matches', days),
       dailyCounts('clicks', days),
@@ -129,18 +130,20 @@ dataRouter.get(
         _count: { _all: true },
       }),
       prisma.user.findMany({
+        where: { isBot: false },
         orderBy: { createdAt: 'desc' },
         take: 6,
         select: { id: true, username: true, email: true, createdAt: true, rating: true },
       }),
       prisma.user.findMany({
+        where: { isBot: false },
         orderBy: { rating: 'desc' },
         take: 6,
         select: { id: true, username: true, rating: true, gamesPlayed: true, gamesWon: true },
       }),
       prisma.$queryRaw<{ bucket: number; count: number }[]>`
         SELECT (floor(rating / 100) * 100)::int AS bucket, count(*)::int AS count
-        FROM users GROUP BY 1 ORDER BY 1`,
+        FROM users WHERE "isBot" = false GROUP BY 1 ORDER BY 1`,
     ]);
 
     const status = Object.fromEntries(gamesByStatus.map((g) => [g.status, g._count._all]));
@@ -208,13 +211,14 @@ dataRouter.get(
     const dir = req.query.dir === 'asc' ? 'asc' : 'desc';
     const where: Prisma.UserWhereInput = search
       ? {
+          isBot: false,
           OR: [
             { username: { contains: search, mode: 'insensitive' } },
             { email: { contains: search, mode: 'insensitive' } },
             { id: search },
           ],
         }
-      : {};
+      : { isBot: false };
     const [total, rows] = await Promise.all([
       prisma.user.count({ where }),
       prisma.user.findMany({

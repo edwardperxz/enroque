@@ -197,6 +197,8 @@ export const GamePage: React.FC = () => {
   const turnManagerRef = useRef(new TurnManager());
   const gameManagerRef = useRef<GameManager | null>(null);
   const isMakingMoveRef = useRef(false);
+  /** Petición de carta al servidor en curso (evita robar dos veces con doble clic). */
+  const drawingRef = useRef(false);
   const executeAITurnRef = useRef<((state: GameState) => void) | null>(null);
   const lastAITurnNumberRef = useRef<number>(-1);
 
@@ -520,7 +522,7 @@ export const GamePage: React.FC = () => {
         saveAIGame(gs);
 
         // Si la carta es Skip o +2, endTurn ya se llam internamente.
-        if (drawResult.card && (drawResult.card.type === 'skip' || drawResult.card.type === 'draw-two')) {
+        if (drawResult.card && (drawResult.card.type === 'skip' || drawResult.card.type === 'draw-two') && gs.movesRemaining === 0) {
           setMessage(describeCardEffect(t, drawResult.effect, drawResult.card) || '');
           setGameState({ ...gs });
           saveAIGame(gs);
@@ -555,16 +557,10 @@ export const GamePage: React.FC = () => {
         if (rescueResult.success) {
           setMessage(translateReason(t, rescueResult.reason));
           soundManager.play('wild-apply');
-          setGameState({ ...gs });
-          // Despus del rescate, turno pasa al atacante (IA de nuevo)
-          // Pero ya acabamos de terminar el turno del humano, as que la IA
-          // necesita su propio startTurn.
-          const aiResult = turnMgr.startTurn(gs);
-          if (!aiResult.skipped) {
-            setMessage(`${translateReason(t, rescueResult.reason)} → ${describeCardEffect(t, aiResult.effect, aiResult.card) || translateReason(t, aiResult.reason)}`);
-          }
+          // El turno sigue siendo de la IA rescatada: saca su carta.
           setGameState({ ...gs });
           saveAIGame(gs);
+          setIsMyTurn(gs.currentPlayer === colorFor(gs) && gs.phase === 'playing');
         }
         return;
       }
@@ -578,18 +574,11 @@ export const GamePage: React.FC = () => {
 
       if (decision.moves.length === 0) {
         turnMgr.endTurn(gs);
+        // Pasa al humano: saca él su carta.
+        setMessage(t('game:effects.aiNoMoves'));
         setGameState({ ...gs });
         saveAIGame(gs);
-        // Pasar al humano
-        const humanResult = turnMgr.startTurn(gs);
-        if (!humanResult.skipped) {
-          setMessage(describeCardEffect(t, humanResult.effect, humanResult.card) || translateReason(t, humanResult.reason) || '');
-          soundManager.playCard(humanResult.card);
-        } else {
-          setMessage(t('game:effects.aiNoMoves') + ' ' + translateReason(t, humanResult.reason));
-        }
-        setGameState({ ...gs });
-        saveAIGame(gs);
+        setIsMyTurn(gs.currentPlayer === colorFor(gs) && gs.phase === 'playing');
         return;
       }
 
@@ -817,18 +806,11 @@ export const GamePage: React.FC = () => {
         if (rescueResult.success) {
           setMessage(translateReason(t, rescueResult.reason));
           soundManager.play('wild-apply');
+          // El turno sigue siendo de la IA rescatada, que saca su carta:
+          // el trigger de la IA la relanza.
           setGameState({ ...gs });
           saveAIGame(gs);
-
-          // Despus del rescate, turno pasa al atacante (humano)
-          // La IA gast su turno en el rescate, as que el humano saca carta
-          const humanResult = turnMgr.startTurn(gs);
-          if (!humanResult.skipped) {
-            setMessage(`${translateReason(t, rescueResult.reason)} → ${describeCardEffect(t, humanResult.effect, humanResult.card) || translateReason(t, humanResult.reason) || ''}`);
-            soundManager.playCard(humanResult.card);
-          }
-          setGameState({ ...gs });
-          saveAIGame(gs);
+          setIsMyTurn(gs.currentPlayer === colorFor(gs) && gs.phase === 'playing');
         } else {
           setGameState({ ...gs });
         }
@@ -1513,6 +1495,28 @@ export const GamePage: React.FC = () => {
 
     const currentState = gm.getState();
     const actingColor = colorFor(currentState);
+
+    // Online la carta la saca el servidor (el orden del mazo no llega al navegador):
+    // se pone encima del mazo local y se aplica con el mismo código de siempre.
+    if (!isVsAI && id) {
+      if (drawingRef.current) return;
+      drawingRef.current = true;
+      try {
+        const drawn = await socketService.drawCard(id, actingColor.toUpperCase());
+        // Sin cartas: el servidor cierra la partida en tablas y manda el estado.
+        if (!drawn.card) return;
+        const latest = gm.getState();
+        if (latest.phase !== 'playing' || latest.movesRemaining > 0 || latest.currentPlayer !== colorFor(latest)) return;
+        latest.deck.setCards([...drawn.deck, drawn.card]);
+        latest.deck.setDiscardPile(drawn.discardPile);
+      } catch (error) {
+        console.error('[GamePage] Error al robar carta:', error);
+        setTimeout(() => syncWithServer(), 300);
+        return;
+      } finally {
+        drawingRef.current = false;
+      }
+    }
     const historyBefore = currentState.moveHistory.length;
 
     // Con un +2 el jugador elige dónde reaparece cada pieza (placeRestoredPiece).
@@ -2331,6 +2335,28 @@ export const GamePage: React.FC = () => {
           />
         )}
       </main>
+
+      {/* +2: aviso animado con la pieza que se va a revivir (no bloquea el tablero) */}
+      {isPlacingRestore && gameState?.pendingRestore && (() => {
+        const restoreColor = gameState.pendingRestore.color;
+        const nextType = gameState.captureTracker.peekNextRestore(restoreColor);
+        if (!nextType) return null;
+        const preview = PieceFactory.create(nextType, restoreColor, { file: 'a', rank: 1 });
+        const remaining = gameState.pendingRestore.remaining;
+        return (
+          <div className="revive-banner" role="status" aria-live="polite" key={`${nextType}-${remaining}`}>
+            <div className="revive-piece-wrap">
+              <span className="revive-glow" aria-hidden="true" />
+              <PieceSvg piece={preview} className="revive-piece-svg" />
+            </div>
+            <div className="revive-text">
+              <span className="revive-kicker">{t('game:reviveKicker', { count: remaining })}</span>
+              <strong className="revive-title">{t('game:reviveTitle', { piece: getPieceLabel(t, nextType) })}</strong>
+              <span className="revive-hint">{t('game:reviveHint')}</span>
+            </div>
+          </div>
+        );
+      })()}
 
       {/* Coronación: elegir pieza */}
       {pendingPromotion && (

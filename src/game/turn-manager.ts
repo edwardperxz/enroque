@@ -169,6 +169,16 @@ export class TurnManager {
         gameState.movesRemaining = 0;
         const color = gameState.currentPlayer;
         const available = gameState.captureTracker.getCapturedPieces(color).length;
+        // Sin piezas comidas no hay nada que revivir: en vez de un turno perdido
+        // (un segundo Skip), el +2 da 2 movimientos.
+        if (available === 0) {
+          gameState.movesRemaining = DRAW_TWO_RESTORE;
+          return {
+            type: 'moves',
+            moves: DRAW_TWO_RESTORE,
+            description: `+2: no tenías piezas comidas. Tienes ${DRAW_TWO_RESTORE} movimientos.`
+          };
+        }
         const canPlace = gameState.captureTracker.getNextRestoreSquares(color, gameState.board).length > 0;
         if (options.chooseRestoreSquares && available > 0 && canPlace) {
           gameState.pendingRestore = {
@@ -590,10 +600,11 @@ export class TurnManager {
     gameState.phase = 'playing';
     gameState.enPassant = null;
 
-    // El turno pasa al atacante; el rescatado gastó su turno en el rescate.
+    // El turno es del rescatado: saca carta para poder salir del jaque. Si se lo
+    // pasáramos al atacante, quien estaba en jaque quedaba casi sin reacción.
     gameState.movesRemaining = 0;
     gameState.currentCard = null;
-    gameState.currentPlayer = capturedKingColor === 'white' ? 'black' : 'white';
+    gameState.currentPlayer = capturedKingColor;
     gameState.turnNumber++;
 
     return {

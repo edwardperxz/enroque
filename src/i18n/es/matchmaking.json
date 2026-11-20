@@ -20,5 +20,21 @@
     "La carta Reverse te hace cambiar de bando. ¡Mira bien el tablero!",
     "Con +2 recuperas piezas capturadas, pero pierdes el turno.",
     "Skip te deja sin turno: a veces conviene no arriesgar."
-  ]
+  ],
+  "mode": {
+    "choose": "Elige cómo quieres jugar",
+    "unranked": {
+      "label": "Unranked",
+      "desc": "Partidas sin ELO: tu rating no cambia. Ideal para calentar y practicar."
+    },
+    "ranked": {
+      "label": "Ranked",
+      "desc": "Compite de verdad: ganar sube tu ELO y perder lo baja."
+    },
+    "progress": "Para desbloquear Ranked: {{played}}/{{required}}",
+    "locked_one": "Juega {{count}} partida unranked más para desbloquearla",
+    "locked_other": "Juega {{count}} partidas unranked más para desbloquearla",
+    "lockedError_one": "Las ranked aún están bloqueadas: te falta {{count}} partida unranked.",
+    "lockedError_other": "Las ranked aún están bloqueadas: te faltan {{count}} partidas unranked."
+  }
 }

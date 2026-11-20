@@ -8,6 +8,9 @@ const DECK_COMPOSITION = {
   /** Rango de cartas numéricas con 1 copia por color */
   SINGLE_VALUE_MIN: 3,
   SINGLE_VALUE_MAX: 5,
+  /** Colores que llevan el 5; en el resto ese hueco es un segundo 3 (balance:
+   *  una sola carta de 5 decidía demasiadas partidas). */
+  COLORS_WITH_FIVE: 2,
 } as const;
 
 /** Cantidad de cartas Wild en el mazo (2 porque cada jugador empieza con 1) */
@@ -26,20 +29,24 @@ export class GameDeck {
 
     // Cartas numéricas 1-5:
     // 1 y 2: dos por color (8 cada una) - movimientos cortos comunes
-    // 3, 4 y 5: una por color (4 cada una) - movimientos largos, más raros
-    for (const color of colors) {
+    // 3, 4 y 5: una por color, salvo el 5, que solo está en dos colores (en los
+    // otros dos su hueco es un segundo 3): 3 x6, 4 x4, 5 x2
+    colors.forEach((color, colorIndex) => {
       for (let value = 1; value <= DECK_COMPOSITION.DUPLICATE_VALUE_MAX; value++) {
         this.cards.push(GameCardFactory.createNumberCard(color, value, 0));
         this.cards.push(GameCardFactory.createNumberCard(color, value, 1));
       }
-      for (let value = DECK_COMPOSITION.SINGLE_VALUE_MIN; value <= DECK_COMPOSITION.SINGLE_VALUE_MAX; value++) {
-        this.cards.push(GameCardFactory.createNumberCard(color, value));
+      for (let value: number = DECK_COMPOSITION.SINGLE_VALUE_MIN; value <= DECK_COMPOSITION.SINGLE_VALUE_MAX; value++) {
+        const swapFive = value === DECK_COMPOSITION.SINGLE_VALUE_MAX && colorIndex >= DECK_COMPOSITION.COLORS_WITH_FIVE;
+        this.cards.push(swapFive
+          ? GameCardFactory.createNumberCard(color, 3, 1)
+          : GameCardFactory.createNumberCard(color, value));
       }
       // Especiales: una de cada por color = 12
       this.cards.push(GameCardFactory.createReverse(color));
       this.cards.push(GameCardFactory.createSkip(color));
       this.cards.push(GameCardFactory.createDrawTwo(color));
-    }
+    });
 
     // Wild cards (4 total) - se guardan como comodines
     for (let i = 0; i < WILD_CARD_COUNT; i++) {

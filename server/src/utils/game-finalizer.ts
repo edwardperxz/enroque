@@ -30,6 +30,8 @@ export async function finalizeGame(
     // Solo las partidas de emparejamiento cambian el rating; las privadas entre dos
     // cuentas también quedan en el historial (para poder abrir su análisis), sin ELO.
     const rated = room.matchType === 'MATCHMAKED';
+    // Las unranked tampoco cambian el ELO, pero cuentan para desbloquear las ranked.
+    const unranked = room.matchType === 'UNRANKED';
 
     // Solo procesar si ambos jugadores tienen userId (partidas entre usuarios)
     if (!room.player1UserId || !room.player2UserId) {
@@ -98,6 +100,7 @@ export async function finalizeGame(
         rating: newRating1,
         ratingPeak: Math.max(player1.ratingPeak, player1.rating, newRating1), // El pico histórico nunca baja
         gamesPlayed: { increment: 1 },
+        unrankedPlayed: unranked ? { increment: 1 } : undefined,
         gamesWon: winnerId === room.player1UserId ? { increment: 1 } : undefined,
         gamesLost: winnerId === room.player2UserId ? { increment: 1 } : undefined,
       }
@@ -109,6 +112,7 @@ export async function finalizeGame(
         rating: newRating2,
         ratingPeak: Math.max(player2.ratingPeak, player2.rating, newRating2), // El pico histórico nunca baja
         gamesPlayed: { increment: 1 },
+        unrankedPlayed: unranked ? { increment: 1 } : undefined,
         gamesWon: winnerId === room.player2UserId ? { increment: 1 } : undefined,
         gamesLost: winnerId === room.player1UserId ? { increment: 1 } : undefined,
       }

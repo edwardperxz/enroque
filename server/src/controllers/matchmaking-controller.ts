@@ -3,6 +3,18 @@ import { HTTP_STATUS, errorResponse } from '../utils/http-status.js';
 import { prisma, connectedUsers, getIO } from '../index.js';
 import logger from '../utils/logger.js';
 import crypto from 'crypto';
+import { pickBot } from '../bot/pool.js';
+import { busyBots, startBotGame } from '../bot/driver.js';
+import { NEMESIS_CHANCE } from '../bot/nemesis.js';
+
+/** ranked: cambia el ELO. unranked: no lo cambia y sirve para desbloquear las ranked. */
+export type MatchMode = 'ranked' | 'unranked';
+/** Partidas unranked terminadas que hacen falta para jugar ranked. */
+export const UNRANKED_TO_UNLOCK_RANKED = 5;
+/** matchType de la sala según el modo (MATCHMAKED = ranked, como hasta ahora). */
+const MATCH_TYPE: Record<MatchMode, string> = { ranked: 'MATCHMAKED', unranked: 'UNRANKED' };
+export const parseMode = (raw: unknown): MatchMode => (raw === 'ranked' ? 'ranked' : 'unranked');
+const RANKED_LOCKED_MSG = 'Juega antes partidas unranked para desbloquear las ranked';
 
 // Cola de matchmaking: usuarios buscando partida
 interface QueueEntry {
@@ -11,7 +23,17 @@ interface QueueEntry {
   rating: number;
   socketId: string;
   joinedAt: number;
+  mode: MatchMode;
+  /**
+   * Desde cuándo se le puede dar un rival automático si ninguna persona aparece
+   * (entre 5 y 15 s de espera: primero siempre se intenta con jugadores reales).
+   */
+  botAt: number;
 }
+
+const BOT_WAIT_MIN = 5_000;
+const BOT_WAIT_MAX = 15_000;
+const botDeadline = (joinedAt: number) => joinedAt + BOT_WAIT_MIN + crypto.randomInt(0, BOT_WAIT_MAX - BOT_WAIT_MIN + 1);
 
 const matchmakingQueue = new Map<string, QueueEntry>();
 
@@ -126,12 +148,20 @@ export const joinQueue = async (req: Request, res: Response) => {
       return res.status(HTTP_STATUS.BAD_REQUEST).json(errorResponse('No estás conectado por WebSocket'));
     }
 
+    const mode = parseMode(req.body?.mode);
+    if (mode === 'ranked' && user.unrankedPlayed < UNRANKED_TO_UNLOCK_RANKED) {
+      return res.status(HTTP_STATUS.FORBIDDEN).json(errorResponse(RANKED_LOCKED_MSG));
+    }
+
+    const joinedAt = Date.now();
     const entry: QueueEntry = {
       userId,
       username: user.username,
       rating: user.rating,
       socketId,
-      joinedAt: Date.now(),
+      joinedAt,
+      mode,
+      botAt: botDeadline(joinedAt),
     };
 
     matchmakingQueue.set(userId, entry);
@@ -193,12 +223,18 @@ export const getQueueStatus = async (req: Request, res: Response) => {
 
     const inQueue = matchmakingQueue.has(userId);
     const entry = matchmakingQueue.get(userId);
+    const user = await prisma.user.findUnique({ where: { id: userId }, select: { unrankedPlayed: true, rating: true } });
+    const unrankedPlayed = user?.unrankedPlayed ?? 0;
 
     res.status(200).json({
       inQueue,
       queueSize: matchmakingQueue.size,
-      rating: entry?.rating,
+      rating: entry?.rating ?? user?.rating,
       joinedAt: entry?.joinedAt,
+      mode: entry?.mode,
+      unrankedPlayed,
+      unrankedRequired: UNRANKED_TO_UNLOCK_RANKED,
+      rankedUnlocked: unrankedPlayed >= UNRANKED_TO_UNLOCK_RANKED,
     });
   } catch (error) {
     logger.error('Error al obtener estado de la cola:', error);
@@ -224,6 +260,7 @@ function tryFindMatch(entry: QueueEntry): { player1: QueueEntry; player2: QueueE
 
   for (const [otherId, other] of matchmakingQueue) {
     if (otherId === entry.userId) continue;
+    if (other.mode !== entry.mode) continue;
 
     const ratingDiff = Math.abs(other.rating - entry.rating);
     const range = Math.max(allowedRange(entry, now), allowedRange(other, now));
@@ -238,13 +275,54 @@ function tryFindMatch(entry: QueueEntry): { player1: QueueEntry; player2: QueueE
   return best ? { player1: entry, player2: best } : null;
 }
 
-/** Recorre la cola (primero quien más espera) y empareja todo lo que pueda. */
+/**
+ * Recorre la cola (primero quien más espera) y empareja todo lo que pueda entre
+ * personas. Solo quien sigue solo tras su espera (5-15 s) recibe un rival automático.
+ */
 async function runMatchmaking(): Promise<void> {
   const waiting = [...matchmakingQueue.values()].sort((a, b) => a.joinedAt - b.joinedAt);
   for (const entry of waiting) {
     if (!matchmakingQueue.has(entry.userId)) continue; // ya emparejado en esta vuelta
     const matched = tryFindMatch(entry);
     if (matched) await startMatch(matched.player1, matched.player2);
+  }
+
+  const now = Date.now();
+  for (const entry of waiting) {
+    if (matchmakingQueue.get(entry.userId) !== entry || now < entry.botAt) continue;
+    await startBotMatch(entry);
+  }
+}
+
+/** Partida contra un rival automático de rating parecido (sale de la cola antes de crearla). */
+async function startBotMatch(entry: QueueEntry): Promise<void> {
+  matchmakingQueue.delete(entry.userId);
+  recentlyMatched.set(entry.userId, Date.now());
+  try {
+    // Unranked: a veces toca un némesis (imposible de ganar); si están ocupados, uno normal.
+    const busy = busyBots();
+    const wantNemesis = entry.mode === 'unranked' && Math.random() < NEMESIS_CHANCE;
+    const bot = wantNemesis
+      ? await pickBot(entry.rating, busy, true).catch(() => pickBot(entry.rating, busy))
+      : await pickBot(entry.rating, busy);
+    const botEntry: QueueEntry = {
+      userId: bot.id,
+      username: bot.username,
+      rating: bot.rating,
+      socketId: '',
+      joinedAt: entry.joinedAt,
+      mode: entry.mode,
+      botAt: entry.botAt,
+    };
+    const roomId = await createMatchedRoom(entry, botEntry);
+    startBotGame(roomId, bot.id, entry.rating, bot.nemesis);
+  } catch (error) {
+    logger.error('No se pudo crear la partida con rival automático:', error);
+    recentlyMatched.delete(entry.userId);
+    // Vuelve a la cola; se reintenta en unos segundos.
+    if (!matchmakingQueue.has(entry.userId)) {
+      matchmakingQueue.set(entry.userId, { ...entry, botAt: Date.now() + BOT_WAIT_MIN });
+    }
   }
 }
 
@@ -273,7 +351,7 @@ async function startMatch(p1: QueueEntry, p2: QueueEntry): Promise<void> {
 /**
  * Crear una sala para dos jugadores emparejados y notificarlos.
  */
-async function createMatchedRoom(p1: QueueEntry, p2: QueueEntry) {
+async function createMatchedRoom(p1: QueueEntry, p2: QueueEntry): Promise<string> {
   // Determinar color basado en rating (menor rating = blancas para ventaja)
   const p1White = p1.rating <= p2.rating;
   const white = p1White ? p1 : p2;
@@ -335,7 +413,7 @@ async function createMatchedRoom(p1: QueueEntry, p2: QueueEntry) {
       status: 'PLAYING',
       startedAt: new Date(),
       turnStartedAt: new Date(),
-      matchType: 'MATCHMAKED',
+      matchType: MATCH_TYPE[p1.mode],
       player1Id: white.userId,
       player1UserId: white.userId,
       player1Name: white.username,
@@ -361,7 +439,8 @@ async function createMatchedRoom(p1: QueueEntry, p2: QueueEntry) {
   const matchData = {
     roomId: room.id,
     roomCode: room.roomCode,
-    matchType: 'MATCHMAKED',
+    matchType: MATCH_TYPE[p1.mode],
+    mode: p1.mode,
     whitePlayer: { username: white.username, rating: white.rating },
     blackPlayer: { username: black.username, rating: black.rating },
   };
@@ -390,7 +469,11 @@ async function createMatchedRoom(p1: QueueEntry, p2: QueueEntry) {
     });
   }
 
-  logger.info(`🎯 Match encontrado: ${white.username} (${white.rating}) vs ${black.username} (${black.rating}) — Sala ${roomCode}`);
+  logger.info(
+    `🎯 Match ${p1.mode}: ${white.username} (${white.rating}) vs ${black.username} (${black.rating}) — Sala ${roomCode}` +
+      (!white.socketId || !black.socketId ? ' · rival automático' : '')
+  );
+  return room.id;
 }
 
 /**
@@ -425,7 +508,7 @@ async function generateRoomCode(): Promise<string> {
  */
 export function handleSocketMatchmaking(io: any, socket: any) {
   // Unirse a la cola de matchmaking
-  socket.on('matchmaking:join', async () => {
+  socket.on('matchmaking:join', async (payload?: { mode?: string }) => {
     try {
       // Identidad y rating salen del token y de la base de datos, nunca de lo que
       // envía el cliente (se podía suplantar a otro o inventarse el rating).
@@ -440,12 +523,13 @@ export function handleSocketMatchmaking(io: any, socket: any) {
         return;
       }
 
+      const mode = parseMode(payload?.mode);
       joining.add(userId);
-      let user: { username: string; rating: number } | null;
+      let user: { username: string; rating: number; unrankedPlayed: number } | null;
       try {
         user = await prisma.user.findUnique({
           where: { id: userId },
-          select: { username: true, rating: true },
+          select: { username: true, rating: true, unrankedPlayed: true },
         });
       } finally {
         joining.delete(userId);
@@ -454,23 +538,36 @@ export function handleSocketMatchmaking(io: any, socket: any) {
         socket.emit('matchmaking:error', { error: 'Usuario no encontrado' });
         return;
       }
+      if (mode === 'ranked' && user.unrankedPlayed < UNRANKED_TO_UNLOCK_RANKED) {
+        socket.emit('matchmaking:error', {
+          error: RANKED_LOCKED_MSG,
+          code: 'RANKED_LOCKED',
+          unrankedPlayed: user.unrankedPlayed,
+          unrankedRequired: UNRANKED_TO_UNLOCK_RANKED,
+        });
+        return;
+      }
       // Pudo emparejarse mientras se consultaba la base de datos.
       if (justMatched(userId)) return;
 
       // Volver a entrar (otra pestaña, reconexión): se actualiza el socket y se
-      // conserva el tiempo de espera.
+      // conserva el tiempo de espera (si sigue en el mismo modo).
       const previous = matchmakingQueue.get(userId);
+      const keep = previous && previous.mode === mode ? previous : undefined;
+      const joinedAt = keep?.joinedAt ?? Date.now();
       const entry: QueueEntry = {
         userId,
         username: user.username,
         rating: user.rating,
         socketId: socket.id,
-        joinedAt: previous?.joinedAt ?? Date.now(),
+        joinedAt,
+        mode,
+        botAt: keep?.botAt ?? botDeadline(joinedAt),
       };
 
       matchmakingQueue.set(userId, entry);
       socket.emit('matchmaking:queued', { position: matchmakingQueue.size, rating: user.rating });
-      logger.info(`🔎 ${user.username} (${user.rating}) busca partida · en cola: ${matchmakingQueue.size}`);
+      logger.info(`🔎 ${user.username} (${user.rating}) busca partida ${mode} · en cola: ${matchmakingQueue.size}`);
 
       // Intentar match ya (si no, lo hará el ciclo periódico)
       const matched = tryFindMatch(entry);

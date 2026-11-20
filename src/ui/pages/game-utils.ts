@@ -131,6 +131,7 @@ export const describeCardEffect = (
   switch (effect.type) {
     case 'moves':
       if (card?.type === 'wild') return t('game:effects.wildAgain') + youHave;
+      if (card?.type === 'draw-two') return t('game:noPiecesToRestore') + '.' + youHave;
       return t('game:effects.number', { value: card?.value ?? moves, count: moves });
     case 'save-wild':
       return t('game:wildSaved') + '.' + youHave;

@@ -190,8 +190,22 @@ describe('Card Effects (direct)', () => {
     const gm = new GameManager(); const tm = new TurnManager(); const gs = gm.getState();
     while (gs.deck.draw()) {} while (gs.deck.getDiscardPile().length > 0) gs.deck.getDiscardPile().pop();
     gs.deck.setCards([GameCardFactory.createDrawTwo('green')]);
+    // Sin piezas comidas no hay nada que revivir: da 2 movimientos.
     tm.startTurn(gs);
+    expect(gs.movesRemaining).toBe(2);
+  });
+
+  it('Draw-Two con piezas comidas: revive y termina el turno', () => {
+    const gm = new GameManager(); const tm = new TurnManager(); const gs = gm.getState();
+    while (gs.deck.draw()) {} while (gs.deck.getDiscardPile().length > 0) gs.deck.getDiscardPile().pop();
+    const pawn = gs.board.getPieceAt({ file: 'a', rank: 2 })!;
+    gs.board.removePiece({ file: 'a', rank: 2 });
+    gs.captureTracker.addCapturedPiece(pawn);
+    gs.deck.setCards([GameCardFactory.createDrawTwo('green')]);
+    const r = tm.startTurn(gs);
+    expect(r.effect?.restoredPieces?.length).toBe(1);
     expect(gs.movesRemaining).toBe(0);
+    expect(gs.currentPlayer).toBe('black');
   });
 
   it('Wild: save shield + 2 moves', () => {

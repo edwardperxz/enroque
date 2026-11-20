@@ -12,9 +12,9 @@
  *   4. IA (ahora blancas) roba un 4: d3, Dh5, Dxf7, Dxe8 — captura al rey.
  *   5. Jugador usa su Wild: el rey vuelve y la dama atacante desaparece.
  *
- * Después la partida es libre, salvo las dos cartas siguientes: la IA roba un
- * 1 (no le alcanza para capturar al rey, que ya no tiene Wild) y el jugador un
- * +2, para que el caballo explique el +2 antes de que la IA pueda ganar.
+ * Después la partida es libre, salvo las dos cartas siguientes: tras el rescate
+ * el turno sigue siendo del jugador, que roba un +2 (el caballo lo explica), y
+ * luego la IA roba un 1 (no le alcanza para capturar al rey, que ya no tiene Wild).
  * El ataque abre con d3 y no con Ac4 a propósito: el alfil en c4 dejaba Axf7+
  * y Axe8, dos jugadas para ganar nada más acabar el tutorial.
  *
@@ -50,8 +50,8 @@ const SCRIPT_CARDS: ((c: GameCard) => boolean)[] = [
   (c) => c.type === 'skip',
   (c) => c.type === 'reverse',
   (c) => c.type === 'number' && c.value === 4,
-  (c) => c.type === 'number' && c.value === 1,
   (c) => c.type === 'draw-two',
+  (c) => c.type === 'number' && c.value === 1,
 ];
 
 /** Coloca en lo alto del mazo (se roba con pop) las cartas del guion. */

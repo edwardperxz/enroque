@@ -56,14 +56,32 @@ export class CaptureTracker {
 
   /** Casillas libres donde puede revivir una pieza `type` de `color` (sin tipo: las dos filas). */
   static getRestoreSquares(color: PieceColor, board: ChessBoard, type?: PieceType): Position[] {
+    // Alfil: si ya queda un alfil propio en casillas de un color, el revivido
+    // debe ir al color contrario (siempre uno en claras y otro en oscuras).
+    const blockedParities = type === 'bishop' ? CaptureTracker.bishopParities(color, board) : new Set<number>();
+    const allowAny = blockedParities.size >= 2;
     const squares: Position[] = [];
     for (const rank of CaptureTracker.restoreRanks(color, type)) {
       for (let file = 1; file <= 8; file++) {
         const pos: Position = { file: PositionUtils.numberToFile(file), rank };
-        if (!board.getPieceAt(pos)) squares.push(pos);
+        if (board.getPieceAt(pos)) continue;
+        if (!allowAny && blockedParities.has((file + rank) % 2)) continue;
+        squares.push(pos);
       }
     }
     return squares;
+  }
+
+  /** Paridades ((columna+fila)%2) de las casillas ocupadas por alfiles propios en el tablero. */
+  private static bishopParities(color: PieceColor, board: ChessBoard): Set<number> {
+    const parities = new Set<number>();
+    for (let rank = 1; rank <= 8; rank++) {
+      for (let file = 1; file <= 8; file++) {
+        const p = board.getPieceAt({ file: PositionUtils.numberToFile(file), rank: rank as Rank });
+        if (p && p.type === 'bishop' && p.color === color) parities.add((file + rank) % 2);
+      }
+    }
+    return parities;
   }
 
   /** Casillas libres donde puede revivir la próxima pieza del +2 (vacío si no hay ninguna). */

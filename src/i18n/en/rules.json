@@ -41,7 +41,7 @@
     },
     "drawTwo": {
       "name": "Draw Two",
-      "desc": "Bring back your last 2 captured pieces and lose your turn. You choose, one at a time, which free square in your first two rows each piece returns to (pawns only on the second row). Fair trade."
+      "desc": "Bring back your last 2 captured pieces and lose your turn (if none were captured, you get 2 moves instead). You choose, one at a time, which free square in your first two rows each piece returns to (pawns only on the second row). Fair trade."
     },
     "wild": {
       "name": "Wild (Shield)",

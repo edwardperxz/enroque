@@ -1,8 +1,9 @@
 /**
- * MatchmakingPage — búsqueda online automática.
- * Empieza a buscar al entrar; muestra un radar con tu ficha, el tiempo de búsqueda,
- * la cola y consejos de juego, y al encontrar rival enseña el enfrentamiento antes
- * de entrar a la sala.
+ * MatchmakingPage — búsqueda online.
+ * Primero se elige el modo: Unranked (sin ELO) o Ranked (se desbloquea tras jugar
+ * unas cuantas unranked). Mientras busca muestra un radar con tu ficha, el tiempo de
+ * búsqueda, la cola y consejos de juego, y al encontrar rival enseña el
+ * enfrentamiento antes de entrar a la sala.
  */
 
 import React, { useState, useEffect, useRef } from 'react';
@@ -18,9 +19,11 @@ import {
   onLeft,
   onMMError,
   offMatchmaking,
+  getMatchmakingStatus,
   type MatchFoundData,
+  type MatchMode,
 } from '../../services/matchmakingService';
-import { GlobeSimple, Warning, Star, X, Users, Timer, Lightbulb, ArrowClockwise, Lightning } from '@phosphor-icons/react';
+import { GlobeSimple, Warning, Star, X, Users, Timer, Lightbulb, ArrowClockwise, Lightning, Lock, Trophy, GameController } from '@phosphor-icons/react';
 import BackButton from '../components/BackButton';
 import { PageHeader } from '../components/PageHeader';
 import { soundManager } from '../../services/soundManager';
@@ -28,6 +31,8 @@ import './matchmaking.css';
 
 /** Tiempo que se muestra el enfrentamiento antes de entrar a la sala. */
 const FOUND_DELAY_MS = 1400;
+/** Unranked necesarias para jugar ranked (el servidor manda el valor real). */
+const UNRANKED_TO_UNLOCK = 5;
 
 const formatTime = (seconds: number): string => {
   const m = Math.floor(seconds / 60);
@@ -46,6 +51,10 @@ export const MatchmakingPage: React.FC = () => {
   const [error, setError] = useState('');
   const [found, setFound] = useState<MatchFoundData | null>(null);
   const [tip, setTip] = useState(0);
+  /** Modo elegido (null = pantalla de elección). */
+  const [mode, setMode] = useState<MatchMode | null>(null);
+  const [progress, setProgress] = useState<{ played: number; required: number } | null>(null);
+  const modeRef = useRef<MatchMode>('unranked');
 
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const connectedHandlerRef = useRef<(() => void) | null>(null);
@@ -59,8 +68,30 @@ export const MatchmakingPage: React.FC = () => {
     }
   };
 
-  const startSearch = () => {
+  const required = progress?.required ?? UNRANKED_TO_UNLOCK;
+  const played = Math.min(progress?.played ?? 0, required);
+  const rankedLocked = !progress || progress.played < progress.required;
+
+  // Partidas unranked jugadas (para saber si las ranked están desbloqueadas)
+  useEffect(() => {
     if (!user) return;
+    let alive = true;
+    getMatchmakingStatus()
+      .then((st) => {
+        if (alive) setProgress({ played: st.unrankedPlayed ?? 0, required: st.unrankedRequired ?? UNRANKED_TO_UNLOCK });
+      })
+      .catch(() => {
+        if (alive) setProgress({ played: 0, required: UNRANKED_TO_UNLOCK });
+      });
+    return () => {
+      alive = false;
+    };
+  }, [user]);
+
+  const startSearch = (chosen: MatchMode = modeRef.current) => {
+    if (!user) return;
+    modeRef.current = chosen;
+    setMode(chosen);
     setError('');
     setSearching(true);
     setQueueTime(0);
@@ -71,7 +102,7 @@ export const MatchmakingPage: React.FC = () => {
     socketService.connect(localStorage.getItem('accessToken') || undefined);
     // Unirse a la cola ya, o en cuanto conecte (un solo listener, que se quita al salir)
     if (connectedHandlerRef.current) socketService.off('connected', connectedHandlerRef.current);
-    const join = () => joinMatchmakingWS(user.id, user.username, user.rating);
+    const join = () => joinMatchmakingWS(chosen);
     if (socketService.isConnected()) {
       join();
     } else {
@@ -85,19 +116,12 @@ export const MatchmakingPage: React.FC = () => {
     }
   };
 
-  // Empieza a buscar automáticamente al entrar
-  useEffect(() => {
-    if (!user || searching) return;
-    startSearch();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [user]);
-
   // Si el socket se reconecta mientras se busca (caída de red, reinicio del
   // servidor), la cola del servidor ya no nos tiene: hay que volver a entrar.
   // Antes la pantalla seguía en «Buscando…» para siempre.
   useEffect(() => {
     if (!searching || !user) return;
-    const rejoin = () => joinMatchmakingWS(user.id, user.username, user.rating);
+    const rejoin = () => joinMatchmakingWS(modeRef.current);
     socketService.on('connected', rejoin);
     return () => socketService.off('connected', rejoin);
   }, [searching, user]);
@@ -109,11 +133,15 @@ export const MatchmakingPage: React.FC = () => {
     return () => clearInterval(id);
   }, [searching, tips]);
 
+  /** Cancela la búsqueda y vuelve a la elección de modo. */
   const handleCancelSearch = () => {
     if (!user) return;
     stopTimer();
     leaveMatchmakingWS(user.id);
-    navigate('/dashboard');
+    setSearching(false);
+    setQueueTime(0);
+    setQueuePosition(0);
+    setMode(null);
   };
 
   // Eventos del servidor
@@ -139,9 +167,17 @@ export const MatchmakingPage: React.FC = () => {
       setQueuePosition(0);
     });
     onMMError((data) => {
-      setError(data.error);
-      setSearching(false);
       stopTimer();
+      setSearching(false);
+      if (data.code === 'RANKED_LOCKED') {
+        const req = data.unrankedRequired ?? UNRANKED_TO_UNLOCK;
+        const done = data.unrankedPlayed ?? 0;
+        setProgress({ played: done, required: req });
+        setError(t('matchmaking:mode.lockedError', { count: Math.max(1, req - done) }));
+        setMode(null);
+        return;
+      }
+      setError(data.error);
     });
     return () => {
       offMatchmaking();
@@ -167,9 +203,11 @@ export const MatchmakingPage: React.FC = () => {
           <div className="mmk-error" role="alert">
             <Warning size={22} weight="fill" />
             <span>{error}</span>
-            <button type="button" className="dsh-btn dsh-btn--yellow mmk-retry" onClick={startSearch}>
-              <ArrowClockwise size={16} weight="bold" /> {t('matchmaking:retry')}
-            </button>
+            {mode && (
+              <button type="button" className="dsh-btn dsh-btn--yellow mmk-retry" onClick={() => startSearch()}>
+                <ArrowClockwise size={16} weight="bold" /> {t('matchmaking:retry')}
+              </button>
+            )}
           </div>
         )}
 
@@ -178,6 +216,9 @@ export const MatchmakingPage: React.FC = () => {
             /* Enfrentamiento */
             <div className="mmk-versus">
               <h2 className="mmk-title"><Lightning size={26} weight="fill" /> {t('matchmaking:matchFound')}</h2>
+              <span className={`mmk-mode-badge is-${found.mode ?? modeRef.current}`}>
+                {t(`matchmaking:mode.${found.mode ?? modeRef.current}.label`)}
+              </span>
               <div className="mmk-versus-row">
                 <div className="mmk-player">
                   <span className="mmk-avatar">{initial}</span>
@@ -192,6 +233,37 @@ export const MatchmakingPage: React.FC = () => {
                 </div>
               </div>
               <p className="mmk-entering">{t('matchmaking:entering')}</p>
+            </div>
+          ) : !mode ? (
+            /* Elección de modo */
+            <div className="mmk-modes">
+              <h2 className="mmk-title">{t('matchmaking:mode.choose')}</h2>
+              <div className="mmk-mode-grid">
+                <button type="button" className="mmk-mode dsh-c-green" onClick={() => startSearch('unranked')}>
+                  <GameController size={30} weight="fill" />
+                  <strong>{t('matchmaking:mode.unranked.label')}</strong>
+                  <span>{t('matchmaking:mode.unranked.desc')}</span>
+                  {rankedLocked && progress && (
+                    <span className="mmk-mode-progress">
+                      <span className="mmk-mode-bar"><span style={{ width: `${(played / required) * 100}%` }} /></span>
+                      {t('matchmaking:mode.progress', { played, required })}
+                    </span>
+                  )}
+                </button>
+                <button
+                  type="button"
+                  className={`mmk-mode dsh-c-yellow ${rankedLocked ? 'is-locked' : ''}`}
+                  onClick={() => startSearch('ranked')}
+                  disabled={rankedLocked}
+                >
+                  {rankedLocked ? <Lock size={30} weight="fill" /> : <Trophy size={30} weight="fill" />}
+                  <strong>{t('matchmaking:mode.ranked.label')}</strong>
+                  <span>{t('matchmaking:mode.ranked.desc')}</span>
+                  {rankedLocked && progress && (
+                    <span className="mmk-mode-lock">{t('matchmaking:mode.locked', { count: Math.max(1, required - played) })}</span>
+                  )}
+                </button>
+              </div>
             </div>
           ) : (
             /* Buscando */
@@ -215,6 +287,7 @@ export const MatchmakingPage: React.FC = () => {
               </div>
 
               <h2 className="mmk-title">{t('matchmaking:searching')}</h2>
+              <span className={`mmk-mode-badge is-${mode}`}>{t(`matchmaking:mode.${mode}.label`)}</span>
               <p className="mmk-sub">{t('matchmaking:searchingSub')}</p>
 
               <ul className="mmk-stats">

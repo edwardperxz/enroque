@@ -37,6 +37,8 @@ export interface BoardState {
   flipped?: boolean;
   /** Jugadas que le quedaban al jugador en ese momento (estado completo del cliente). */
   movesRemaining?: number;
+  /** Captura al paso disponible (estado completo del cliente). */
+  enPassant?: { target?: Position; victim?: Position; byColor?: PieceColor } | null;
 }
 
 export interface MoveData {
@@ -183,7 +185,8 @@ function simulatesMoveLeavesKingInCheck(
 }
 
 function validatePieceMove(
-  board: ServerBoard, piece: Piece, from: Position, to: Position, isCapture: boolean
+  board: ServerBoard, piece: Piece, from: Position, to: Position, isCapture: boolean,
+  enPassantTarget?: Position | null
 ): boolean {
   const fd = Math.abs(fileToNumber(to.file) - fileToNumber(from.file));
   const rd = Math.abs(to.rank - from.rank);
@@ -199,8 +202,10 @@ function validatePieceMove(
         const mid: Position = { file: from.file, rank: (from.rank + dir) as Rank };
         return !board.getPieceAt(mid) && !board.getPieceAt(to);
       }
-      // Captura diagonal
-      if (fd === 1 && rankDiff === dir) return isCapture;
+      // Captura diagonal (también al paso, sobre la casilla que saltó el peón rival)
+      if (fd === 1 && rankDiff === dir) {
+        return isCapture || (!!enPassantTarget && enPassantTarget.file === to.file && enPassantTarget.rank === to.rank);
+      }
       return false;
     }
     case 'rook':
@@ -318,8 +323,12 @@ export function validateChessMove(
 
     const isCapture = !!targetPiece;
 
+    // Casilla de captura al paso: solo vale contra el peón del rival que acaba de saltar.
+    const ep = boardState.enPassant;
+    const enPassantTarget = ep?.target && ep.byColor && ep.byColor !== expectedColor ? ep.target : null;
+
     // Validar movimiento según tipo de pieza
-    if (!validatePieceMove(board, piece, from, to, isCapture)) {
+    if (!validatePieceMove(board, piece, from, to, isCapture, enPassantTarget)) {
       return { valid: false, reason: `Movimiento de ${piece.type} inválido` };
     }
 

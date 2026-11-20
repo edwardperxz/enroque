@@ -136,7 +136,8 @@ export async function login(req: Request, res: Response): Promise<void> {
 
     // Buscar usuario por email
     const user = await prisma.user.findUnique({ where: { email } });
-    if (!user) {
+    // Las cuentas de los rivales automáticos no pueden iniciar sesión.
+    if (!user || user.isBot) {
       res.status(HTTP_STATUS.UNAUTHORIZED).json(errorResponse('Email o contraseña incorrectos'));
       return;
     }

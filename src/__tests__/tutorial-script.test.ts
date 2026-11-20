@@ -50,9 +50,15 @@ describe('Tutorial de la primera partida', () => {
 
     expect(tm.attemptKingRescue(gs).success).toBe(true);
     expect(getTutorialStep(gs, human())).toBe('free');
-    expect(gs.currentPlayer).toBe('white'); // le toca a la IA, ya sin guion
+    expect(gs.currentPlayer).toBe('black'); // el turno sigue siendo del jugador
+
+    // Al jugador le sale el +2 y recupera su peón.
+    const plus2 = tm.startTurn(gs);
+    expect(plus2.card?.type).toBe('draw-two');
+    expect(plus2.effect?.restoredPieces?.map((p) => p.type)).toEqual(['pawn']);
 
     // La IA roba un 1: ninguna pieza blanca llega al rey de e8 en una jugada.
+    expect(gs.currentPlayer).toBe('white');
     expect(tm.startTurn(gs).card).toMatchObject({ type: 'number', value: 1 });
     const king = { file: 'e', rank: 8 } as const;
     for (const [, p] of gs.board.pieces) {
@@ -60,11 +66,5 @@ describe('Tutorial de la primera partida', () => {
       const hits = tm.getValidMoves(gs, p.position).some((m) => m.file === king.file && m.rank === king.rank);
       expect(hits, `${p.type} en ${p.position.file}${p.position.rank} alcanza al rey`).toBe(false);
     }
-    move('a2', 'a3');
-
-    // Al jugador le sale el +2 y recupera su peón.
-    const plus2 = tm.startTurn(gs);
-    expect(plus2.card?.type).toBe('draw-two');
-    expect(plus2.effect?.restoredPieces?.map((p) => p.type)).toEqual(['pawn']);
   });
 });
