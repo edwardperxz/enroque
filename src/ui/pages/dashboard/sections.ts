@@ -11,7 +11,7 @@ export type SectionColor = 'red' | 'blue' | 'green' | 'yellow' | 'wild';
 export type SectionGlyph = 'number' | 'reverse' | 'skip' | 'draw-two' | 'wild';
 
 export type SectionId =
-  | 'online' | 'create' | 'join' | 'ai'
+  | 'unranked' | 'ranked' | 'create' | 'join' | 'ai'
   | 'profile' | 'rankings' | 'history' | 'friends'
   | 'tournaments' | 'achievements' | 'rules' | 'settings';
 
@@ -32,7 +32,9 @@ export interface DashboardSection {
 }
 
 export const SECTIONS: DashboardSection[] = [
-  { id: 'online', route: '/matchmaking', group: 'play', color: 'red', glyph: 'draw-two', icon: GlobeSimple, square: [2, 5], hasCta: true, hasHint: true },
+  // Cada modo entra directo a la búsqueda (MatchmakingPage arranca con ?mode=).
+  { id: 'unranked', route: '/matchmaking?mode=unranked', group: 'play', color: 'red', glyph: 'draw-two', icon: GlobeSimple, square: [2, 5], hasCta: true, hasHint: true },
+  { id: 'ranked', route: '/matchmaking?mode=ranked', group: 'play', color: 'yellow', glyph: 'draw-two', icon: Trophy, square: [4, 6], hasCta: true, hasHint: true },
   { id: 'create', route: '/rooms/create', group: 'play', color: 'blue', glyph: 'reverse', icon: GameController, square: [5, 5], hasCta: true },
   { id: 'join', route: null, group: 'play', color: 'green', glyph: 'skip', icon: LinkSimple, square: [1, 3], hasCta: true },
   { id: 'ai', route: '/play-ai', group: 'play', color: 'wild', glyph: 'wild', icon: Robot, square: [6, 3], hasCta: true, hasHint: true },

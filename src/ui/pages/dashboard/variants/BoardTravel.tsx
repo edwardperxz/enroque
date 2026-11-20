@@ -1,6 +1,7 @@
 import React, { Suspense, lazy, useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
+import { useRankedLock } from '../useRankedLock';
 import { ArrowRight } from '@phosphor-icons/react';
 import { SECTIONS } from '../sections';
 import { MiniCard } from '../SectionCard';
@@ -17,6 +18,7 @@ type Data = ReturnType<typeof useDashboardData>;
 export const BoardTravel: React.FC<{ data: Data }> = ({ data }) => {
   const { t } = useTranslation();
   const navigate = useNavigate();
+  const rankedLock = useRankedLock();
   /**
    * preview: lo que señala el cursor ahora mismo (resalta casilla y leyenda).
    * target: el último objetivo señalado; se MANTIENE al sacar el cursor
@@ -74,14 +76,16 @@ export const BoardTravel: React.FC<{ data: Data }> = ({ data }) => {
     const s = SECTIONS[i];
     setTravel(null);
     setOccupied(i);
-    if (s.route) {
+    if (s.id === 'ranked' && rankedLock.locked) {
+      // Competitivo bloqueado: el panel muestra el progreso, no se navega
+    } else if (s.route) {
       soundManager.play('card-draw');
       window.setTimeout(() => navigate(s.route!), 220);
     } else {
       // "Unirse" no navega: enfoca el formulario del panel
       window.setTimeout(() => document.getElementById('dsh-join-code')?.focus({ preventScroll: true }), 50);
     }
-  }, [navigate]);
+  }, [navigate, rankedLock.locked]);
 
   const onKeyDown = (e: React.KeyboardEvent) => {
     const n = SECTIONS.length;
@@ -148,6 +152,10 @@ export const BoardTravel: React.FC<{ data: Data }> = ({ data }) => {
             <p className="dsh-board-detail-desc">{t(`dashboard:sections.${section.id}.desc`)}</p>
             {section.id === 'join' ? (
               <JoinRoomForm />
+            ) : section.id === 'ranked' && rankedLock.locked ? (
+              <button type="button" className="dsh-btn dsh-btn--ghost dsh-btn--locked" disabled>
+                {t('dashboard:rankedLock.progress', { played: rankedLock.played, required: rankedLock.required })}
+              </button>
             ) : (
               <button type="button" className={`dsh-btn dsh-btn--${section.color}`} onClick={() => select(shown)} disabled={travel !== null}>
                 {t('dashboard:board.jumpTo', { section: labels[section.id] })} <ArrowRight size={18} weight="bold" />

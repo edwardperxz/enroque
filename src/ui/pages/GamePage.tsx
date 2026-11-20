@@ -24,11 +24,15 @@ import type { GameCard } from '../../cards/card';
 import { GameChat } from '../components/GameChat';
 import { LanguageToggle } from '../components/LanguageToggle';
 import { SafeHTML } from '../components/SafeHTML';
-import { ChartBar, Check, Copy, ShieldCheck, ArrowsClockwise, ClockCounterClockwise, CaretDown, ArrowCounterClockwise, X, List, ChatCircleDots, Question, SpeakerHigh, SpeakerSlash } from '@phosphor-icons/react';
+import { Check, Copy, ShieldCheck, ArrowsClockwise, ClockCounterClockwise, CaretDown, X, List, ChatCircleDots, Question, SpeakerHigh, SpeakerSlash } from '@phosphor-icons/react';
 import './game/game.css';
 import { RoomData, getPieceLabel, PROMOTION_CHOICES, serializeGameState, parseSquare, describeCardEffect, translateReason, toServerEvent, moveFromServerRow } from './game-utils';
 import { MoveEntry, isSpecialMove } from '../components/MoveEntry';
 import { GuestEndModal } from './game/GuestEndModal';
+import { GameEndScreen } from './game/GameEndScreen';
+import { useTurnAlert } from './game/useTurnAlert';
+import { useTwoTapConfirm } from './game/useTwoTapConfirm';
+import { SpecialCardToast } from './game/SpecialCardToast';
 import { TutorHorse, type TutorDialog } from './game/TutorHorse';
 import {
   getTutorialStep, markTutorialDone, rigTutorialDeck,
@@ -77,7 +81,6 @@ export const GamePage: React.FC = () => {
   const [pendingPromotion, setPendingPromotion] = useState<{ from: Position; to: Position } | null>(null);
   const [showRules, setShowRules] = useState(false);
   const [syncing, setSyncing] = useState(false);
-  const [showResignConfirm, setShowResignConfirm] = useState(false);
   const [showMoveHistory, setShowMoveHistory] = useState(true);
   const historyListRef = useRef<HTMLOListElement>(null);
   /** Tira horizontal de jugadas (vertical/móvil). */
@@ -88,9 +91,15 @@ export const GamePage: React.FC = () => {
   const [gameId, setGameId] = useState<string>('');
   /** Temporizador de turno (segundos restantes). null = sin lmite. */
   const [turnTimer, setTurnTimer] = useState<number | null>(null);
+  const [rescueSignal, setRescueSignal] = useState(0);
   /** Cómo terminó la partida (para el texto del aviso final). */
   const [endReason, setEndReason] = useState<'resign' | 'king' | 'checkmate' | null>(null);
   const TURN_TIME_LIMIT = 180; // 3 minutos por turno
+  /** Ausencia vigilada por el servidor (ranked): quién falta y hasta cuándo. */
+  const [absence, setAbsence] = useState<{ userId: string; deadline: number } | null>(null);
+  /** Usuarios con socket en la sala (null = aún sin datos de presencia). */
+  const [onlineIds, setOnlineIds] = useState<string[] | null>(null);
+  const [nowMs, setNowMs] = useState(() => Date.now());
 
   // AI mode state
   const [isVsAI, setIsVsAI] = useState(false);
@@ -103,7 +112,7 @@ export const GamePage: React.FC = () => {
   const guestFlag = !!(location.state as any)?.guest;
   const isGuest = guestFlag && !user;
   /** Primera partida sin cuenta: inicio guionizado con el caballo como guía. */
-  const isTutorial = isGuest && !!(location.state as any)?.tutorial;
+  const isTutorial = (isGuest || !!(location.state as any)?.vsAI) && !!(location.state as any)?.tutorial;
   const tutorialRef = useRef(isTutorial);
   tutorialRef.current = isTutorial;
   /** Hasta cuándo habla el caballo (más un rato de lectura): la IA no juega antes. */
@@ -234,6 +243,12 @@ export const GamePage: React.FC = () => {
     socketService.on('game:move', handleOpponentMove);
     socketService.on('game:play-card', handleCardPlayed);
     socketService.on('player:joined', handlePlayerJoined);
+    const onAbsence = (d: any) => { if (d?.gameId === id) setAbsence({ userId: d.userId, deadline: d.deadline }); };
+    const onAbsenceCleared = (d: any) => { if (d?.gameId === id) setAbsence(null); };
+    const onPresence = (d: any) => { if (d?.gameId === id && Array.isArray(d?.userIds)) setOnlineIds(d.userIds); };
+    socketService.on('game:absence', onAbsence);
+    socketService.on('game:absence-cleared', onAbsenceCleared);
+    socketService.on('game:presence', onPresence);
     const onConnected = () => {
       setConnectionStatus('connected');
       setSyncing(false);
@@ -257,9 +272,14 @@ export const GamePage: React.FC = () => {
       socketService.off('game:move', handleOpponentMove);
       socketService.off('game:play-card', handleCardPlayed);
       socketService.off('player:joined', handlePlayerJoined);
+      socketService.off('game:absence', onAbsence);
+      socketService.off('game:absence-cleared', onAbsenceCleared);
+      socketService.off('game:presence', onPresence);
       socketService.off('connected', onConnected);
       socketService.off('disconnected', onDisconnected);
       socketService.leaveGame(id!);
+      setAbsence(null);
+      setOnlineIds(null);
     };
   }, [id]);
 
@@ -1426,6 +1446,7 @@ export const GamePage: React.FC = () => {
     setIsMyTurn(newState.currentPlayer === colorFor(newState));
     setMessage(translateReason(t, result.reason));
     soundManager.play('wild-apply');
+    if (result.success) setRescueSignal(n => n + 1);
 
     if (!isVsAI && id) {
       try {
@@ -1477,8 +1498,10 @@ export const GamePage: React.FC = () => {
       }
     }
 
-    setShowResignConfirm(false);
   }, [id, colorFor, isVsAI, saveAIGame, t]);
+
+  const { armed: resignArmed, tap: resignTap } = useTwoTapConfirm(handleResign);
+  useTurnAlert(turnTimer, gameState?.currentPlayer === (gameState ? colorFor(gameState) : null));
 
   const handleDrawCard = useCallback(async () => {
     const gm = gameManagerRef.current;
@@ -1739,6 +1762,32 @@ export const GamePage: React.FC = () => {
     return () => window.removeEventListener('keydown', onKey);
   }, []);
 
+  // Cuenta atrás de la ausencia en ranked: un tic por segundo mientras dure.
+  useEffect(() => {
+    if (!absence) return;
+    setNowMs(Date.now());
+    const iv = window.setInterval(() => setNowMs(Date.now()), 1000);
+    return () => window.clearInterval(iv);
+  }, [absence]);
+
+  // Al terminar la partida ya no hay ausencia que vigilar
+  useEffect(() => {
+    if (room?.status && room.status !== 'PLAYING') setAbsence(null);
+  }, [room?.status]);
+
+  const opponentUserId: string | undefined = room
+    ? (seatIsPlayer1 ? room.player2UserId : room.player1UserId) || undefined
+    : undefined;
+  /** Rival en la sala: undefined si no se puede saber (IA, anónimo o sin datos). */
+  const opponentOnline: boolean | undefined =
+    isVsAI || waitingForPlayer || !opponentUserId || !onlineIds ? undefined : onlineIds.includes(opponentUserId);
+  const absenceSecs = absence ? Math.max(0, Math.ceil((absence.deadline - nowMs) / 1000)) : 0;
+  const absenceIsMe = !!absence && !!user?.id && absence.userId === user.id;
+  const fmtClock = (secs: number) => `${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, '0')}`;
+  const connectionLabel = connectionStatus === 'connected'
+    ? t('game:header.connected')
+    : connectionStatus === 'connecting' ? t('game:header.connecting') : t('game:presence.reconnecting');
+
   if (loading) {
     return (
       <div className="game-loading fade-in">
@@ -1764,6 +1813,25 @@ export const GamePage: React.FC = () => {
     );
   }
 
+  // Sala cerrada por inactividad (nadie conectado durante un rato)
+  if (!isVsAI && room?.status === 'ABANDONED') {
+    return (
+      <div className="game-loading fade-in">
+        <img src="/logo-principal.svg" alt="" className="loading-icon" />
+        <img src="/wordmark.svg" alt="ENROQUE" className="wordmark-img loading-wordmark" />
+        <div className="error-banner" role="alert">{t('game:presence.roomClosed')}</div>
+        <div className="modal-actions">
+          <button className="modal-btn modal-btn-primary" onClick={() => { soundManager.play('button-click'); navigate('/rooms/create'); }}>
+            {t('game:presence.createRoom')}
+          </button>
+          <button className="modal-btn modal-btn-secondary" onClick={() => { soundManager.play('button-click'); navigate('/'); }}>
+            {t('game:presence.home')}
+          </button>
+        </div>
+      </div>
+    );
+  }
+
 
   /**
    * Aviso de rey capturado con el botón del Wild. En el tutorial sale cuando el
@@ -1785,35 +1853,14 @@ export const GamePage: React.FC = () => {
   /** El motivo real del final: rendición o rey capturado sin escudo. */
   const finishedText = (): string => {
     // El mate ya no termina la partida: si no hubo rendición, se ganó capturando el rey.
-    if (endReason === 'resign') return iWon ? t('game:modals.opponentResigned') : t('game:modals.youResigned');
+    const code = room?.endReason as string | undefined;
+    if (code === 'ABANDON') return iWon ? t('game:endReason.abandonWin') : t('game:endReason.abandonLoss');
+    if (code === 'TIMEOUT') return iWon ? t('game:endReason.timeoutWin') : t('game:endReason.timeoutLoss');
+    if (code === 'CHECKMATE') return `${t('game:endReason.CHECKMATE')} · ${iWon ? t('game:modals.victoryText') : t('game:modals.defeatText')}`;
+    if (endReason === 'resign' || code === 'SURRENDER') return iWon ? t('game:modals.opponentResigned') : t('game:modals.youResigned');
     return iWon ? t('game:modals.victoryText') : t('game:modals.defeatText');
   };
 
-  /** Botones del aviso de fin de partida (con cuenta). */
-  const endActions = (
-    <div className="modal-actions">
-      <button
-        className="modal-btn modal-btn-secondary"
-        onClick={() => { soundManager.play('button-click'); navigate(`/analysis/${gameId}`); }}
-      >
-        <ChartBar size={18} weight="fill" /> {t('game:modals.analyze')}
-      </button>
-      {isVsAI && (
-        <button
-          className="modal-btn modal-btn-secondary"
-          onClick={() => { soundManager.play('button-click'); navigate('/play-ai'); }}
-        >
-          <ArrowCounterClockwise size={18} weight="bold" /> {t('game:modals.playAgain')}
-        </button>
-      )}
-      <button
-        className="modal-btn modal-btn-primary"
-        onClick={() => { soundManager.play('button-click'); navigate('/dashboard'); }}
-      >
-        {t('game:modals.backHome')}
-      </button>
-    </div>
-  );
 
   return (
     <div className="game-page">
@@ -1871,15 +1918,15 @@ export const GamePage: React.FC = () => {
           <LanguageToggle />
 
           {/* Conexin */}
-          {!isVsAI && <div className={`conn-dot conn-${connectionStatus}`} title={connectionStatus}></div>}
+          {!isVsAI && <div className={`conn-dot conn-${connectionStatus}`} title={connectionLabel}></div>}
 
           {/* Rendirse */}
           {gameState?.phase === 'playing' && (
             <button
-              onClick={() => { soundManager.play('button-click'); setShowResignConfirm(true); }}
-              className="btn-icon btn-resign"
-              title={t('game:header.resign')}
-              aria-label={t('game:header.resign')}
+              onClick={() => { soundManager.play('button-click'); resignTap(); }}
+              className={`btn-icon btn-resign${resignArmed ? ' is-armed' : ''}`}
+              title={resignArmed ? t('game:resignSure') : t('game:header.resign')}
+              aria-label={resignArmed ? t('game:resignSure') : t('game:header.resign')}
             >
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
                 <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
@@ -1931,7 +1978,7 @@ export const GamePage: React.FC = () => {
             {!isVsAI && (
               <div className="mm-connection-status">
                 <div className={`conn-dot conn-${connectionStatus}`} />
-                <span>{connectionStatus === 'connected' ? t('game:header.connected') : connectionStatus === 'connecting' ? t('game:header.connecting') : t('game:header.disconnected')}</span>
+                <span>{connectionLabel}</span>
               </div>
             )}
 
@@ -1994,14 +2041,14 @@ export const GamePage: React.FC = () => {
             {gameState?.phase === 'playing' && (
               <button
                 className="mobile-menu-item danger"
-                onClick={() => { soundManager.play('button-click'); setMenuOpen(false); setShowResignConfirm(true); }}
+                onClick={() => { soundManager.play('button-click'); resignTap(); }}
               >
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
                   <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
                   <polyline points="16 17 21 12 16 7"></polyline>
                   <line x1="21" y1="12" x2="9" y2="12"></line>
                 </svg>
-                <span>{t('game:header.resign')}</span>
+                <span>{resignArmed ? t('game:resignSure') : t('game:header.resign')}</span>
               </button>
             )}
 
@@ -2079,7 +2126,20 @@ export const GamePage: React.FC = () => {
             movesRemaining={gameState?.movesRemaining ?? 0}
             thinking={isVsAI && isThinking}
             hasShield={!waitingForPlayer && opponentHasShield}
+            online={opponentOnline}
           />
+
+          {/* Ranked: el rival se fue y el servidor cuenta atrás para darte la victoria */}
+          {absence && !absenceIsMe && room?.status === 'PLAYING' && (
+            <div className="error-banner gp-absence-banner" role="status" aria-live="polite">
+              {t('game:presence.opponentLeft', { time: fmtClock(absenceSecs) })}
+            </div>
+          )}
+          {absence && absenceIsMe && room?.status === 'PLAYING' && absenceSecs > 0 && (
+            <div className="error-banner gp-absence-banner" role="alert">
+              {t('game:presence.comeBack', { count: absenceSecs })}
+            </div>
+          )}
 
           <section className="gp-board-area" aria-label={t('common:accessibility.board')}>
             {waitingForPlayer ? (
@@ -2385,23 +2445,7 @@ export const GamePage: React.FC = () => {
         </div>
       )}
 
-      {/* Confirmación de rendición */}
-      {showResignConfirm && (
-        <div className="modal-overlay fade-in" onClick={() => setShowResignConfirm(false)}>
-          <div className="modal-card modal-danger" role="dialog" aria-modal="true" aria-labelledby="modal-resign-title" onClick={(e) => e.stopPropagation()}>
-            <h2 className="modal-title" id="modal-resign-title">{t('game:modals.resignTitle')}</h2>
-            <p className="modal-text">{t('game:modals.resignText')}</p>
-            <div className="modal-actions">
-              <button className="modal-btn" onClick={() => setShowResignConfirm(false)}>
-                {t('game:modals.keepPlaying')}
-              </button>
-              <button className="modal-btn modal-btn-primary" onClick={handleResign}>
-                {t('game:modals.resignButton')}
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+      <SpecialCardToast card={gameState?.currentCard ?? null} controlled={gameState ? colorFor(gameState) : null} rescueSignal={rescueSignal} />
 
       {/* Rey capturado: rescate con el Wild (en el tutorial va dentro de la zona de juego) */}
       {!isTutorial && kingLostModal}
@@ -2427,28 +2471,16 @@ export const GamePage: React.FC = () => {
         />
       )}
 
-      {/* Fin de partida */}
-      {isFinished && !isGuest && (
-        <div className="modal-overlay fade-in">
-          <div className={`modal-card ${iWon ? 'modal-win' : 'modal-danger'}`} role="dialog" aria-modal="true" aria-labelledby="modal-finished-title">
-            <img src="/logo-principal.svg" alt="" className="modal-logo" />
-            <h2 className="modal-title" id="modal-finished-title">{iWon ? t('game:modals.victory') : t('game:modals.defeat')}</h2>
-            <p className="modal-text">{finishedText()}</p>
-            {endActions}
-          </div>
-        </div>
-      )}
-
-      {/* Tablas (ahogado o mazo agotado) */}
-      {gameState?.phase === 'draw' && !isGuest && (
-        <div className="modal-overlay fade-in">
-          <div className="modal-card" role="dialog" aria-modal="true" aria-labelledby="modal-draw-title">
-            <img src="/logo-principal.svg" alt="" className="modal-logo" />
-            <h2 className="modal-title" id="modal-draw-title">{t('game:modals.drawTitle')}</h2>
-            <p className="modal-text">{t('game:modals.drawText')}</p>
-            {endActions}
-          </div>
-        </div>
+      {/* Fin de partida (victoria, derrota o tablas) */}
+      {(isFinished || gameState?.phase === 'draw') && !isGuest && (
+        <GameEndScreen
+          gameId={gameId}
+          outcome={gameState?.phase === 'draw' ? 'draw' : iWon ? 'win' : 'loss'}
+          title={gameState?.phase === 'draw' ? t('game:modals.drawTitle') : iWon ? t('game:modals.victory') : t('game:modals.defeat')}
+          resultText={gameState?.phase === 'draw' ? t('game:modals.drawText') : finishedText()}
+          matchType={(room as { matchType?: string | null } | null)?.matchType}
+          isVsAI={isVsAI}
+        />
       )}
 
       {/* Reglas de la variante */}

@@ -89,6 +89,10 @@ export interface RoomData {
   roomCode: string;
   status: string;
   player1Id: string;
+  player1UserId?: string | null;
+  player2UserId?: string | null;
+  /** Motivo de fin (CHECKMATE, DRAW, SURRENDER, ABANDON, TIMEOUT, INACTIVITY). */
+  endReason?: string | null;
   player2Id: string | null;
   player1Name: string;
   player2Name: string | null;

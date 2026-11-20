@@ -20,5 +20,22 @@
   "casualGame": "Casual game",
   "anonymous": "AI / Anonymous",
   "casual": "Casual game",
-  "loadError": "Couldn't load your history from the server."
+  "loadError": "Couldn't load your history from the server.",
+  "abandoned": "Abandoned",
+  "endReasonLabel": "Reason",
+  "endReasons": {
+    "CHECKMATE": "Checkmate",
+    "DRAW": "Draw",
+    "SURRENDER": "Resignation",
+    "ABANDON": "Abandonment",
+    "TIMEOUT": "Time",
+    "INACTIVITY": "Inactivity"
+  },
+  "types": {
+    "PRIVATE": "Private",
+    "MATCHMAKED": "Ranked",
+    "UNRANKED": "Casual"
+  },
+  "movesCount_one": "{{count}} move",
+  "movesCount_other": "{{count}} moves"
 }

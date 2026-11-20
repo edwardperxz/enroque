@@ -22,14 +22,14 @@
     "Skip te deja sin turno: a veces conviene no arriesgar."
   ],
   "mode": {
-    "choose": "Elige cómo quieres jugar",
+    "choose": "¿Cómo quieres jugar?",
     "unranked": {
       "label": "Unranked",
-      "desc": "Partidas sin ELO: tu rating no cambia. Ideal para calentar y practicar."
+      "desc": "Sin ELO. Para practicar."
     },
     "ranked": {
       "label": "Ranked",
-      "desc": "Compite de verdad: ganar sube tu ELO y perder lo baja."
+      "desc": "Gana o pierde ELO."
     },
     "progress": "Para desbloquear Ranked: {{played}}/{{required}}",
     "locked_one": "Juega {{count}} partida unranked más para desbloquearla",

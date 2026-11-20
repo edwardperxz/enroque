@@ -1,7 +1,11 @@
-import { prisma } from '../index.js';
+import { prisma, getIO } from '../index.js';
+import { onRoomChanged } from '../bot/driver.js';
 import { calculateNewRatings } from './elo.js';
 import logger from './logger.js';
 import { registerOnlineDay } from './day-streak.js';
+
+/** Cambio de rating de un jugador en una partida puntuada (evento `game:rating`). */
+export interface RatingUpdate { userId: string; before: number; after: number }
 
 /**
  * Finaliza una partida y actualiza los ratings de los jugadores
@@ -10,7 +14,7 @@ import { registerOnlineDay } from './day-streak.js';
 export async function finalizeGame(
   gameId: string,
   winnerId: string | null // null si es tablas
-): Promise<void> {
+): Promise<RatingUpdate[] | null> {
   try {
     // Obtener la sala con información de jugadores
     const room = await prisma.gameRoom.findUnique({
@@ -24,7 +28,7 @@ export async function finalizeGame(
 
     if (!room) {
       logger.error(`Sala ${gameId} no encontrada al finalizar partida`);
-      return;
+      return null;
     }
 
     // Solo las partidas de emparejamiento cambian el rating; las privadas entre dos
@@ -36,7 +40,7 @@ export async function finalizeGame(
     // Solo procesar si ambos jugadores tienen userId (partidas entre usuarios)
     if (!room.player1UserId || !room.player2UserId) {
       logger.info(`Partida ${gameId} es contra IA o anónima, no se actualizan ratings`);
-      return;
+      return null;
     }
 
     // Obtener ratings actuales de ambos jugadores
@@ -52,7 +56,7 @@ export async function finalizeGame(
 
     if (!player1 || !player2) {
       logger.error(`No se pudieron obtener los ratings para la partida ${gameId}`);
-      return;
+      return null;
     }
 
     // Calcular nuevos ratings (sin cambio en partidas no puntuadas)
@@ -62,7 +66,7 @@ export async function finalizeGame(
 
     // Una partida solo se registra una vez (roomId es único en el historial)
     const alreadyRecorded = await prisma.matchHistory.findUnique({ where: { roomId: gameId } });
-    if (alreadyRecorded) return;
+    if (alreadyRecorded) return null;
 
     // Calcular duración de la partida
     const startTime = room.startedAt || room.createdAt;
@@ -124,8 +128,14 @@ export async function finalizeGame(
       `Jugador 2: ${player2.rating} → ${newRating2} (${ratingChange2 > 0 ? '+' : ''}${ratingChange2}).`
     );
 
+    if (!rated) return null;
+    return [
+      { userId: room.player1UserId, before: player1.rating, after: newRating1 },
+      { userId: room.player2UserId, before: player2.rating, after: newRating2 },
+    ];
   } catch (error) {
     logger.error('Error al finalizar partida y actualizar ratings:', error);
+    return null;
   }
 }
 
@@ -167,13 +177,51 @@ export const finishIfOver = async (gameId: string, boardState: unknown): Promise
     winnerId = seatPlayerId(room, seatControlling(room, state.winner, !!state.colorSwapped));
   }
 
-  // Solo la primera notificación cierra la partida (pueden llegar dos casi a la vez).
-  const closed = await prisma.gameRoom.updateMany({
-    where: { id: gameId, status: 'PLAYING' },
-    data: { status: 'FINISHED', winnerId, finishedAt: new Date() },
+  await endGame(gameId, winnerId, phase);
+};
+
+/** Sala con su historial de jugadas (al entrar o sincronizar). */
+export const getFullRoom = (gameId: string) =>
+  prisma.gameRoom.findUnique({
+    where: { id: gameId },
+    include: { moves: { orderBy: [{ moveNumber: 'asc' }, { timestamp: 'asc' }] } },
   });
-  if (closed.count > 0) {
-    await finalizeGame(gameId, winnerId);
-    logger.info(`Partida ${gameId} terminada (${phase}) · ganador: ${winnerId ?? 'tablas'}`);
+
+/**
+ * Cierre único de partida. El `updateMany` condicionado a PLAYING es atómico:
+ * si dos cierres llegan a la vez solo uno pasa (count > 0), así que el rating
+ * se actualiza una sola vez. Devuelve false si la partida ya no estaba en curso.
+ */
+/** Motivo de fin guardado en GameRoom.endReason a partir del texto de cierre. */
+export const endReasonCode = (reason: string): string => {
+  switch (reason) {
+    case 'rendición': return 'SURRENDER';
+    case 'abandono en ranked': return 'ABANDON';
+    case 'draw': return 'DRAW';
+    case 'finished': return 'CHECKMATE';
+    case 'tiempo': return 'TIMEOUT';
+    default: return reason.toUpperCase();
   }
 };
+
+export async function endGame(gameId: string, winnerId: string | null, reason: string): Promise<boolean> {
+  const closed = await prisma.gameRoom.updateMany({
+    where: { id: gameId, status: 'PLAYING' },
+    data: { status: 'FINISHED', winnerId, finishedAt: new Date(), endReason: endReasonCode(reason) },
+  });
+  if (closed.count === 0) return false;
+
+  // Import dinámico: game-actions importa este módulo (evita el ciclo)
+  const { clearAbsence } = await import('./game-actions.js');
+  clearAbsence(gameId);
+
+  const ratings = await finalizeGame(gameId, winnerId);
+  logger.info(`Partida ${gameId} terminada (${reason}) · ganador: ${winnerId ?? 'tablas'}`);
+
+  const fullRoom = await getFullRoom(gameId);
+  getIO().to(`game:${gameId}`).emit('game:state', { gameId, state: fullRoom });
+  // Después del estado final, para que la pantalla de fin ya esté montada al recibirlo
+  if (ratings) getIO().to(`game:${gameId}`).emit('game:rating', { gameId, ratings });
+  onRoomChanged(gameId);
+  return true;
+}

@@ -230,6 +230,17 @@ export const PostGameAnalysis: React.FC = () => {
     el?.scrollIntoView({ block: 'nearest' });
   }, [replayMoveIndex]);
 
+  // Sonido de pieza al cambiar de jugada (mismos sonidos que en la partida).
+  const prevIndexRef = useRef(replayMoveIndex);
+  useEffect(() => {
+    if (prevIndexRef.current === replayMoveIndex) return;
+    prevIndexRef.current = replayMoveIndex;
+    const m = replayMoveIndex >= 0 ? moves[replayMoveIndex] : null;
+    if (!m) { soundManager.play('move'); return; }
+    soundManager.play(m.captured ? 'capture' : 'move');
+    if (m.captured === 'king') soundManager.play('king-capture');
+  }, [replayMoveIndex, moves]);
+
   const currentMove = replayMoveIndex >= 0 ? moves[replayMoveIndex] : null;
   const lastMove = currentMove ? (() => {
     const from = parseSq(currentMove.from);

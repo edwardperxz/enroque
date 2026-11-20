@@ -459,6 +459,23 @@ export const getMatchHistory = async (req: Request, res: Response) => {
       }
     }
 
+    // Motivo de fin guardado en la sala, y partidas empezadas que se cerraron por inactividad
+    const rooms = await prisma.gameRoom.findMany({
+      where: { id: { in: matches.map(m => m.roomId).filter((id): id is string => !!id) } },
+      select: { id: true, endReason: true, status: true, matchType: true },
+    });
+    const roomInfo = new Map(rooms.map(r => [r.id, r]));
+    const abandoned = await prisma.gameRoom.findMany({
+      where: {
+        status: 'ABANDONED',
+        startedAt: { not: null },
+        OR: [{ player1UserId: userId }, { player2UserId: userId }],
+      },
+      orderBy: { finishedAt: 'desc' },
+      take: limit,
+      include: { _count: { select: { moves: true } } },
+    });
+
     const history = matches.map(match => {
       const isPlayer1 = match.player1Id === userId;
       const result = isPlayer1
@@ -479,10 +496,31 @@ export const getMatchHistory = async (req: Request, res: Response) => {
         ratingChange: isPlayer1 ? match.ratingChange1 : match.ratingChange2,
         movesCount: match.movesCount,
         duration: match.duration,
+        status: roomInfo.get(match.roomId as string)?.status ?? 'FINISHED',
+        endReason: roomInfo.get(match.roomId as string)?.endReason ?? null,
+        matchType: roomInfo.get(match.roomId as string)?.matchType ?? null,
       };
     });
 
-    res.json(history);
+    for (const room of abandoned) {
+      const isPlayer1 = room.player1UserId === userId;
+      history.push({
+        id: room.id,
+        matchId: room.id,
+        date: (room.finishedAt ?? room.updatedAt).toISOString(),
+        opponent: (isPlayer1 ? room.player2Name : room.player1Name) || 'IA / Anónimo',
+        result: 'draw',
+        ratingChange: null as any,
+        movesCount: room._count.moves,
+        duration: room.startedAt && room.finishedAt ? Math.floor((room.finishedAt.getTime() - room.startedAt.getTime()) / 1000) : 0,
+        status: 'ABANDONED',
+        endReason: room.endReason ?? 'INACTIVITY',
+        matchType: room.matchType,
+      });
+    }
+    history.sort((a, b) => b.date.localeCompare(a.date));
+
+    res.json(history.slice(0, limit));
   } catch (error: any) {
     logger.error('Error getting match history:', error);
     res.status(HTTP_STATUS.INTERNAL_ERROR).json(errorResponse('Error al obtener historial'));

@@ -8,7 +8,7 @@
 
 import React, { useState, useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../../contexts/AuthContext';
 import { socketService } from '../../services/socketService';
 import {
@@ -116,6 +116,17 @@ export const MatchmakingPage: React.FC = () => {
     }
   };
 
+  // «Buscar otra» desde el fin de partida: /matchmaking?mode=ranked|unranked empieza ya
+  const [searchParams] = useSearchParams();
+  const autoStartedRef = useRef(false);
+  useEffect(() => {
+    const wanted = searchParams.get('mode');
+    if (autoStartedRef.current || !user || (wanted !== 'ranked' && wanted !== 'unranked')) return;
+    autoStartedRef.current = true;
+    startSearch(wanted as MatchMode);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [user, searchParams]);
+
   // Si el socket se reconecta mientras se busca (caída de red, reinicio del
   // servidor), la cola del servidor ya no nos tiene: hay que volver a entrar.
   // Antes la pantalla seguía en «Buscando…» para siempre.
@@ -197,7 +208,9 @@ export const MatchmakingPage: React.FC = () => {
     <div className="play-ai-page mmk-page">
       <div className="mmk-container">
         <BackButton to="/dashboard" />
-        <PageHeader icon={GlobeSimple} color="red" kicker={t('common:pageKicker.matchmaking')} title={t('matchmaking:title')} subtitle={t('matchmaking:subtitle')} />
+        {mode && (
+          <PageHeader icon={GlobeSimple} color="red" kicker={t('common:pageKicker.matchmaking')} title={t('matchmaking:title')} subtitle={t('matchmaking:subtitle')} />
+        )}
 
         {error && (
           <div className="mmk-error" role="alert">
@@ -211,7 +224,7 @@ export const MatchmakingPage: React.FC = () => {
           </div>
         )}
 
-        <section className={`mmk-stage ${found ? 'is-found' : ''}`} aria-live="polite">
+        <section className={`mmk-stage ${found ? 'is-found' : ''} ${!mode && !found ? 'is-choice' : ''}`} aria-live="polite">
           {found ? (
             /* Enfrentamiento */
             <div className="mmk-versus">
@@ -235,20 +248,14 @@ export const MatchmakingPage: React.FC = () => {
               <p className="mmk-entering">{t('matchmaking:entering')}</p>
             </div>
           ) : !mode ? (
-            /* Elección de modo */
+            /* Elección de modo: dos opciones, nada más */
             <div className="mmk-modes">
               <h2 className="mmk-title">{t('matchmaking:mode.choose')}</h2>
               <div className="mmk-mode-grid">
                 <button type="button" className="mmk-mode dsh-c-green" onClick={() => startSearch('unranked')}>
-                  <GameController size={30} weight="fill" />
+                  <GameController size={44} weight="fill" />
                   <strong>{t('matchmaking:mode.unranked.label')}</strong>
                   <span>{t('matchmaking:mode.unranked.desc')}</span>
-                  {rankedLocked && progress && (
-                    <span className="mmk-mode-progress">
-                      <span className="mmk-mode-bar"><span style={{ width: `${(played / required) * 100}%` }} /></span>
-                      {t('matchmaking:mode.progress', { played, required })}
-                    </span>
-                  )}
                 </button>
                 <button
                   type="button"
@@ -256,11 +263,15 @@ export const MatchmakingPage: React.FC = () => {
                   onClick={() => startSearch('ranked')}
                   disabled={rankedLocked}
                 >
-                  {rankedLocked ? <Lock size={30} weight="fill" /> : <Trophy size={30} weight="fill" />}
+                  {rankedLocked ? <Lock size={44} weight="fill" /> : <Trophy size={44} weight="fill" />}
                   <strong>{t('matchmaking:mode.ranked.label')}</strong>
-                  <span>{t('matchmaking:mode.ranked.desc')}</span>
-                  {rankedLocked && progress && (
-                    <span className="mmk-mode-lock">{t('matchmaking:mode.locked', { count: Math.max(1, required - played) })}</span>
+                  {rankedLocked && progress ? (
+                    <span className="mmk-mode-progress">
+                      <span className="mmk-mode-bar"><span style={{ width: `${(played / required) * 100}%` }} /></span>
+                      {t('matchmaking:mode.locked', { count: Math.max(1, required - played) })}
+                    </span>
+                  ) : (
+                    <span>{t('matchmaking:mode.ranked.desc')}</span>
                   )}
                 </button>
               </div>

@@ -77,6 +77,18 @@
     "settings": {
       "title": "Ajustes",
       "desc": "Tema, sonido e idioma."
+    },
+    "unranked": {
+      "title": "Partida normal",
+      "desc": "Juega contra un rival real sin arriesgar tu ELO.",
+      "cta": "Jugar",
+      "hint": "Sin ELO"
+    },
+    "ranked": {
+      "title": "Competitivo",
+      "desc": "Gana para subir tu ELO; perder lo baja.",
+      "cta": "Competir",
+      "hint": "Se desbloquea tras 5 partidas normales"
     }
   },
   "join": {
@@ -104,8 +116,17 @@
     "back": "Volver",
     "open": "Abrir"
   },
+  "firstRun": {
+    "title": "Empieza aquí: juega contra la IA con el tutorial",
+    "desc": "El caballo te guiará paso a paso en tu primera partida.",
+    "cta": "Empezar el tutorial",
+    "dismiss": "Ya sé jugar"
+  },
   "error": {
     "enterCode": "Escribe un código de sala",
     "invalidCode": "El código debe tener 3 dígitos"
+  },
+  "rankedLock": {
+    "progress": "Bloqueado · {{played}}/{{required}} partidas normales"
   }
 }

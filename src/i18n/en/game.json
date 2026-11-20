@@ -351,5 +351,48 @@
     "progress": "Step {{step}} of {{total}}",
     "yourPiece": "your {{piece}}",
     "and": " and "
+  },
+  "presence": {
+    "online": "Online",
+    "offline": "Offline",
+    "reconnecting": "Reconnecting…",
+    "opponentLeft": "Your opponent disconnected · you win in {{time}}",
+    "comeBack_one": "Come back within {{count}}s or you lose",
+    "comeBack_other": "Come back within {{count}}s or you lose",
+    "roomClosed": "Room closed due to inactivity",
+    "createRoom": "Create room",
+    "home": "Home"
+  },
+  "endReason": {
+    "CHECKMATE": "Checkmate",
+    "abandonWin": "Your opponent abandoned the game.",
+    "abandonLoss": "You lost by abandonment.",
+    "timeoutWin": "Your opponent ran out of time.",
+    "timeoutLoss": "You ran out of time."
+  },
+  "cards": {
+    "army": {
+      "white": "white",
+      "black": "black"
+    },
+    "reverse": "Reverse! You now control {{army}}",
+    "skip": "Skip! Turn lost",
+    "drawTwo": "+2! Restore pieces",
+    "wild": "Wild! Shield saved",
+    "rescue": "King rescued with the Wild!"
+  },
+  "resignSure": "Sure? Tap again",
+  "endScreen": {
+      "rating": "Rating",
+      "ratingChange": "Rating from {{before}} to {{after}}",
+      "rematch": "Rematch",
+      "rematchWaiting": "Waiting for opponent…",
+      "rematchCreating": "Creating room…",
+      "rematchOffered": "Your opponent wants a rematch (colors swapped)",
+      "rematchDeclined": "Your opponent declined the rematch",
+      "accept": "Accept",
+      "decline": "Decline",
+      "findAnother": "Find another",
+      "home": "Home"
   }
 }

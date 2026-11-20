@@ -1,6 +1,7 @@
 import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
+import { useRankedLock } from '../../useRankedLock';
 import { ArrowRight, ArrowCounterClockwise } from '@phosphor-icons/react';
 import type { DashboardSection, SectionId } from '../../sections';
 import { useTilt } from '../../SectionCard';
@@ -42,9 +43,11 @@ const HandCardBack: React.FC<{ section: DashboardSection; title: string; flipped
   const navigate = useNavigate();
   const Icon = section.icon;
   const k = `dashboard:sections.${section.id}`;
+  const rankedLock = useRankedLock();
+  const locked = section.id === 'ranked' && rankedLock.locked;
 
   const go = () => {
-    if (!section.route) return;
+    if (!section.route || locked) return;
     soundManager.play('card-draw');
     navigate(section.route);
   };
@@ -59,6 +62,10 @@ const HandCardBack: React.FC<{ section: DashboardSection; title: string; flipped
       {/* Las acciones solo se montan con la carta girada (evita foco en elementos ocultos) */}
       {flipped && (section.id === 'join' ? (
         <JoinRoomForm autoFocus />
+      ) : locked ? (
+        <button type="button" className="dsh-btn dsh-btn--cream hc-cta dsh-btn--locked" disabled>
+          {t('dashboard:rankedLock.progress', { played: rankedLock.played, required: rankedLock.required })}
+        </button>
       ) : (
         <button
           type="button"
@@ -71,8 +78,15 @@ const HandCardBack: React.FC<{ section: DashboardSection; title: string; flipped
           {section.hasCta ? t(`${k}.cta`) : t('dashboard:hand.open')} <ArrowRight size={16} weight="bold" />
         </button>
       ))}
-      <button type="button" className="hc-back-close" onClick={onClose} tabIndex={flipped ? 0 : -1}>
-        <ArrowCounterClockwise size={14} weight="bold" /> {t('dashboard:hand.back')}
+      <button
+        type="button"
+        className="hc-back-close"
+        onClick={onClose}
+        tabIndex={flipped ? 0 : -1}
+        aria-label={t('dashboard:hand.back')}
+        title={t('dashboard:hand.back')}
+      >
+        <ArrowCounterClockwise weight="bold" />
       </button>
     </div>
   );

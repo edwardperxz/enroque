@@ -50,6 +50,12 @@ export interface MatchRecord {
   movesCount: number;
   duration: number;
   matchColor?: 'white' | 'black';
+  /** FINISHED o ABANDONED (cerrada por inactividad). */
+  status?: string;
+  /** CHECKMATE, DRAW, SURRENDER, ABANDON, TIMEOUT, INACTIVITY */
+  endReason?: string | null;
+  /** PRIVATE, MATCHMAKED (ranked), UNRANKED */
+  matchType?: string | null;
 }
 
 export const getMyProfile = async (): Promise<UserProfile> => {

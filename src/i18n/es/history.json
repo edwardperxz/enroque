@@ -20,5 +20,22 @@
   "casualGame": "Partida casual",
   "anonymous": "IA / Anónimo",
   "casual": "Partida casual",
-  "loadError": "No se pudo cargar el historial desde el servidor."
+  "loadError": "No se pudo cargar el historial desde el servidor.",
+  "abandoned": "Abandonada",
+  "endReasonLabel": "Motivo",
+  "endReasons": {
+    "CHECKMATE": "Jaque mate",
+    "DRAW": "Tablas",
+    "SURRENDER": "Rendición",
+    "ABANDON": "Abandono",
+    "TIMEOUT": "Tiempo",
+    "INACTIVITY": "Inactividad"
+  },
+  "types": {
+    "PRIVATE": "Privada",
+    "MATCHMAKED": "Clasificatoria",
+    "UNRANKED": "Casual"
+  },
+  "movesCount_one": "{{count}} jugada",
+  "movesCount_other": "{{count}} jugadas"
 }

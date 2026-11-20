@@ -77,6 +77,18 @@
     "settings": {
       "title": "Settings",
       "desc": "Theme, sound and language."
+    },
+    "unranked": {
+      "title": "Casual match",
+      "desc": "Play a real opponent without risking your ELO.",
+      "cta": "Play",
+      "hint": "No ELO"
+    },
+    "ranked": {
+      "title": "Competitive",
+      "desc": "Win to climb ELO; losing drops it.",
+      "cta": "Compete",
+      "hint": "Unlocks after 5 casual matches"
     }
   },
   "join": {
@@ -104,8 +116,17 @@
     "back": "Back",
     "open": "Open"
   },
+  "firstRun": {
+    "title": "Start here: play the AI with the tutorial",
+    "desc": "The knight will guide you step by step through your first game.",
+    "cta": "Start the tutorial",
+    "dismiss": "I already know how to play"
+  },
   "error": {
     "enterCode": "Enter a room code",
     "invalidCode": "The code must be 3 digits"
+  },
+  "rankedLock": {
+    "progress": "Locked · {{played}}/{{required}} casual matches"
   }
 }

@@ -351,5 +351,48 @@
     "progress": "Paso {{step}} de {{total}}",
     "yourPiece": "tu {{piece}}",
     "and": " y "
+  },
+  "presence": {
+    "online": "En línea",
+    "offline": "Desconectado",
+    "reconnecting": "Reconectando…",
+    "opponentLeft": "Tu rival se desconectó · ganas en {{time}}",
+    "comeBack_one": "Vuelve en {{count}}s o pierdes",
+    "comeBack_other": "Vuelve en {{count}}s o pierdes",
+    "roomClosed": "Sala cerrada por inactividad",
+    "createRoom": "Crear sala",
+    "home": "Inicio"
+  },
+  "endReason": {
+    "CHECKMATE": "Jaque mate",
+    "abandonWin": "Tu rival abandonó la partida.",
+    "abandonLoss": "Perdiste por abandono.",
+    "timeoutWin": "Tu rival se quedó sin tiempo.",
+    "timeoutLoss": "Te quedaste sin tiempo."
+  },
+  "cards": {
+    "army": {
+      "white": "las blancas",
+      "black": "las negras"
+    },
+    "reverse": "¡Reverse! Ahora controlas {{army}}",
+    "skip": "¡Skip! Se pierde el turno",
+    "drawTwo": "¡+2! Restauras piezas",
+    "wild": "¡Wild! Escudo guardado",
+    "rescue": "¡Rey rescatado con el Wild!"
+  },
+  "resignSure": "¿Seguro? Toca otra vez",
+  "endScreen": {
+      "rating": "Rating",
+      "ratingChange": "Rating de {{before}} a {{after}}",
+      "rematch": "Revancha",
+      "rematchWaiting": "Esperando al rival…",
+      "rematchCreating": "Creando sala…",
+      "rematchOffered": "Tu rival quiere la revancha (colores invertidos)",
+      "rematchDeclined": "El rival rechazó la revancha",
+      "accept": "Aceptar",
+      "decline": "Rechazar",
+      "findAnother": "Buscar otra",
+      "home": "Inicio"
   }
 }

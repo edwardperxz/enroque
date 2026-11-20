@@ -11,7 +11,7 @@ import { getOptionalUser } from '../utils/auth.js';
 const router = Router();
 
 // Función para generar código de 3 dígitos único (criptográficamente seguro)
-const generateRoomCode = async (): Promise<string> => {
+export const generateRoomCode = async (): Promise<string> => {
   let code = '';
   let isUnique = false;
   let attempts = 0;
@@ -39,28 +39,11 @@ const generateRoomCode = async (): Promise<string> => {
   return code;
 };
 
-// Crear nueva sala
-router.post('/create', async (req, res, next) => {
-  try {
-    const { playerName, playerColor } = req.body;
-    // Usuario registrado (si hay token): la sala queda a su nombre y la partida cuenta para su
-    // historial y rating. Los invitados siguen identificándose por IP.
-    const authUser = getOptionalUser(req);
-
-    // Normalizar color: el creador elige white, black o random
-    const rawColor = (playerColor || 'white').toLowerCase();
-    const chosenColor = rawColor === 'random'
-      ? (Math.random() > 0.5 ? 'white' : 'black')
-      : rawColor;
-    const player1Color = chosenColor === 'black' ? 'BLACK' : 'WHITE';
-    const player2Color = chosenColor === 'black' ? 'WHITE' : 'BLACK';
-
-    // Generar código único de 3 dígitos
-    const roomCode = await generateRoomCode();
-
+/** Estado inicial de tablero de una sala nueva (también lo usa la revancha). */
+export const buildInitialBoardState = (): string => {
     // Estado inicial del tablero
     // NOTA: Las keys usan formato 'file-rank' (con guión) para coincidir con el cliente
-    const initialBoardState = JSON.stringify({
+  return JSON.stringify({
       pieces: {
         'a-1': { type: 'rook', color: 'white', hasMoved: false, position: { file: 'a', rank: 1 } },
         'b-1': { type: 'knight', color: 'white', hasMoved: false, position: { file: 'b', rank: 1 } },
@@ -97,12 +80,31 @@ router.post('/create', async (req, res, next) => {
       },
       flipped: false
     });
+};
 
-    const initialCardState = JSON.stringify({
-      deck: [],
-      discardPile: [],
-      currentCard: null
-    });
+export const INITIAL_CARD_STATE = JSON.stringify({ deck: [], discardPile: [], currentCard: null });
+
+// Crear nueva sala
+router.post('/create', async (req, res, next) => {
+  try {
+    const { playerName, playerColor } = req.body;
+    // Usuario registrado (si hay token): la sala queda a su nombre y la partida cuenta para su
+    // historial y rating. Los invitados siguen identificándose por IP.
+    const authUser = getOptionalUser(req);
+
+    // Normalizar color: el creador elige white, black o random
+    const rawColor = (playerColor || 'white').toLowerCase();
+    const chosenColor = rawColor === 'random'
+      ? (Math.random() > 0.5 ? 'white' : 'black')
+      : rawColor;
+    const player1Color = chosenColor === 'black' ? 'BLACK' : 'WHITE';
+    const player2Color = chosenColor === 'black' ? 'WHITE' : 'BLACK';
+
+    // Generar código único de 3 dígitos
+    const roomCode = await generateRoomCode();
+
+    const initialBoardState = buildInitialBoardState();
+    const initialCardState = INITIAL_CARD_STATE;
 
     // Crear sala
     const room = await prisma.gameRoom.create({
@@ -199,7 +201,7 @@ router.post('/join', async (req, res, next) => {
     });
 
     // También emitir a la sala por código
-    io.to(`room:${updatedRoom.id}`).emit('player:joined', {
+    io.to(`game:${updatedRoom.id}`).emit('player:joined', {
       roomId: updatedRoom.id,
       roomCode: updatedRoom.roomCode,
       player2Name: updatedRoom.player2Name,
@@ -221,7 +223,7 @@ router.post('/join', async (req, res, next) => {
         gameId: updatedRoom.id,
         state: fullRoom
       });
-      io.to(`room:${updatedRoom.id}`).emit('game:state', {
+      io.to(`game:${updatedRoom.id}`).emit('game:state', {
         gameId: updatedRoom.id,
         state: fullRoom
       });

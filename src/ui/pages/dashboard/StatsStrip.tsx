@@ -1,6 +1,6 @@
 import React from 'react';
 import { useTranslation } from 'react-i18next';
-import { ChartLineUp, Crown, GameController, Trophy, Percent, Fire, CalendarCheck } from '@phosphor-icons/react';
+import { ChartLineUp, Percent, CalendarCheck } from '@phosphor-icons/react';
 import type { DashboardStats } from './useDashboardData';
 
 interface Props {
@@ -10,13 +10,10 @@ interface Props {
 
 export const StatsStrip: React.FC<Props> = ({ stats, variant = 'strip' }) => {
   const { t } = useTranslation();
+  // Solo lo esencial: rating, % de victorias y racha de días.
   const items = [
     { key: 'rating', value: stats.rating, icon: ChartLineUp, color: 'yellow' },
-    { key: 'peak', value: stats.peak, icon: Crown, color: 'wild' },
-    { key: 'games', value: stats.games, icon: GameController, color: 'blue' },
-    { key: 'wins', value: stats.wins, icon: Trophy, color: 'green' },
     { key: 'winRate', value: `${stats.winRate}%`, icon: Percent, color: 'red' },
-    { key: 'streak', value: stats.streak, icon: Fire, color: 'red' },
     { key: 'dayStreak', value: stats.dayStreak, icon: CalendarCheck, color: 'green' },
   ];
   // Racha de días viva pero sin jugar hoy: se pierde al acabar el día

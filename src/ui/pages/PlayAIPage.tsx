@@ -6,7 +6,7 @@
 
 import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useLocation } from 'react-router-dom';
 import { DifficultySelector, DIFFICULTY_OPTIONS } from '../components/DifficultySelector';
 import { Difficulty } from '../../ai/types';
 import { soundManager } from '../../services/soundManager';
@@ -59,6 +59,7 @@ const COLOR_CHOICES: ColorChoice[] = ['white', 'black', 'random'];
 export const PlayAIPage: React.FC = () => {
   const { t } = useTranslation();
   const navigate = useNavigate();
+  const wantsTutorial = !!(useLocation().state as { tutorial?: boolean } | null)?.tutorial;
 
   const [difficulty, setDifficulty] = useState<Difficulty>('medium');
   const [colorChoice, setColorChoice] = useState<ColorChoice>('white');
@@ -89,7 +90,7 @@ export const PlayAIPage: React.FC = () => {
     const aiColor = playerColor === 'white' ? 'black' : 'white';
 
     localStorage.setItem('ai-game-config', JSON.stringify({ difficulty, playerColor, aiColor, isVSMode: true }));
-    navigate(`/game/${gameId}`, { state: { vsAI: true, difficulty, playerColor, aiColor, isVSMode: true } });
+    navigate(`/game/${gameId}`, { state: { vsAI: true, difficulty, playerColor, aiColor, isVSMode: true, ...(wantsTutorial ? { tutorial: true } : {}) } });
   };
 
   const record = [

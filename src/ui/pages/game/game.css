@@ -1271,6 +1271,21 @@ button.wr-copy.is-copied {
   color: var(--color-white);
 }
 
+.wr-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+  width: 100%;
+}
+
+button.wr-copy--big {
+  font-size: 1.1rem;
+  padding: 16px 28px;
+  flex: 1 1 220px;
+  justify-content: center;
+}
+
 .wr-code-hint {
   max-width: 40ch;
   font-size: 0.85rem;
@@ -2933,4 +2948,102 @@ button.spectate-end-stay:hover:not(:disabled) {
 
 @media (max-height: 520px) {
   .spectate-end-badge { width: 48px; height: 48px; font-size: 26px; }
+}
+
+/* Presencia del rival y aviso de ausencia (ranked) */
+.gp-online-dot {
+  display: inline-block;
+  width: 0.5rem;
+  height: 0.5rem;
+  margin-right: 0.4rem;
+  border-radius: 50%;
+  vertical-align: middle;
+  background: #6b7280;
+}
+.gp-online-dot.is-online {
+  background: #22c55e;
+  box-shadow: 0 0 0 2px rgba(34, 197, 94, 0.25);
+}
+.gp-absence-banner {
+  margin: 0.25rem 0;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Aviso de últimos 20 s del turno */
+body[data-turn-alert] .gp-timer,
+body[data-turn-alert] .mm-timer {
+  background: var(--color-card-yellow);
+  color: var(--color-night);
+  animation: gpTimerPulse 1s ease-in-out infinite;
+}
+body[data-turn-alert="red"] .gp-timer,
+body[data-turn-alert="red"] .mm-timer {
+  background: var(--color-card-red);
+  color: var(--color-white);
+  animation-duration: 0.5s;
+}
+
+/* Feedback de carta especial */
+.special-card-toast {
+  position: fixed;
+  top: 18%;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 900;
+  max-width: 90vw;
+  padding: 12px 20px;
+  background: var(--color-night);
+  color: var(--color-cream);
+  border: 3px solid var(--color-outline);
+  border-radius: var(--radius-sm);
+  font-family: var(--font-display);
+  font-size: 1.15rem;
+  text-align: center;
+  pointer-events: none;
+  animation: specialToastIn 1.2s ease both;
+}
+@keyframes specialToastIn {
+  0% { opacity: 0; transform: translate(-50%, 12px) scale(0.85); }
+  15%, 80% { opacity: 1; transform: translate(-50%, 0) scale(1); }
+  100% { opacity: 0; transform: translate(-50%, -8px) scale(1); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .special-card-toast { animation: specialToastFade 1.2s ease both; }
+  @keyframes specialToastFade { 0%, 100% { opacity: 0; } 15%, 80% { opacity: 1; } }
+  body[data-turn-alert] .gp-timer,
+  body[data-turn-alert] .mm-timer { animation: none; }
+}
+
+/* ---------- Accesibilidad ---------- */
+.game-page .btn-icon:focus-visible,
+.game-page .chat-toggle-btn:focus-visible,
+.game-page .chat-close-btn:focus-visible,
+.game-page .chat-send-btn:focus-visible {
+  outline: 3px solid var(--color-card-yellow, #f5c518);
+  outline-offset: 2px;
+}
+.game-page .btn-resign.is-armed,
+.btn-resign.is-armed {
+  background: var(--color-card-red, #d62839);
+  color: #fff;
+  border-color: var(--color-outline, #1b1830);
+  outline: 3px dashed var(--color-card-yellow, #f5c518);
+  outline-offset: 2px;
+  animation: resign-armed-pulse 0.9s ease-in-out infinite;
+}
+@keyframes resign-armed-pulse { 50% { box-shadow: 0 0 0 4px rgba(214, 40, 57, 0.35); } }
+@media (prefers-reduced-motion: reduce) { .btn-resign.is-armed { animation: none; } }
+
+/* ---- Móvil 360 px: ajustes de layout ---- */
+.special-card-toast { max-width: calc(100vw - 24px); overflow-wrap: anywhere; }
+@media (max-width: 480px) {
+  .special-card-toast { font-size: 1rem; padding: 10px 14px; }
+  .game-page .gp-chip, .gp-chip { max-width: 100%; overflow-wrap: anywhere; }
+  .gp-chips { flex-wrap: wrap; }
+  .gp-embedded .gp-stage { --board-size: min(calc(100vw - 2 * var(--gp-pad-x) - var(--gp-frame)), 680px); }
+  .ges-rematch-actions > *, .ges-rematch-actions button { min-height: 44px; }
+}
+@media (max-width: 480px), (max-height: 700px) {
+  .ges-rematch-offer { max-height: 60dvh; overflow-y: auto; }
 }

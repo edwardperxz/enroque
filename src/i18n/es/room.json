@@ -35,6 +35,10 @@
     "joining": "Uniéndote a la sala...",
     "waitForCreator": "Espera a que el creador inicie la partida.",
     "codeLabel": "Código de la sala",
+    "copyInvite": "Copiar invitación",
+    "share": "Compartir",
+    "shareText": "Únete a mi partida de ENROQUE con el código {{code}}",
+    "closeNotice": "Si todos salen, la sala se cierra a los 20 segundos.",
     "codeHint": "Pásaselo a tu rival: lo escribe en «Unirse a partida» desde su inicio."
   },
   "errors": {

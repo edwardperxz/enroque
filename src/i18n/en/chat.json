@@ -4,5 +4,13 @@
   "close": "Close chat",
   "label": "Chat",
   "emptyMessage": "No messages yet. Say hi to your opponent!",
-  "placeholder": "Type a message..."
+  "placeholder": "Type a message...",
+  "mute": "Mute opponent",
+  "unmute": "Unmute opponent",
+  "mutedNotice": "Opponent muted: their messages are hidden",
+  "quick1": "Good luck!",
+  "quick2": "Well played!",
+  "quick3": "Lucky you!",
+  "quick4": "GG",
+  "send": "Send"
 }

@@ -102,6 +102,7 @@ model GameRoom {
   startedAt       DateTime?
   finishedAt      DateTime?
   winnerId        String?
+  endReason       String?     // CHECKMATE, DRAW, SURRENDER, ABANDON, TIMEOUT, INACTIVITY
 
   // Temporizador de turno
   turnStartedAt   DateTime?   // Cuándo empezó el turno actual

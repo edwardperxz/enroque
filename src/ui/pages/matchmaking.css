@@ -336,3 +336,10 @@
 @media (max-width: 560px) {
   .mmk-mode-grid { grid-template-columns: 1fr; }
 }
+
+/* ---------- Elección de modo simplificada ---------- */
+.mmk-stage.is-choice { background: none; border: none; box-shadow: none; padding: var(--space-4) 0; }
+.mmk-stage.is-choice .mmk-title { font-size: var(--text-2xl, 2rem); }
+.is-choice .mmk-mode { padding: var(--space-6, 2rem) var(--space-4); min-height: 220px; justify-content: center; }
+.is-choice .mmk-mode strong { font-size: var(--text-2xl, 2rem); }
+.is-choice .mmk-mode > span { max-width: 26ch; }

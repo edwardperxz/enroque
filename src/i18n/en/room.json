@@ -35,6 +35,10 @@
     "joining": "Joining the room...",
     "waitForCreator": "Wait for the creator to start the game.",
     "codeLabel": "Room code",
+    "copyInvite": "Copy invitation",
+    "share": "Share",
+    "shareText": "Join my ENROQUE game with code {{code}}",
+    "closeNotice": "If everyone leaves, the room closes after 20 seconds.",
     "codeHint": "Send it to your opponent: they enter it under “Join game” on their home screen."
   },
   "errors": {

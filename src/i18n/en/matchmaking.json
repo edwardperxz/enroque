@@ -22,14 +22,14 @@
     "Skip costs you your turn: sometimes playing it safe pays off."
   ],
   "mode": {
-    "choose": "Choose how you want to play",
+    "choose": "How do you want to play?",
     "unranked": {
       "label": "Unranked",
-      "desc": "No ELO at stake: your rating stays the same. Great for warming up and practice."
+      "desc": "No ELO. Just practice."
     },
     "ranked": {
       "label": "Ranked",
-      "desc": "Play for real: wins raise your ELO and losses lower it."
+      "desc": "Win or lose ELO."
     },
     "progress": "To unlock Ranked: {{played}}/{{required}}",
     "locked_one": "Play {{count}} more unranked game to unlock it",

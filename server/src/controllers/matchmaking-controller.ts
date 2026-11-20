@@ -26,13 +26,13 @@ interface QueueEntry {
   mode: MatchMode;
   /**
    * Desde cuándo se le puede dar un rival automático si ninguna persona aparece
-   * (entre 5 y 15 s de espera: primero siempre se intenta con jugadores reales).
+   * (entre 3 y 10 s de espera: primero siempre se intenta con jugadores reales).
    */
   botAt: number;
 }
 
-const BOT_WAIT_MIN = 5_000;
-const BOT_WAIT_MAX = 15_000;
+const BOT_WAIT_MIN = 3_000;
+const BOT_WAIT_MAX = 10_000;
 const botDeadline = (joinedAt: number) => joinedAt + BOT_WAIT_MIN + crypto.randomInt(0, BOT_WAIT_MAX - BOT_WAIT_MIN + 1);
 
 const matchmakingQueue = new Map<string, QueueEntry>();
@@ -277,7 +277,7 @@ function tryFindMatch(entry: QueueEntry): { player1: QueueEntry; player2: QueueE
 
 /**
  * Recorre la cola (primero quien más espera) y empareja todo lo que pueda entre
- * personas. Solo quien sigue solo tras su espera (5-15 s) recibe un rival automático.
+ * personas. Solo quien sigue solo tras su espera (3-10 s) recibe un rival automático.
  */
 async function runMatchmaking(): Promise<void> {
   const waiting = [...matchmakingQueue.values()].sort((a, b) => a.joinedAt - b.joinedAt);

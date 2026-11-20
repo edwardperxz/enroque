@@ -31,6 +31,8 @@ interface PlayerStripProps {
   movesRemaining?: number;
   thinking?: boolean;
   hasShield?: boolean;
+  /** Rival conectado a la sala (undefined = no se muestra el indicador). */
+  online?: boolean;
   /** Posición respecto al tablero: define el redondeo y la sombra. */
   position: 'top' | 'bottom';
 }
@@ -39,7 +41,7 @@ const formatTime = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padSta
 
 export const PlayerStrip: React.FC<PlayerStripProps> = ({
   name, color, subtitle, isAI, active, captured = [], advantage = 0,
-  timer, movesRemaining = 0, thinking, hasShield, position,
+  timer, movesRemaining = 0, thinking, hasShield, online, position,
 }) => {
   const { t } = useTranslation();
 
@@ -65,6 +67,14 @@ export const PlayerStrip: React.FC<PlayerStripProps> = ({
 
       <div className="gp-strip-id">
         <span className="gp-strip-name">
+          {online !== undefined && (
+            <span
+              className={`gp-online-dot ${online ? 'is-online' : 'is-offline'}`}
+              role="img"
+              aria-label={online ? t('game:presence.online') : t('game:presence.offline')}
+              title={online ? t('game:presence.online') : t('game:presence.offline')}
+            />
+          )}
           {name}
           {hasShield && (
             <span className="gp-strip-shield" title={t('game:infoPanel.shieldTooltip')}>

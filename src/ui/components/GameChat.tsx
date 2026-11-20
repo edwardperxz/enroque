@@ -20,6 +20,22 @@ export const GameChat: React.FC<GameChatProps> = ({ gameId, myUsername, isOpen, 
   const { t, i18n } = useTranslation();
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [input, setInput] = useState('');
+  const [muted, setMuted] = useState<boolean>(() => {
+    try { return localStorage.getItem('enroque:chatMuted') === '1'; } catch { return false; }
+  });
+  const toggleMute = () => {
+    setMuted(prev => {
+      const next = !prev;
+      try { localStorage.setItem('enroque:chatMuted', next ? '1' : '0'); } catch { /* ignore */ }
+      return next;
+    });
+  };
+  const quickKeys = ['quick1', 'quick2', 'quick3', 'quick4'];
+  const sendQuick = (text: string) => {
+    if (!gameId) return;
+    socketService.sendChat(gameId, text, myUsername);
+  };
+  const visibleMessages = muted ? messages.filter(m => m.isOwn) : messages;
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
 
@@ -110,16 +126,31 @@ export const GameChat: React.FC<GameChatProps> = ({ gameId, myUsername, isOpen, 
           </svg>
           {t('chat:label')}
         </h3>
+        <button
+          type="button"
+          className="chat-close-btn"
+          style={{ fontSize: 0, display: 'inline-flex', alignItems: 'center', marginLeft: 'auto', marginRight: 4, opacity: muted ? 1 : 0.7 }}
+          onClick={toggleMute}
+          title={muted ? t('chat:unmute') : t('chat:mute')}
+          aria-label={muted ? t('chat:unmute') : t('chat:mute')}
+          aria-pressed={muted}
+        >
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
+            {muted ? (<><line x1="23" y1="9" x2="17" y2="15" /><line x1="17" y1="9" x2="23" y2="15" /></>) : (<path d="M15.5 8.5a5 5 0 0 1 0 7" />)}
+          </svg>
+        </button>
         <button className="chat-close-btn" onClick={onToggle} aria-label={t('chat:close')}>
           &times;
         </button>
       </div>
 
       <div className="chat-messages">
-        {messages.length === 0 && (
+        {muted && <p className="chat-empty">{t('chat:mutedNotice')}</p>}
+        {visibleMessages.length === 0 && !muted && (
           <p className="chat-empty">{t('chat:emptyMessage')}</p>
         )}
-        {messages.map((msg, i) => (
+        {visibleMessages.map((msg, i) => (
           <div key={i} className={`chat-message ${msg.isOwn ? 'chat-message-own' : 'chat-message-other'}`}>
             <span className="chat-message-author">{msg.username}</span>
             <span className="chat-message-time">{formatTime(new Date(msg.timestamp))}</span>
@@ -127,6 +158,20 @@ export const GameChat: React.FC<GameChatProps> = ({ gameId, myUsername, isOpen, 
           </div>
         ))}
         <div ref={messagesEndRef} />
+      </div>
+
+      <div className="chat-quick" style={{ display: 'flex', flexWrap: 'wrap', gap: 6, padding: '6px 10px 0' }}>
+        {quickKeys.map(k => (
+          <button
+            key={k}
+            type="button"
+            className="chat-quick-chip"
+            style={{ padding: '3px 10px', borderRadius: 999, border: '1px solid currentColor', background: 'transparent', color: 'inherit', fontSize: 12, cursor: 'pointer', opacity: 0.85 }}
+            onClick={() => sendQuick(t(`chat:${k}`))}
+          >
+            {t(`chat:${k}`)}
+          </button>
+        ))}
       </div>
 
       <form className="chat-input-form" onSubmit={sendMessage}>
@@ -139,7 +184,7 @@ export const GameChat: React.FC<GameChatProps> = ({ gameId, myUsername, isOpen, 
           onChange={(e) => setInput(e.target.value)}
           maxLength={500}
         />
-        <button type="submit" className="chat-send-btn" disabled={!input.trim()}>
+        <button type="submit" className="chat-send-btn" disabled={!input.trim()} aria-label={t('chat:send', { defaultValue: 'Enviar' })}>
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
             <line x1="22" y1="2" x2="11" y2="13" />
             <polygon points="22 2 15 22 11 13 2 9 22 2" />

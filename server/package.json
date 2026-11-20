@@ -4,6 +4,7 @@
   "description": "Backend para ENROQUE - Portal Multi-Usuario",
   "type": "module",
   "scripts": {
+    "test": "node --import tsx --experimental-test-module-mocks --test test/*.test.ts",
     "dev": "tsx watch --env-file=.env src/index.ts",
     "build": "tsc --noEmit && node build.mjs",
     "build:all": "cd .. && npm install && npm run build && cp -r dist server/dist/",

@@ -11,7 +11,7 @@ import { useAuth } from '../../contexts/AuthContext';
 import api from '../../services/api';
 import { socketService } from '../../services/socketService';
 import { soundManager } from '../../services/soundManager';
-import { Warning, GameController, Copy, Check, Play } from '@phosphor-icons/react';
+import { Warning, GameController, Copy, Check, Play, ShareNetwork } from '@phosphor-icons/react';
 import { PageHeader } from '../components/PageHeader';
 import BackButton from '../components/BackButton';
 import { PieceSvg } from '../components/PieceSvg';
@@ -225,9 +225,20 @@ export const WaitingRoomPage: React.FC = () => {
     };
   }, [code, navigate, user]);
 
+  const inviteUrl = `${window.location.origin}/rooms/${code}/waiting`;
+  const canShare = typeof navigator !== 'undefined' && typeof navigator.share === 'function';
+
+  const handleShare = async () => {
+    try {
+      await navigator.share({ title: 'ENROQUE', text: t('room:waiting.shareText', { code }), url: inviteUrl });
+    } catch {
+      /* cancelado por el usuario */
+    }
+  };
+
   const handleCopyCode = () => {
     if (code) {
-      navigator.clipboard.writeText(code);
+      navigator.clipboard?.writeText(inviteUrl).catch(() => {});
       setCopied(true);
       soundManager.play('copy-code');
       setTimeout(() => setCopied(false), 2000);
@@ -288,15 +299,23 @@ export const WaitingRoomPage: React.FC = () => {
           <div className="wr-code" aria-live="polite">
             {(code || '').split('').map((ch, i) => <span key={i}>{ch}</span>)}
           </div>
-          <button
-            type="button"
-            className={`wr-copy ${copied ? 'is-copied' : ''}`}
-            onClick={handleCopyCode}
-          >
-            {copied ? <Check size={20} weight="bold" /> : <Copy size={20} weight="bold" />}
-            {copied ? t('room:waiting.copied') : t('room:waiting.copyCode')}
-          </button>
+          <div className="wr-actions">
+            <button
+              type="button"
+              className={`wr-copy wr-copy--big ${copied ? 'is-copied' : ''}`}
+              onClick={handleCopyCode}
+            >
+              {copied ? <Check size={24} weight="bold" /> : <Copy size={24} weight="bold" />}
+              {copied ? t('room:waiting.copied') : t('room:waiting.copyInvite')}
+            </button>
+            {canShare && (
+              <button type="button" className="wr-copy wr-copy--big" onClick={handleShare}>
+                <ShareNetwork size={24} weight="bold" /> {t('room:waiting.share')}
+              </button>
+            )}
+          </div>
           <p className="wr-code-hint">{t('room:waiting.codeHint')}</p>
+          <p className="wr-code-hint">{t('room:waiting.closeNotice')}</p>
         </section>
 
         {/* Jugadores */}

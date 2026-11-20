@@ -4,5 +4,13 @@
   "close": "Cerrar chat",
   "label": "Chat",
   "emptyMessage": "No hay mensajes aún. ¡Saluda a tu rival!",
-  "placeholder": "Escribe un mensaje..."
+  "placeholder": "Escribe un mensaje...",
+  "mute": "Silenciar al rival",
+  "unmute": "Reactivar al rival",
+  "mutedNotice": "Rival silenciado: sus mensajes están ocultos",
+  "quick1": "¡Buena suerte!",
+  "quick2": "¡Bien jugado!",
+  "quick3": "¡Qué suerte!",
+  "quick4": "GG",
+  "send": "Enviar"
 }

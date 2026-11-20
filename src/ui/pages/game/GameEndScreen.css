@@ -1,0 +1,25 @@
+.ges-rating {
+  display: flex; align-items: baseline; justify-content: center; gap: 0.6rem;
+  margin: 0.25rem 0 1rem; font-variant-numeric: tabular-nums;
+}
+.ges-rating-label { font-size: 0.85rem; opacity: 0.75; text-transform: uppercase; letter-spacing: 0.06em; }
+.ges-rating-delta { font-size: 2rem; font-weight: 800; animation: ges-pop 0.5s ease-out; }
+.ges-rating-total { font-size: 0.9rem; opacity: 0.75; }
+.ges-rating.is-up .ges-rating-delta { color: #2e9e5b; }
+.ges-rating.is-down .ges-rating-delta { color: #d64545; }
+.ges-rematch-offer {
+  display: flex; flex-direction: column; gap: 0.5rem; align-items: center;
+  margin-bottom: 1rem; padding: 0.75rem; border-radius: 10px; background: rgba(127, 127, 127, 0.12);
+}
+.ges-rematch-actions { display: flex; gap: 0.5rem; flex-wrap: wrap; justify-content: center; }
+.ges-note { font-size: 0.9rem; opacity: 0.8; margin: 0 0 0.75rem; }
+@keyframes ges-pop { from { transform: scale(0.6); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+@media (prefers-reduced-motion: reduce) {
+  .ges-rating-delta { animation: none; }
+}
+.ges-rating { flex-wrap: wrap; }
+.ges-note, .ges-rematch-offer { overflow-wrap: anywhere; }
+@media (max-width: 480px) {
+  .ges-rating-delta { font-size: 1.6rem; }
+  .ges-rematch-actions > * { flex: 1 1 100%; min-height: 44px; }
+}

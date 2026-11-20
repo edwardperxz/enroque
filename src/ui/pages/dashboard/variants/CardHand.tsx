@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { SECTIONS, type SectionId } from '../sections';
 import { StatsStrip } from '../StatsStrip';
 import { RecentGames } from '../RecentGames';
+import { ExploreLinks } from '../ExploreLinks';
 import { greetingKey, type useDashboardData } from '../useDashboardData';
 import { HandFan } from './hand/HandCard';
 import './hand/hand.css';
@@ -10,7 +11,6 @@ import './hand/hand.css';
 type Data = ReturnType<typeof useDashboardData>;
 
 const PLAY = SECTIONS.filter((s) => s.group === 'play');
-const EXPLORE = SECTIONS.filter((s) => s.group === 'explore');
 
 /** Estilo "Mano de cartas": cada sección es una carta que se voltea para mostrar su acción. */
 export const CardHand: React.FC<{ data: Data }> = ({ data }) => {
@@ -42,11 +42,11 @@ export const CardHand: React.FC<{ data: Data }> = ({ data }) => {
         <h2 className="dsh-section-title">{t('dashboard:groups.play')}</h2>
         <HandFan sections={PLAY} size="lg" flipped={flipped} onFlip={setFlipped} />
 
-        <h2 className="dsh-section-title">{t('dashboard:groups.explore')}</h2>
-        <HandFan sections={EXPLORE} size="md" flipped={flipped} onFlip={setFlipped} />
       </section>
 
-      <RecentGames games={data.recent} loading={data.loadingRecent} variant="discard" />
+      <ExploreLinks />
+
+      <RecentGames games={data.recent.slice(0, 3)} loading={data.loadingRecent} variant="discard" />
     </div>
   );
 };

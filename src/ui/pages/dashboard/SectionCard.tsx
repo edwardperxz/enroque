@@ -1,7 +1,8 @@
 import React, { useCallback, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
-import { ArrowRight } from '@phosphor-icons/react';
+import { ArrowRight, Lock } from '@phosphor-icons/react';
+import { useRankedLock } from './useRankedLock';
 import { CardGlyph } from './CardGlyph';
 import { JoinRoomForm } from './JoinRoomForm';
 import type { DashboardSection } from './sections';
@@ -47,8 +48,10 @@ export const SectionCard: React.FC<{ section: DashboardSection; size?: 'lg' | 's
   const navigate = useNavigate();
   const tilt = useTilt<HTMLDivElement>(size === 'lg' ? 8 : 12);
   const Icon = section.icon;
+  const rankedLock = useRankedLock();
+  const locked = section.id === 'ranked' && rankedLock.locked;
   const go = () => {
-    if (!section.route) return;
+    if (!section.route || locked) return;
     soundManager.play('card-draw');
     navigate(section.route);
   };
@@ -70,7 +73,7 @@ export const SectionCard: React.FC<{ section: DashboardSection; size?: 'lg' | 's
   }
 
   return (
-    <div className={`dsh-scard dsh-scard--lg dsh-c-${section.color}`} style={style} {...tilt}>
+    <div className={`dsh-scard dsh-scard--lg dsh-c-${section.color}${locked ? ' is-locked' : ''}`} data-section={section.id} style={style} {...tilt}>
       <div className="dsh-scard-inner">
         <span className="dsh-scard-shine" aria-hidden="true" />
         <MiniCard section={section} size="md" />
@@ -78,12 +81,16 @@ export const SectionCard: React.FC<{ section: DashboardSection; size?: 'lg' | 's
         <p className="dsh-scard-desc">{t(`${k}.desc`)}</p>
         {section.id === 'join' ? (
           <JoinRoomForm />
+        ) : locked ? (
+          <button type="button" className="dsh-btn dsh-btn--ghost dsh-btn--locked" disabled>
+            <Lock size={18} weight="fill" /> {t('dashboard:rankedLock.progress', { played: rankedLock.played, required: rankedLock.required })}
+          </button>
         ) : (
           <button type="button" className={`dsh-btn dsh-btn--${section.color}`} onClick={go}>
             {t(`${k}.cta`)} <ArrowRight size={18} weight="bold" />
           </button>
         )}
-        {section.hasHint && <small className="dsh-scard-hint">{t(`${k}.hint`)}</small>}
+        {section.hasHint && !(section.id === 'ranked' && !locked) && <small className="dsh-scard-hint">{t(`${k}.hint`)}</small>}
       </div>
     </div>
   );

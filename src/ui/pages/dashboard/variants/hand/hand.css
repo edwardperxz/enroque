@@ -320,29 +320,32 @@
 .hc-back .dsh-join .dsh-btn { width: 100%; }
 .hc-back .dsh-join-error { color: #fff; font-size: clamp(8px, 7cqi, 10px); }
 /* Enlace "Volver" (también es <button>: sin estilo global) */
-.hc-back-close,
-.hc-back-close:hover:not(:disabled),
-.hc-back-close:active:not(:disabled) {
-  align-self: center;
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  padding: 2px 0;
-  font: inherit;
-  flex-shrink: 0;
-  font-size: clamp(9px, 7.6cqi, 11px);
-  font-weight: 800;
-  text-transform: none;
-  color: inherit;
-  background: none;
-  border: none;
-  box-shadow: none;
-  transform: none;
-  filter: none;
-  opacity: 0.85;
+.hc-back { position: relative; }
+/* Volver: botón redondo en la esquina, claro y fácil de tocar */
+.hc-back-close {
+  position: absolute;
+  top: clamp(4px, 4cqi, 8px);
+  right: clamp(4px, 4cqi, 8px);
+  display: grid;
+  place-items: center;
+  width: clamp(26px, 22cqi, 34px);
+  height: clamp(26px, 22cqi, 34px);
+  padding: 0;
+  color: var(--color-outline);
+  background: #fff;
+  border: 2px solid var(--color-outline);
+  border-radius: 50%;
+  box-shadow: 0 2px 0 var(--color-outline);
   cursor: pointer;
+  transition: transform 0.15s ease;
 }
-.hc-back-close:hover:not(:disabled) { opacity: 1; text-decoration: underline; }
+.hc-back-close svg { width: 55%; height: 55%; }
+.hc-back-close:hover:not(:disabled) { transform: rotate(-35deg) scale(1.08); }
+.hc-back-close:active:not(:disabled) { transform: translateY(2px); box-shadow: none; }
+.hc-back-close:focus-visible { outline: 3px solid var(--color-card-yellow, #FED906); outline-offset: 2px; }
+/* Hueco para que el título no quede debajo del botón */
+.hc-back-head { padding-right: clamp(26px, 24cqi, 38px); }
+@media (prefers-reduced-motion: reduce) { .hc-back-close { transition: none; } }
 
 /* ---------- Responsive ---------- */
 @media (max-width: 1024px) {

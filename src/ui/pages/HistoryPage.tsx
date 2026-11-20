@@ -14,7 +14,10 @@ interface GameRecord {
   color: 'white' | 'black';
   result: 'win' | 'loss' | 'draw';
   moves: number;
-  method: string;
+  ratingChange: number | null;
+  matchType: string | null;
+  abandoned?: boolean;
+  endReason?: string | null;
 }
 
 const ResultBadge: React.FC<{ result: 'win' | 'loss' | 'draw' }> = ({ result }) => {
@@ -53,9 +56,10 @@ export const HistoryPage: React.FC = () => {
         color: record.matchColor || 'white',
         result: record.result,
         moves: record.movesCount,
-        method: record.ratingChange != null
-          ? (record.ratingChange > 0 ? `Rating +${record.ratingChange}` : `Rating ${record.ratingChange}`)
-          : t('history:casual'),
+        ratingChange: record.ratingChange ?? null,
+        matchType: record.matchType ?? null,
+        abandoned: record.status === 'ABANDONED',
+        endReason: record.endReason ?? null,
       }));
 
       setHistory(mapped);
@@ -75,7 +79,7 @@ export const HistoryPage: React.FC = () => {
   const formatDate = (dateStr: string) => {
     try {
       return new Date(dateStr).toLocaleDateString(i18n.language, {
-        day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit'
+        day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit'
       });
     } catch {
       return dateStr;
@@ -107,37 +111,37 @@ export const HistoryPage: React.FC = () => {
         ) : (
           <div className="history-list">
             {history.map(game => (
-              <div key={game.id} className="history-card">
+              <button
+                key={game.id}
+                type="button"
+                className="history-card"
+                onClick={() => navigate(`/analysis/${game.id}`)}
+                title={t('history:viewAnalysis')}
+              >
                 <div className="history-card-header">
-                  <span className="history-date">{formatDate(game.date)}</span>
-                  <ResultBadge result={game.result} />
+                  {game.abandoned
+                    ? <span className="history-result result-draw">{t('history:abandoned')}</span>
+                    : <ResultBadge result={game.result} />}
+                  <span className={`history-type history-type-${(game.matchType || 'PRIVATE').toLowerCase()}`}>
+                    {t(`history:types.${game.matchType || 'PRIVATE'}`, { defaultValue: t('history:types.PRIVATE') })}
+                  </span>
                 </div>
-                <div className="history-card-body">
-                  <div className="history-detail">
-                    <span className="history-detail-label">{t('history:rival')}</span>
-                    <span className="history-detail-value">{game.opponent}</span>
-                  </div>
-                  <div className="history-detail">
-                    <span className="history-detail-label">{t('history:color')}</span>
-                    <span className={`history-color-dot ${game.color}-bar`}></span>
-                    <span className="history-detail-value">{game.color === 'white' ? t('history:white') : t('history:black')}</span>
-                  </div>
-                  <div className="history-detail">
-                    <span className="history-detail-label">{t('history:moves')}</span>
-                    <span className="history-detail-value">{game.moves}</span>
-                  </div>
-                  <div className="history-detail">
-                    <span className="history-detail-label">{t('history:method')}</span>
-                    <span className="history-detail-value">{game.method}</span>
-                  </div>
-                  <button
-                    className="btn-analysis-link"
-                    onClick={() => navigate(`/analysis/${game.id}`)}
-                  >
-                    {t('history:viewAnalysis')}
-                  </button>
+                <div className="history-card-main">
+                  <span className={`history-color-dot ${game.color}-bar`} title={game.color === 'white' ? t('history:white') : t('history:black')}></span>
+                  <span className="history-vs">{t('history:vs')}</span>
+                  <span className="history-opponent">{game.opponent}</span>
+                  {game.ratingChange != null && game.ratingChange !== 0 && (
+                    <span className={`history-rating ${game.ratingChange > 0 ? 'up' : 'down'}`}>
+                      {game.ratingChange > 0 ? `+${game.ratingChange}` : game.ratingChange}
+                    </span>
+                  )}
                 </div>
-              </div>
+                <div className="history-card-meta">
+                  <span>{formatDate(game.date)}</span>
+                  {game.endReason && <span>{t(`history:endReasons.${game.endReason}`, { defaultValue: game.endReason })}</span>}
+                  <span>{t('history:movesCount', { count: game.moves })}</span>
+                </div>
+              </button>
             ))}
           </div>
         )}

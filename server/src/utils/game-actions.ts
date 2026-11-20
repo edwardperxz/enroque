@@ -8,7 +8,8 @@
 
 import { prisma, getIO } from '../index.js';
 import { validateChessMove, validatePlayerInGame } from './game-validator.js';
-import { finalizeGame, finishIfOver, parseJson, seatControlling, seatPlayerId } from './game-finalizer.js';
+import { endGame, finishIfOver, getFullRoom, parseJson, seatControlling, seatPlayerId } from './game-finalizer.js';
+import logger from './logger.js';
 import { onRoomChanged } from '../bot/driver.js';
 import { consumePending, drawCard, maskDeck, withRoomLock } from './secret-deck.js';
 import type { DeckReorder, DrawResult } from './secret-deck.js';
@@ -61,12 +62,8 @@ const recordSpecialMove = async (gameId: string, event: any, playerColor: string
   });
 };
 
-/** Sala con su historial de jugadas (al entrar o sincronizar). */
-export const getFullRoom = (gameId: string) =>
-  prisma.gameRoom.findUnique({
-    where: { id: gameId },
-    include: { moves: { orderBy: [{ moveNumber: 'asc' }, { timestamp: 'asc' }] } },
-  });
+// getFullRoom vive en game-finalizer (lo usa endGame); se reexporta por compatibilidad.
+export { getFullRoom };
 
 type RoomRow = NonNullable<Awaited<ReturnType<typeof prisma.gameRoom.findUnique>>>;
 
@@ -327,17 +324,10 @@ export async function processResign(data: { gameId: string; playerColor: string 
   const swapped = !!parseJson(room.boardState)?.colorSwapped;
   const winnerId = seatPlayerId(room, seatControlling(room, winner, swapped));
 
-  await prisma.gameRoom.update({
-    where: { id: gameId },
-    data: { status: 'FINISHED', winnerId, finishedAt: new Date() },
-  });
-
-  // Finalizar partida y actualizar ratings
-  await finalizeGame(gameId, winnerId);
-
-  const fullRoom = await getFullRoom(gameId);
-  getIO().to(`game:${gameId}`).emit('game:state', { gameId, state: fullRoom });
-  onRoomChanged(gameId);
+  // Cierre atómico: si otro cierre se adelantó, no se vuelve a tocar el rating.
+  if (!(await endGame(gameId, winnerId, 'rendición'))) {
+    return { success: false, error: 'La partida no está en curso' };
+  }
   return { success: true };
 }
 
@@ -372,10 +362,36 @@ export async function processTurnTimeout(data: { gameId: string; playerColor: st
 /** Margen tras perder el turno para volver a la sala antes de perder la partida. */
 export const RANKED_ABSENCE_FORFEIT_MS = 30_000;
 const absenceTimers = new Map<string, ReturnType<typeof setTimeout>>();
+/** Ausencia vigilada por partida: quién falta y hasta cuándo puede volver. */
+const absences = new Map<string, { userId: string; deadline: number }>();
+
+/** Cancela y olvida la ausencia vigilada de una partida (al terminar por cualquier vía). */
+export function clearAbsence(gameId: string): void {
+  clearTimeout(absenceTimers.get(gameId));
+  absenceTimers.delete(gameId);
+  absences.delete(gameId);
+}
+
+/**
+ * Un socket de `userId` entró en `game:X`: si era el ausente vigilado se cancela
+ * la derrota y se avisa a la sala; si no, se le informa de la ausencia en curso.
+ */
+export function onUserJoinedGame(gameId: string, userId: string | undefined, socket?: { emit: (ev: string, data: unknown) => void }): void {
+  const absence = absences.get(gameId);
+  if (!absence) return;
+  if (userId && absence.userId === userId) {
+    clearTimeout(absenceTimers.get(gameId));
+    absenceTimers.delete(gameId);
+    absences.delete(gameId);
+    getIO().to(`game:${gameId}`).emit('game:absence-cleared', { gameId, userId });
+  } else {
+    socket?.emit('game:absence', { gameId, ...absence });
+  }
+}
 
 /** ¿Hay algún socket de `userId` dentro de la sala (como jugador u observador)? */
 async function isUserInRoom(gameId: string, userId: string): Promise<boolean> {
-  const sockets = await getIO().in([`room:${gameId}`, `game:${gameId}`]).fetchSockets();
+  const sockets = await getIO().in(`game:${gameId}`).fetchSockets();
   return sockets.some((s: any) => s.userId === userId || s.data?.userId === userId);
 }
 
@@ -397,26 +413,24 @@ function watchRankedAbsence(room: any, timedOutColor: string): void {
     const loser = await prisma.user.findUnique({ where: { id: loserId }, select: { isBot: true } });
     if (loser?.isBot) return;
     clearTimeout(absenceTimers.get(gameId));
+    const deadline = Date.now() + RANKED_ABSENCE_FORFEIT_MS;
+    absences.set(gameId, { userId: loserId, deadline });
+    getIO().to(`game:${gameId}`).emit('game:absence', { gameId, userId: loserId, deadline });
     absenceTimers.set(
       gameId,
       setTimeout(async () => {
         absenceTimers.delete(gameId);
+        absences.delete(gameId);
         try {
-          if (await isUserInRoom(gameId, loserId)) return;
-          const closed = await prisma.gameRoom.updateMany({
-            where: { id: gameId, status: 'PLAYING' },
-            data: { status: 'FINISHED', winnerId, finishedAt: new Date() },
-          });
-          if (closed.count === 0) return;
-          await finalizeGame(gameId, winnerId);
-          const fullRoom = await getFullRoom(gameId);
-          getIO().to(`game:${gameId}`).emit('game:state', { gameId, state: fullRoom });
-          getIO().to(`room:${gameId}`).emit('game:state', { gameId, state: fullRoom });
-          onRoomChanged(gameId);
+          if (await isUserInRoom(gameId, loserId)) {
+            getIO().to(`game:${gameId}`).emit('game:absence-cleared', { gameId, userId: loserId });
+            return;
+          }
+          await endGame(gameId, winnerId, 'abandono en ranked');
         } catch (error) {
-          console.error(`Error al dar por abandonada la partida ${gameId}:`, error);
+          logger.error(`Error al dar por abandonada la partida ${gameId}:`, error);
         }
       }, RANKED_ABSENCE_FORFEIT_MS),
     );
-  })().catch((error) => console.error('Error al revisar ausencia en ranked:', error));
+  })().catch((error) => logger.error('Error al revisar ausencia en ranked:', error));
 }
