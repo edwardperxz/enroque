@@ -35,6 +35,7 @@ import { createAdminApp, isAdminRequest } from './admin/app.js';
 import { handleSocketMatchmaking, startMatchmakingSweep } from './controllers/matchmaking-controller.js';
 import { getFullRoom, processCard, processDraw, processMove, processResign, processTurnTimeout, processUpdate } from './utils/game-actions.js';
 import { resumeBotGames } from './bot/driver.js';
+import { startEmptyRoomReaper } from './utils/empty-room-reaper.js';
 import logger from './utils/logger.js';
 import { createNotification } from './controllers/notification-controller.js';
 
@@ -124,6 +125,7 @@ const io = new Server(httpServer, {
   transports: ['websocket', 'polling'], // WebSocket primero para menor latencia
   connectTimeout: SOCKET_IO_CONNECT_TIMEOUT
 });
+startEmptyRoomReaper(io);
 
 // Mapeo de usuario conectado -> socketId (exportado para notificaciones)
 export const connectedUsers = new Map<string, string>();
@@ -176,6 +178,7 @@ io.use((socket, next) => {
       const payload = verifyAccessToken(token);
       // Guardar datos del usuario autenticado en socket.data
       (socket as any).userId = payload.userId;
+      socket.data.userId = payload.userId;
       (socket as any).username = payload.username;
       (socket as any).isAuthenticated = true;
     } catch (error) {

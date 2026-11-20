@@ -365,4 +365,58 @@ export async function processTurnTimeout(data: { gameId: string; playerColor: st
   });
   getIO().to(`game:${gameId}`).emit('game:state', { gameId, state });
   onRoomChanged(gameId);
+  watchRankedAbsence(room, String(playerColor).toUpperCase());
+}
+
+// ---------- Abandono en ranked ----------
+/** Margen tras perder el turno para volver a la sala antes de perder la partida. */
+export const RANKED_ABSENCE_FORFEIT_MS = 30_000;
+const absenceTimers = new Map<string, ReturnType<typeof setTimeout>>();
+
+/** ¿Hay algún socket de `userId` dentro de la sala (como jugador u observador)? */
+async function isUserInRoom(gameId: string, userId: string): Promise<boolean> {
+  const sockets = await getIO().in([`room:${gameId}`, `game:${gameId}`]).fetchSockets();
+  return sockets.some((s: any) => s.userId === userId || s.data?.userId === userId);
+}
+
+/**
+ * En ranked, si quien perdió el turno por tiempo no está en la sala, se le da
+ * RANKED_ABSENCE_FORFEIT_MS para volver; si sigue fuera, gana el rival.
+ */
+function watchRankedAbsence(room: any, timedOutColor: string): void {
+  if (room.matchType !== 'MATCHMAKED') return;
+  const swapped = !!parseJson(room.boardState)?.colorSwapped;
+  const loserSeat = seatControlling(room, timedOutColor, swapped);
+  const loserId = seatPlayerId(room, loserSeat);
+  const winnerId = seatPlayerId(room, loserSeat === 1 ? 2 : 1);
+  if (!loserId || !winnerId) return;
+  const gameId: string = room.id;
+
+  void (async () => {
+    if (await isUserInRoom(gameId, loserId)) return;
+    const loser = await prisma.user.findUnique({ where: { id: loserId }, select: { isBot: true } });
+    if (loser?.isBot) return;
+    clearTimeout(absenceTimers.get(gameId));
+    absenceTimers.set(
+      gameId,
+      setTimeout(async () => {
+        absenceTimers.delete(gameId);
+        try {
+          if (await isUserInRoom(gameId, loserId)) return;
+          const closed = await prisma.gameRoom.updateMany({
+            where: { id: gameId, status: 'PLAYING' },
+            data: { status: 'FINISHED', winnerId, finishedAt: new Date() },
+          });
+          if (closed.count === 0) return;
+          await finalizeGame(gameId, winnerId);
+          const fullRoom = await getFullRoom(gameId);
+          getIO().to(`game:${gameId}`).emit('game:state', { gameId, state: fullRoom });
+          getIO().to(`room:${gameId}`).emit('game:state', { gameId, state: fullRoom });
+          onRoomChanged(gameId);
+        } catch (error) {
+          console.error(`Error al dar por abandonada la partida ${gameId}:`, error);
+        }
+      }, RANKED_ABSENCE_FORFEIT_MS),
+    );
+  })().catch((error) => console.error('Error al revisar ausencia en ranked:', error));
 }

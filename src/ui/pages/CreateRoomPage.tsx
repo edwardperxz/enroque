@@ -9,7 +9,7 @@ import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../../contexts/AuthContext';
 import api from '../../services/api';
 import { soundManager } from '../../services/soundManager';
-import { GameController, DiceFive } from '@phosphor-icons/react';
+import { GameController, DiceFive, ShareNetwork, WhatsappLogo, TelegramLogo, LinkSimple, DotsThreeOutline, X } from '@phosphor-icons/react';
 import { PageHeader } from '../components/PageHeader';
 import BackButton from '../components/BackButton';
 
@@ -24,6 +24,38 @@ export const CreateRoomPage: React.FC = () => {
   const [creating, setCreating] = useState(false);
   const [createdRoom, setCreatedRoom] = useState<{ roomId: string; roomCode: string } | null>(null);
   const [copied, setCopied] = useState(false);
+  const [shareOpen, setShareOpen] = useState(false);
+  const [linkCopied, setLinkCopied] = useState(false);
+
+  const inviteUrl = createdRoom ? `${window.location.origin}/rooms/${createdRoom.roomCode}/waiting` : '';
+  const inviteText = createdRoom ? t('room:create.shareMessage', { code: createdRoom.roomCode }) : '';
+
+  const openShareSheet = () => {
+    soundManager.play('button-click');
+    setShareOpen(true);
+  };
+
+  const shareTo = (target: 'whatsapp' | 'telegram') => {
+    const url = target === 'whatsapp'
+      ? `https://wa.me/?text=${encodeURIComponent(`${inviteText} ${inviteUrl}`)}`
+      : `https://t.me/share/url?url=${encodeURIComponent(inviteUrl)}&text=${encodeURIComponent(inviteText)}`;
+    window.open(url, '_blank', 'noopener,noreferrer');
+    setShareOpen(false);
+  };
+
+  const copyInviteLink = () => {
+    navigator.clipboard.writeText(inviteUrl);
+    soundManager.play('copy-code');
+    setLinkCopied(true);
+    setTimeout(() => setLinkCopied(false), 2000);
+  };
+
+  const shareNative = async () => {
+    try {
+      await navigator.share({ title: 'ENROQUE', text: inviteText, url: inviteUrl });
+      setShareOpen(false);
+    } catch { /* el usuario canceló */ }
+  };
 
   const handleCreate = async () => {
     soundManager.play('button-click');
@@ -113,11 +145,50 @@ export const CreateRoomPage: React.FC = () => {
               )}
             </button>
 
+            <button className="btn-share-invite" onClick={openShareSheet}>
+              <ShareNetwork size={20} weight="bold" />
+              {t('room:create.shareInvite')}
+            </button>
+
             <button className="btn-enter" onClick={handleEnterRoom}>
               {t('room:create.enterRoom')}
             </button>
           </div>
         </div>
+
+        {shareOpen && (
+          <div className="share-sheet-backdrop" onClick={() => setShareOpen(false)}>
+            <div className="share-sheet" role="dialog" aria-modal="true" onClick={(e) => e.stopPropagation()}>
+              <div className="share-sheet-handle" />
+              <div className="share-sheet-header">
+                <span>{t('room:create.shareTo')}</span>
+                <button className="share-sheet-close" onClick={() => setShareOpen(false)} aria-label="Cerrar">
+                  <X size={20} weight="bold" />
+                </button>
+              </div>
+              <div className="share-sheet-options">
+                <button className="share-option" onClick={() => shareTo('whatsapp')}>
+                  <span className="share-option-icon share-option-icon--whatsapp"><WhatsappLogo size={30} weight="fill" /></span>
+                  <span>WhatsApp</span>
+                </button>
+                <button className="share-option" onClick={() => shareTo('telegram')}>
+                  <span className="share-option-icon share-option-icon--telegram"><TelegramLogo size={30} weight="fill" /></span>
+                  <span>Telegram</span>
+                </button>
+                <button className="share-option" onClick={copyInviteLink}>
+                  <span className="share-option-icon share-option-icon--link"><LinkSimple size={30} weight="bold" /></span>
+                  <span>{linkCopied ? t('room:create.copied') : t('room:create.copyLink')}</span>
+                </button>
+                {'share' in navigator && (
+                  <button className="share-option" onClick={shareNative}>
+                    <span className="share-option-icon share-option-icon--more"><DotsThreeOutline size={30} weight="fill" /></span>
+                    <span>{t('room:create.more')}</span>
+                  </button>
+                )}
+              </div>
+            </div>
+          </div>
+        )}
       </div>
     );
   }

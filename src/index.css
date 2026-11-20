@@ -14667,15 +14667,104 @@ body.theme-light .main-layout-footer {
 }
 
 .btn-copy {
-  background: var(--color-board-light);
-  color: var(--color-cream);
-  border-color: var(--color-accent);
+  background: var(--color-white, #fff);
+  color: #2b1d14;
+  border-color: var(--color-outline, #2b1d14);
 }
 
 .btn-copy:hover {
   background: var(--color-accent);
-  color: var(--color-board-dark);
+  color: #2b1d14;
 }
+
+/* --- Botón invitar + hoja de compartir estilo TikTok --- */
+.btn-share-invite {
+  width: 100%;
+  padding: var(--space-3) var(--space-5);
+  border-radius: 14px;
+  font-size: var(--text-body);
+  font-weight: 700;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  background: #25d366;
+  color: #0b2e16;
+  border: 3px solid var(--color-outline, #2b1d14);
+  box-shadow: 0 4px 0 var(--color-outline, #2b1d14);
+  transition: transform 0.12s ease, box-shadow 0.12s ease;
+}
+.btn-share-invite:hover { transform: translateY(-2px); box-shadow: 0 6px 0 var(--color-outline, #2b1d14); }
+.btn-share-invite:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--color-outline, #2b1d14); }
+
+.share-sheet-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.55);
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  z-index: 1000;
+  animation: share-fade 0.2s ease;
+}
+.share-sheet {
+  width: 100%;
+  max-width: 480px;
+  background: #fff;
+  color: #1a1a1a;
+  border-radius: 20px 20px 0 0;
+  padding: 10px 20px calc(24px + env(safe-area-inset-bottom));
+  animation: share-up 0.25s cubic-bezier(0.2, 0.9, 0.3, 1.1);
+}
+.share-sheet-handle { width: 40px; height: 4px; border-radius: 2px; background: #d0d0d0; margin: 0 auto 12px; }
+.share-sheet-header {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  font-weight: 700;
+  margin-bottom: 18px;
+}
+.share-sheet-close {
+  position: absolute;
+  right: 0;
+  background: none;
+  border: none;
+  color: #1a1a1a;
+  cursor: pointer;
+  padding: 4px;
+}
+.share-sheet-options { display: flex; justify-content: space-around; gap: 12px; flex-wrap: wrap; }
+.share-option {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  background: none;
+  border: none;
+  cursor: pointer;
+  font-size: 13px;
+  color: #1a1a1a;
+  min-width: 64px;
+}
+.share-option-icon {
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #fff;
+  transition: transform 0.12s ease;
+}
+.share-option:hover .share-option-icon { transform: scale(1.08); }
+.share-option-icon--whatsapp { background: #25d366; }
+.share-option-icon--telegram { background: #229ed9; }
+.share-option-icon--link { background: #fe2c55; }
+.share-option-icon--more { background: #8a8a8a; }
+@keyframes share-up { from { transform: translateY(100%); } to { transform: translateY(0); } }
+@keyframes share-fade { from { opacity: 0; } to { opacity: 1; } }
 
 .btn-copy.copied {
   background: var(--color-card-green);
