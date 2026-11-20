@@ -1,1 +1,1 @@
-ALTER TABLE "GameRoom" ADD COLUMN "endReason" TEXT;
+ALTER TABLE "game_rooms" ADD COLUMN "endReason" TEXT;
