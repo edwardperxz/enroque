@@ -23,7 +23,7 @@ import {
   type MatchFoundData,
   type MatchMode,
 } from '../../services/matchmakingService';
-import { GlobeSimple, Warning, Star, X, Users, Timer, Lightbulb, ArrowClockwise, Lightning, Lock, Trophy, GameController } from '@phosphor-icons/react';
+import { GlobeSimple, Warning, Star, X, Timer, Lightbulb, ArrowClockwise, Lightning, Lock, Trophy, GameController } from '@phosphor-icons/react';
 import BackButton from '../components/BackButton';
 import { PageHeader } from '../components/PageHeader';
 import { soundManager } from '../../services/soundManager';
@@ -47,7 +47,7 @@ export const MatchmakingPage: React.FC = () => {
 
   const [searching, setSearching] = useState(false);
   const [queueTime, setQueueTime] = useState(0);
-  const [queuePosition, setQueuePosition] = useState(0);
+  const [, setQueuePosition] = useState(0);
   const [error, setError] = useState('');
   const [found, setFound] = useState<MatchFoundData | null>(null);
   const [tip, setTip] = useState(0);
@@ -311,11 +311,6 @@ export const MatchmakingPage: React.FC = () => {
                   <Star size={20} weight="fill" />
                   <strong>{user?.rating ?? 300}</strong>
                   <span>{t('matchmaking:yourRating')}</span>
-                </li>
-                <li className="mmk-stat dsh-c-green">
-                  <Users size={20} weight="fill" />
-                  <strong>{queuePosition > 0 ? queuePosition : '—'}</strong>
-                  <span>{t('matchmaking:playersInQueue')}</span>
                 </li>
               </ul>
 
