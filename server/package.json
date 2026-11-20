@@ -21,7 +21,7 @@
     "lint:fix": "eslint src --fix",
     "format": "prettier --write \"src/**/*.ts\"",
     "format:check": "prettier --check \"src/**/*.ts\"",
-    "start:railway": "prisma migrate resolve --rolled-back 20261120120000_end_reason || echo \"[start] sin migración fallida que limpiar\"; prisma migrate deploy && npm start"
+    "start:railway": "node scripts/clear-failed-migration.mjs 20261120120000_end_reason; prisma migrate deploy && npm start"
   },
   "keywords": [
     "chess",
