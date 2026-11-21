@@ -90,7 +90,7 @@
   display: grid;
   gap: var(--space-4);
 }
-.dsh-grid--play { grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); }
+.dsh-grid--play { grid-template-columns: repeat(5, minmax(0, 1fr)); align-items: stretch; }
 .dsh-grid--explore { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-3); }
 
 .dsh-scard {
@@ -536,7 +536,6 @@
 
 @media (max-width: 1024px) {
   .dsh-stats { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-  .dsh-grid--play { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .dsh-split,
   .dsh-board-layout { grid-template-columns: 1fr; }
 }
@@ -554,7 +553,6 @@
 
 @media (max-width: 520px) {
   .dsh-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-2); }
-  .dsh-grid--play,
   .dsh-grid--explore { grid-template-columns: minmax(0, 1fr); }
   .dsh-board-legend { grid-template-columns: 1fr 1fr; }
   .dsh-hero-actions .dsh-btn { flex: 1 1 100%; }
@@ -624,3 +622,115 @@
 /* Competitivo bloqueado hasta completar las partidas normales */
 .dsh-scard.is-locked { opacity: 0.6; filter: grayscale(0.6); }
 .dsh-btn--locked { cursor: not-allowed; opacity: 0.85; }
+
+/* ============================================================
+   Cartas de "Jugar": estructura homogénea y rejilla sin filas cojas
+   Zonas fijas: cabecera (mini-carta + título) · descripción · pie
+   (acción + pista con hueco reservado). Así todas miden igual.
+   ============================================================ */
+.dsh-grid--play .dsh-scard { display: flex; }
+.dsh-grid--play .dsh-scard-inner { flex: 1; gap: var(--space-3); }
+.dsh-scard-head {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-2);
+  width: 100%;
+  position: relative;
+}
+.dsh-scard--lg .dsh-scard-head .dsh-minicard { margin-bottom: 0; }
+.dsh-scard--lg .dsh-scard-title { line-height: 1.1; min-width: 0; }
+.dsh-scard--lg .dsh-scard-title svg { flex: none; }
+.dsh-scard--lg .dsh-scard-title span { min-width: 0; overflow-wrap: anywhere; }
+.dsh-grid--play .dsh-scard--lg .dsh-scard-desc {
+  flex: 1 0 auto;
+  margin: 0;
+  padding: 0;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  min-height: calc(1.45em * 3);
+}
+.dsh-scard-foot {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: 100%;
+  margin-top: auto;
+  position: relative;
+}
+.dsh-scard-foot .dsh-btn {
+  width: 100%;
+  min-height: 46px;
+  justify-content: center;
+  white-space: nowrap;
+}
+.dsh-btn-label { overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.dsh-btn--locked { font-size: var(--text-small); }
+.dsh-scard-foot .dsh-scard-hint {
+  display: block;
+  min-height: 1.4em;
+  line-height: 1.4;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  text-align: center;
+}
+/* Unirse: el formulario ocupa la misma altura que un botón */
+.dsh-scard-foot .dsh-join { flex-wrap: nowrap; }
+.dsh-scard-foot .dsh-join-input {
+  min-height: 46px;
+  font-size: var(--text-xl);
+  letter-spacing: 4px;
+  padding: 4px 6px;
+}
+.dsh-scard-foot .dsh-join .dsh-btn { width: auto; min-width: 46px; padding-inline: 12px; }
+.dsh-scard-foot .dsh-join-error {
+  position: absolute;
+  top: calc(100% - 1.2em);
+  left: 0;
+  right: 0;
+  font-size: var(--text-badge);
+  text-align: center;
+}
+
+/* Portátil / tablet horizontal: 3 + 2 equilibradas */
+@media (max-width: 1100px) {
+  .dsh-grid--play { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  .dsh-grid--play > .dsh-scard { grid-column: span 2; }
+  .dsh-grid--play > .dsh-scard:nth-child(n + 4) { grid-column: span 3; }
+}
+
+/* Tablet vertical: 2 columnas; la última ocupa la fila completa */
+@media (max-width: 760px) {
+  .dsh-grid--play { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-3); }
+  .dsh-grid--play > .dsh-scard,
+  .dsh-grid--play > .dsh-scard:nth-child(n + 4) { grid-column: auto; }
+  .dsh-grid--play > .dsh-scard:last-child { grid-column: 1 / -1; }
+}
+
+/* Móvil: una columna con cartas compactas en horizontal
+   (mini-carta a la izquierda, texto y acción a la derecha). */
+@media (max-width: 520px) {
+  .dsh-grid--play { grid-template-columns: minmax(0, 1fr); }
+  .dsh-grid--play > .dsh-scard:last-child { grid-column: auto; }
+  .dsh-grid--play .dsh-scard-inner {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-areas: 'head head' 'desc desc' 'foot foot';
+    gap: var(--space-2);
+    padding: var(--space-4);
+  }
+  .dsh-grid--play .dsh-scard-head {
+    grid-area: head;
+    flex-direction: row;
+    align-items: center;
+    gap: var(--space-3);
+  }
+  .dsh-grid--play .dsh-scard-head .dsh-minicard { transform: rotate(-6deg) scale(0.72); transform-origin: left center; margin: -10px -14px -10px 0; }
+  .dsh-grid--play .dsh-scard--lg .dsh-scard-desc { grid-area: desc; min-height: 0; -webkit-line-clamp: 2; }
+  .dsh-grid--play .dsh-scard-foot { grid-area: foot; }
+  .dsh-grid--play .dsh-scard-foot .dsh-scard-hint:empty,
+  .dsh-grid--play .dsh-scard-foot .dsh-scard-hint[aria-hidden='true'] { display: none; }
+}

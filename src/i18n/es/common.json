@@ -108,7 +108,7 @@
   },
   "deckCount": "{{count}} de {{total}} en el mazo",
   "music": {
-    "mute": "Silenciar música",
-    "unmute": "Activar música"
+    "mute": "Silenciar sonido",
+    "unmute": "Activar sonido"
   }
 }

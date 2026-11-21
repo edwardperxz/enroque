@@ -17,6 +17,7 @@ export type AdminUser = {
   lastLoginAt: string | null;
   createdAt: string;
   updatedAt: string;
+  isBot?: boolean;
 };
 type Page<T> = { total: number; page: number; pageSize: number; rows: T[] };
 
@@ -33,21 +34,27 @@ export function UsersPage({ openId }: { openId?: string }) {
   const q = useDebounced(search);
   const [sort, setSort] = useState('createdAt');
   const [dir, setDir] = useState<'asc' | 'desc'>('desc');
+  const [kind, setKind] = useState<'humans' | 'bots' | 'all'>('humans');
   const [page, setPage] = useState(1);
-  useEffect(() => setPage(1), [q, sort, dir]);
+  useEffect(() => setPage(1), [q, sort, dir, kind]);
 
   const { data, error, loading, reload } = useAsync(
-    () => api<Page<AdminUser>>(`/users${qs({ search: q, sort, dir, page, pageSize: 25 })}`),
-    [q, sort, dir, page],
+    () => api<Page<AdminUser>>(`/users${qs({ search: q, sort, dir, page, pageSize: 25, kind })}`),
+    [q, sort, dir, page, kind],
   );
 
   return (
     <>
-      <PageHead title="Usuarios" sub={data ? `${fmtNum(data.total)} usuarios${q ? ' encontrados' : ' registrados'}` : undefined}>
+      <PageHead title="Usuarios" sub={data ? `${fmtNum(data.total)} ${kind === 'bots' ? 'bots' : 'usuarios'}${q ? ' encontrados' : kind === 'bots' ? ' creados' : ' registrados'}` : undefined}>
         <div className="pw-wrap" style={{ width: 260 }}>
           <input className="input" placeholder="Buscar por nombre, email o ID" value={search} onChange={(e) => setSearch(e.target.value)} />
           <MagnifyingGlass size={16} className="pw-toggle muted" style={{ right: 12 }} />
         </div>
+        <select className="select" style={{ width: 'auto' }} value={kind} onChange={(e) => setKind(e.target.value as typeof kind)} aria-label="Tipo de cuenta">
+          <option value="humans">Solo humanos</option>
+          <option value="bots">Solo bots</option>
+          <option value="all">Todos</option>
+        </select>
         <select className="select" style={{ width: 'auto' }} value={sort} onChange={(e) => setSort(e.target.value)} aria-label="Ordenar por">
           {SORTS.map((s) => (
             <option key={s.value} value={s.value}>
@@ -81,6 +88,7 @@ export function UsersPage({ openId }: { openId?: string }) {
                   <tr key={u.id} className="clickable" onClick={() => navigate('usuarios', u.id)}>
                     <td>
                       <b>{u.username}</b>
+                      {u.isBot && <span className="bot-badge" title="Rival automático del emparejamiento">BOT</span>}
                     </td>
                     <td className="trunc muted">{u.email}</td>
                     <td className="num">{fmtNum(u.rating)}</td>
@@ -191,7 +199,7 @@ function UserModal({ id, onClose, onChanged }: { id: string; onClose: () => void
   return (
     <Modal
       wide
-      title={data ? data.user.username : 'Usuario'}
+      title={data ? `${data.user.username}${data.user.isBot ? ' · BOT' : ''}` : 'Usuario'}
       onClose={onClose}
       footer={
         data && (

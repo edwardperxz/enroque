@@ -63,6 +63,12 @@ export interface SearchProfile {
   randomMoveProb: number;
   /** Temperatura (cp) para elegir entre candidatos; 0 = siempre el mejor. */
   softmaxTemp: number;
+  /**
+   * Probabilidad (por turno) de un despiste: en vez del mejor final de turno
+   * juega uno cualquiera de los candidatos evaluados. Es el «error humano»
+   * explícito de las dificultades bajas para que siempre se les pueda ganar.
+   */
+  mistakeProb?: number;
   /** Tiempo máximo orientativo por turno. */
   timeBudgetMs: number;
   /** Buscar incursiones de una pieza hasta el rey rival en el turno propio. */
@@ -137,6 +143,11 @@ export class TurnSearch {
     }
 
     finals.sort((a, b) => b.rank - a.rank);
+    // Despiste: un final de turno cualquiera (no una victoria inmediata, que ya se jugó arriba).
+    const mp = this.profile.mistakeProb ?? 0;
+    if (mp > 0 && finals.length > 1 && this.rng() < mp) {
+      return finals[Math.floor(this.rng() * finals.length)].moves;
+    }
     const pool = finals.slice(0, Math.max(1, this.profile.finalCandidates));
 
     const scored: { c: Candidate; v: number }[] = [];
@@ -202,14 +213,20 @@ export class TurnSearch {
       value += dist.skip * meNext;
       total += dist.skip;
     }
-    // +2: el rival recupera sus dos últimas piezas comidas.
+    // +2: el rival recupera sus dos últimas piezas comidas y pasa el turno.
+    // Si no tiene piezas comidas, el +2 le da 2 jugadas (como un 2).
     if (dist.drawTwo > 0) {
       const vals = pieceValues(w);
       const list = opp === 1 ? t.capW : t.capB;
+      if (list.length === 0) {
+        value += dist.drawTwo * -atDepth(2);
+        total += dist.drawTwo;
+      } else {
       let restored = 0;
       for (let i = Math.max(0, list.length - 2); i < list.length; i++) restored += vals[list[i]];
       value += dist.drawTwo * (meNext - restored * (1 - w.restore));
       total += dist.drawTwo;
+      }
     }
     // Reverse: el rival pasa a mandar sobre nuestro ejército (1 jugada) y
     // nosotros sobre el suyo.

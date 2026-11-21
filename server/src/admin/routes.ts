@@ -89,6 +89,21 @@ dataRouter.get(
     const since = new Date(Date.now() - days * DAY_MS);
     const d7 = new Date(Date.now() - 7 * DAY_MS);
     const d1 = new Date(Date.now() - DAY_MS);
+    // Partidas con un rival automático: no son actividad real, se excluyen de las estadísticas.
+    const botIds = (await prisma.user.findMany({ where: { isBot: true }, select: { id: true } })).map((b) => b.id);
+    const noBotRoom: Prisma.GameRoomWhereInput = {
+      AND: [
+        { OR: [{ player1UserId: null }, { player1UserId: { notIn: botIds } }] },
+        { OR: [{ player2UserId: null }, { player2UserId: { notIn: botIds } }] },
+      ],
+    };
+    const noBotMatch: Prisma.MatchHistoryWhereInput = {
+      player1Id: { notIn: botIds },
+      OR: [{ player2Id: null }, { player2Id: { notIn: botIds } }],
+    };
+    const ids = botIds.length ? botIds : ['-'];
+    const noBotRoomSql = 'AND ("player1UserId" IS NULL OR "player1UserId" <> ALL($2)) AND ("player2UserId" IS NULL OR "player2UserId" <> ALL($2))';
+    const noBotMatchSql = 'AND "player1Id" <> ALL($2) AND ("player2Id" IS NULL OR "player2Id" <> ALL($2))';
 
     const [
       users,
@@ -110,19 +125,23 @@ dataRouter.get(
       prisma.user.count({ where: { isBot: false, createdAt: { gte: d7 } } }),
       prisma.user.count({ where: { isBot: false, lastLoginAt: { gte: d7 } } }),
       prisma.user.count({ where: { isBot: false, lastLoginAt: { gte: d1 } } }),
-      prisma.gameRoom.groupBy({ by: ['status'], _count: { _all: true } }),
-      prisma.matchHistory.count({ where: { playedAt: { gte: since } } }),
+      prisma.gameRoom.groupBy({ by: ['status'], where: noBotRoom, _count: { _all: true } }),
+      prisma.matchHistory.count({ where: { playedAt: { gte: since }, ...noBotMatch } }),
       prisma.tournament.count(),
       prisma.referralClick.count(),
       prisma.referralClick.count({ where: { createdAt: { gte: since } } }),
       prisma.notification.count({ where: { read: false } }),
       Promise.resolve(connectedUsers.size),
     ]);
+    const [bots, botMatchesRange] = await Promise.all([
+      prisma.user.count({ where: { isBot: true } }),
+      prisma.matchHistory.count({ where: { playedAt: { gte: since }, NOT: noBotMatch } }),
+    ]);
 
     const [signups, games, matches, clicks, bySource, recentUsers, topPlayers, ratingRows] = await Promise.all([
       dailyCounts('signups', days, 'AND "isBot" = false'),
-      dailyCounts('games', days),
-      dailyCounts('matches', days),
+      dailyCounts('games', days, noBotRoomSql, [ids]),
+      dailyCounts('matches', days, noBotMatchSql, [ids]),
       dailyCounts('clicks', days),
       prisma.referralClick.groupBy({
         by: ['source'],
@@ -166,6 +185,8 @@ dataRouter.get(
         clicksTotal,
         clicksRange,
         unreadNotifications: unread,
+        bots,
+        botMatchesRange,
       },
       series: { signups, games, matches, clicks },
       clicksBySource: bySource
@@ -194,6 +215,7 @@ const userSelect = {
   lastLoginAt: true,
   createdAt: true,
   updatedAt: true,
+  isBot: true,
 } satisfies Prisma.UserSelect;
 
 const pageOf = (req: Request, defSize = 25) => {
@@ -209,16 +231,18 @@ dataRouter.get(
     const search = typeof req.query.search === 'string' ? req.query.search.trim().slice(0, 100) : '';
     const sort = USER_SORTS.includes(req.query.sort as any) ? (req.query.sort as (typeof USER_SORTS)[number]) : 'createdAt';
     const dir = req.query.dir === 'asc' ? 'asc' : 'desc';
+    // kind: humans (por defecto) | bots | all
+    const kind = req.query.kind === 'bots' ? { isBot: true } : req.query.kind === 'all' ? {} : { isBot: false };
     const where: Prisma.UserWhereInput = search
       ? {
-          isBot: false,
+          ...kind,
           OR: [
             { username: { contains: search, mode: 'insensitive' } },
             { email: { contains: search, mode: 'insensitive' } },
             { id: search },
           ],
         }
-      : { isBot: false };
+      : kind;
     const [total, rows] = await Promise.all([
       prisma.user.count({ where }),
       prisma.user.findMany({

@@ -6,12 +6,17 @@
  * - Medio: piensa su turno entero y la respuesta corta del rival, con algún
  *   desliz entre jugadas parecidas.
  * - Difícil: secuencias más anchas que Medio, respuesta del rival de hasta 3
- *   jugadas, cuenta cartas y tiene en cuenta el Reverse. (Ensancharlo más
+ *   jugadas y cuenta cartas (no modela el Reverse). (Ensancharlo más
  *   apenas gana a Medio y lo dejaba casi al nivel de Experto.)
  * - Experto: todo lo anterior a máxima anchura (respuesta de hasta 5 jugadas).
  *
- * Difícil y Experto detectan además incursiones exactas contra el rey (raid.ts)
- * en ataque y en defensa; Medio solo en ataque.
+ * Errores explícitos (calibrados con server/scripts/ai-selfplay.ts para que
+ * cada nivel gane ~60-80% al anterior y todos sean batibles): Fácil mueve al
+ * azar el 30% de sus jugadas; Medio tiene un despiste (final de turno al azar)
+ * el 45% de los turnos y Difícil el 20%. Experto no tiene despistes.
+ *
+ * Experto detecta además incursiones exactas contra el rey (raid.ts) en ataque
+ * y en defensa; Medio y Difícil solo en ataque.
  */
 
 import type { Difficulty } from '../types';
@@ -26,7 +31,7 @@ export const PROFILES: Record<Difficulty, SearchProfile> = {
     modelReverse: false,
     greedyOnly: true,
     randomMoveProb: 0.3,
-    softmaxTemp: 120,
+    softmaxTemp: 160,
     timeBudgetMs: 200,
   },
   medium: {
@@ -37,7 +42,8 @@ export const PROFILES: Record<Difficulty, SearchProfile> = {
     modelReverse: false,
     greedyOnly: false,
     randomMoveProb: 0,
-    softmaxTemp: 40,
+    softmaxTemp: 60,
+    mistakeProb: 0.45,
     timeBudgetMs: 600,
     raidAttack: true,
   },
@@ -46,13 +52,14 @@ export const PROFILES: Record<Difficulty, SearchProfile> = {
     finalCandidates: 10,
     replyBeam: 3,
     replyDepth: 3,
-    modelReverse: true,
+    modelReverse: false,
     greedyOnly: false,
     randomMoveProb: 0,
     softmaxTemp: 0,
+    mistakeProb: 0.2,
     timeBudgetMs: 1500,
     raidAttack: true,
-    raidDefense: true,
+    raidDefense: false,
   },
   expert: {
     ownBeam: 20,

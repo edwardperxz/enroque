@@ -9,10 +9,16 @@
   left: var(--space-5, 20px);
   bottom: calc(var(--space-5, 20px) + env(safe-area-inset-bottom, 0px));
   z-index: 9999;
-  width: 48px;
-  height: 48px;
-  display: grid;
-  place-items: center;
+  width: 56px;
+  height: 56px;
+  padding: 0;
+  margin: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 0;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
   border-radius: 50%;
   border: var(--border-cartoon, 3px solid #111);
   background: var(--color-night-panel, #1c1530);
@@ -40,8 +46,20 @@
   outline-offset: 3px;
 }
 
+.music-toggle svg {
+  display: block;
+  flex-shrink: 0;
+}
+
+/* Silenciado: rojo bien visible para saber de un vistazo que no hay sonido */
 .music-toggle.is-off {
-  color: var(--color-text-muted, rgba(255, 255, 255, 0.6));
+  background: var(--color-card-red, #e03131);
+  color: #fff;
+}
+
+.music-toggle.is-off:hover {
+  background: var(--color-card-red, #e03131);
+  filter: brightness(1.08);
 }
 
 /* Ecualizador: tres barritas que bailan mientras suena la música */
@@ -83,8 +101,8 @@
 
 @media (max-width: 512px) {
   .music-toggle {
-    width: 42px;
-    height: 42px;
+    width: 50px;
+    height: 50px;
     left: 12px;
     bottom: calc(12px + env(safe-area-inset-bottom, 0px));
   }

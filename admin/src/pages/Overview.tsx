@@ -45,7 +45,7 @@ export function OverviewPage() {
               note="con sesión iniciada"
             />
             <Kpi label="Partidas en curso" value={fmtNum(data.totals.gamesPlaying)} note={`${fmtNum(data.totals.gamesWaiting)} salas esperando`} />
-            <Kpi label="Partidas jugadas" value={fmtNum(data.totals.matchesRange)} note={`en ${days} días`} />
+            <Kpi label="Partidas jugadas" value={fmtNum(data.totals.matchesRange)} note={`en ${days} días · sin bots (${fmtNum(data.totals.botMatchesRange ?? 0)} contra bots)`} />
             <Kpi label="Clics de redes" value={fmtNum(data.totals.clicksRange)} note={`${fmtNum(data.totals.clicksTotal)} en total`} />
           </div>
 

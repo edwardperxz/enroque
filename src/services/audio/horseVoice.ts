@@ -1,155 +1,164 @@
 /**
- * Voz del caballo del tutorial: un balbuceo de sílabas sin palabras, al estilo
- * de los personajes que "hablan" con murmullos cortos y cómicos en lugar de
- * frases grabadas. Todo se sintetiza aquí (no hay samples).
+ * Voz del caballo del tutorial: un "idioma de madera". No imita vocales ni
+ * palabras: el caballo es una pieza tallada, así que "habla" con toquecitos
+ * tonales de madera (entre kalimba y bloque de madera) que siguen el ritmo de
+ * la frase como si fuera una melodía con entonación.
  *
- * Cada sílaba es un pulso de voz (diente de sierra + una octava abajo, con
- * vibrato) que pasa por dos filtros de formante de una vocal al azar y cae de
- * tono, con un golpecito de ruido de consonante al inicio. La frase termina
- * subiendo si es pregunta y bajando si no.
+ * - Cada palabra del texto es un grupo de 1–3 toques; entre palabras hay una
+ *   pausa corta, así suena a "frase" y no a ruido continuo.
+ * - Las notas salen de una escala pentatónica alrededor de un tono que va
+ *   bajando poco a poco (declinación natural de una frase).
+ * - Final: sube con un deslizamiento si es pregunta; baja y se apaga si no.
+ * - Exclamación: más agudo y cierra con un trino rápido (un "relinchito").
  *
- * Funciona sobre cualquier BaseAudioContext, así que también se puede
- * renderizar sin conexión (OfflineAudioContext) para escucharla.
+ * Todo sintetizado (FM simple), sin samples. Funciona sobre cualquier
+ * BaseAudioContext, así que también se puede renderizar sin conexión.
  */
 
-/** Formantes F1/F2 (Hz) de las vocales, con algo de carácter caricaturesco. */
-const VOWELS: [number, number][] = [
-  [800, 1250], // a
-  [500, 1900], // e
-  [320, 2300], // i
-  [520, 950], // o
-  [350, 800], // u
-];
+/** Pentatónica mayor en semitonos: siempre suena amable y "cantarina". */
+const SCALE = [0, 2, 4, 7, 9, 12, 14];
 
-/** Tono base del caballo: medio-grave, un poco tonto. */
-const BASE_HZ = 165;
+/** Tono de referencia del caballo (Hz). */
+const ROOT_HZ = 392; // Sol
 
-const noiseCache = new WeakMap<BaseAudioContext, AudioBuffer>();
-const noiseBuffer = (ctx: BaseAudioContext): AudioBuffer => {
-  let buf = noiseCache.get(ctx);
-  if (!buf) {
-    buf = ctx.createBuffer(1, Math.round(ctx.sampleRate * 0.05), ctx.sampleRate);
-    const d = buf.getChannelData(0);
-    for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
-    noiseCache.set(ctx, buf);
-  }
-  return buf;
-};
+const semis = (hz: number, s: number) => hz * Math.pow(2, s / 12);
 
-/** Sílabas que "dice" una frase: más larga, más murmullo, sin hacerse pesada. */
+/** Toques totales de una frase: crece con el texto sin hacerse pesada. */
 export const syllablesFor = (text: string): number =>
-  Math.max(3, Math.min(11, Math.round(text.replace(/\s+/g, '').length / 6)));
+  Math.max(3, Math.min(14, Math.round(text.replace(/\s+/g, '').length / 5)));
 
 /**
- * Programa el balbuceo de una frase a partir de `at` y devuelve cuánto dura (s).
+ * Programa la "frase" a partir de `at` y devuelve cuánto dura (s).
  */
 export function speakGibberish(ctx: BaseAudioContext, out: AudioNode, text: string, at = ctx.currentTime): number {
-  const n = syllablesFor(text);
-  const question = /[?¿]\s*$/.test(text.trim());
-  const excited = /[!¡]/.test(text);
-  // Cada frase con su propio "ánimo": un poco más aguda si exclama.
-  const base = BASE_HZ * (excited ? 1.12 : 1) * (0.94 + Math.random() * 0.12);
+  const clean = text.trim();
+  const question = /[?¿]\s*$/.test(clean);
+  const excited = /[!¡]/.test(clean);
+  const total = syllablesFor(clean);
+
+  // Reparte los toques entre "palabras" (grupos), según las palabras reales.
+  const words = Math.max(1, Math.min(total, clean.split(/\s+/).filter(Boolean).length));
+  const groups: number[] = Array.from({ length: Math.min(words, Math.ceil(total / 1.6)) }, () => 1);
+  for (let left = total - groups.length; left > 0; left--) {
+    const i = Math.floor(Math.random() * groups.length);
+    if (groups[i] < 3) groups[i]++;
+  }
+
+  const root = ROOT_HZ * (excited ? 1.12 : 1) * (0.97 + Math.random() * 0.06);
 
   const bus = ctx.createGain();
-  bus.gain.value = 1;
-  // Quitar graves que embarran y un toque de "radio" para que sea simpático.
-  const hp = ctx.createBiquadFilter();
-  hp.type = 'highpass';
-  hp.frequency.value = 110;
-  bus.connect(hp);
-  hp.connect(out);
+  bus.gain.value = 0.9;
+  // Un poco de "caja" de madera: realce suave en medios.
+  const body = ctx.createBiquadFilter();
+  body.type = 'peaking';
+  body.frequency.value = 900;
+  body.Q.value = 1.1;
+  body.gain.value = 4;
+  bus.connect(body);
+  body.connect(out);
 
   let t = at;
-  for (let i = 0; i < n; i++) {
-    const last = i === n - 1;
-    const dur = (last ? 0.13 : 0.075) + Math.random() * 0.035;
-    // Contorno: oscila al azar y al final sube (pregunta) o cae (afirmación).
-    let pitch = base * Math.pow(2, ((Math.random() * 2 - 1) * 4) / 12);
-    if (last) pitch *= question ? 1.3 : 0.82;
-    syllable(ctx, bus, t, dur, pitch, VOWELS[Math.floor(Math.random() * VOWELS.length)], last && question);
-    t += dur + 0.018 + Math.random() * 0.03;
+  let step = 2 + Math.floor(Math.random() * 3); // posición en la escala
+  const count = groups.reduce((a, b) => a + b, 0);
+  let k = 0;
+
+  groups.forEach((size, gi) => {
+    const lastGroup = gi === groups.length - 1;
+    for (let j = 0; j < size; j++) {
+      k++;
+      const last = lastGroup && j === size - 1;
+      // Caminata melódica: pasos pequeños, con declinación hacia el final.
+      step = Math.max(0, Math.min(SCALE.length - 1, step + [-1, -1, 0, 1, 1, 2][Math.floor(Math.random() * 6)]));
+      const decline = -2.5 * (k / count);
+      let hz = semis(root, SCALE[step] - 5 + decline);
+      let glide = 0;
+      let dur = 0.09 + Math.random() * 0.03;
+      if (j === 0) dur += 0.02; // acento al empezar cada palabra
+      if (last) {
+        dur = 0.2;
+        if (question) { glide = 5; }
+        else { hz = semis(root, -5 + decline - 2); glide = -2; }
+      }
+      tap(ctx, bus, t, dur, hz, glide, j === 0 ? 1 : 0.75);
+      t += dur * 0.8;
+    }
+    t += 0.07 + Math.random() * 0.05; // respiro entre palabras
+  });
+
+  if (excited) {
+    // Relinchito: trino rápido de toques agudos que bajan.
+    for (let i = 0; i < 5; i++) {
+      tap(ctx, bus, t, 0.05, semis(root, 12 - i * 1.5), 0, 0.5 - i * 0.06);
+      t += 0.035;
+    }
+    t += 0.05;
   }
+
   return t - at;
 }
 
-function syllable(
+/**
+ * Un toque de madera tonal: portadora seno + modulador FM que decae muy
+ * rápido (ataque "percutido" de madera) y un clic de impacto.
+ */
+function tap(
   ctx: BaseAudioContext,
   out: AudioNode,
   t: number,
   dur: number,
-  pitch: number,
-  [f1, f2]: [number, number],
-  rise: boolean
+  hz: number,
+  glideSemis: number,
+  level: number
 ): void {
-  const end = t + dur;
+  const end = t + dur + 0.12; // cola de resonancia
 
-  // Fuente de voz: sierra + octava abajo (cuerpo) con vibrato rápido.
   const env = ctx.createGain();
-  env.gain.value = 0;
   env.gain.setValueAtTime(0.0001, t);
-  env.gain.exponentialRampToValueAtTime(1, t + 0.012);
-  env.gain.setValueAtTime(1, end - 0.03);
+  env.gain.exponentialRampToValueAtTime(0.45 * level, t + 0.004);
+  env.gain.exponentialRampToValueAtTime(0.12 * level, t + dur * 0.6);
   env.gain.exponentialRampToValueAtTime(0.0001, end);
+  env.connect(out);
 
-  const vib = ctx.createOscillator();
-  vib.frequency.value = 7 + Math.random() * 3;
-  const vibAmt = ctx.createGain();
-  vibAmt.gain.value = 18; // cents
-  vib.connect(vibAmt);
+  const car = ctx.createOscillator();
+  car.type = 'sine';
+  car.frequency.setValueAtTime(hz, t);
+  if (glideSemis) car.frequency.exponentialRampToValueAtTime(semis(hz, glideSemis), t + dur);
 
-  const oscs: OscillatorNode[] = [];
-  for (const [mult, type, level] of [[1, 'sawtooth', 0.5], [0.5, 'square', 0.22]] as const) {
-    const o = ctx.createOscillator();
-    o.type = type;
-    // Cada sílaba cae un poco de tono (o sube si cierra una pregunta).
-    o.frequency.setValueAtTime(pitch * mult * (rise ? 0.9 : 1.08), t);
-    o.frequency.exponentialRampToValueAtTime(pitch * mult * (rise ? 1.15 : 0.9), end);
-    vibAmt.connect(o.detune);
-    const g = ctx.createGain();
-    g.gain.value = level;
-    o.connect(g);
-    g.connect(env);
-    oscs.push(o);
-  }
+  // Modulador inarmónico (≈ madera) cuyo índice cae en milisegundos.
+  const mod = ctx.createOscillator();
+  mod.type = 'sine';
+  mod.frequency.setValueAtTime(hz * 3.5, t);
+  if (glideSemis) mod.frequency.exponentialRampToValueAtTime(semis(hz, glideSemis) * 3.5, t + dur);
+  const idx = ctx.createGain();
+  idx.gain.setValueAtTime(hz * 2.2, t);
+  idx.gain.exponentialRampToValueAtTime(hz * 0.05, t + 0.05);
+  mod.connect(idx);
+  idx.connect(car.frequency);
 
-  // Formantes: dos pasabanda en paralelo dan la "vocal".
-  const mix = ctx.createGain();
-  for (const [freq, q, level] of [[f1, 6, 1], [f2, 9, 0.55]] as const) {
-    const bp = ctx.createBiquadFilter();
-    bp.type = 'bandpass';
-    bp.frequency.value = freq * (0.95 + Math.random() * 0.1);
-    bp.Q.value = q;
-    const g = ctx.createGain();
-    g.gain.value = level * 2.4;
-    env.connect(bp);
-    bp.connect(g);
-    g.connect(mix);
-  }
-  mix.connect(out);
+  // Un segundo parcial suave una octava arriba: brillo de kalimba.
+  const over = ctx.createOscillator();
+  over.type = 'triangle';
+  over.frequency.setValueAtTime(hz * 2, t);
+  if (glideSemis) over.frequency.exponentialRampToValueAtTime(semis(hz, glideSemis) * 2, t + dur);
+  const overG = ctx.createGain();
+  overG.gain.setValueAtTime(0.18, t);
+  overG.gain.exponentialRampToValueAtTime(0.001, t + dur * 0.7);
 
-  // Consonante: un golpecito de ruido filtrado al empezar ("b", "t", "k"...).
-  if (Math.random() < 0.7) {
-    const src = ctx.createBufferSource();
-    src.buffer = noiseBuffer(ctx);
-    const bp = ctx.createBiquadFilter();
-    bp.type = 'bandpass';
-    bp.frequency.value = 1800 + Math.random() * 2500;
-    bp.Q.value = 1.2;
-    const g = ctx.createGain();
-    g.gain.setValueAtTime(0.18, t);
-    g.gain.exponentialRampToValueAtTime(0.0001, t + 0.025);
-    src.connect(bp);
-    bp.connect(g);
-    g.connect(out);
-    src.start(t);
-    src.stop(t + 0.03);
-  }
+  car.connect(env);
+  over.connect(overG);
+  overG.connect(env);
 
-  vib.start(t);
-  vib.stop(end + 0.01);
-  for (const o of oscs) {
-    o.start(t);
-    o.stop(end + 0.01);
-  }
+  // Clic de impacto: un instante de cuadrada muy aguda y filtrada.
+  const click = ctx.createOscillator();
+  click.type = 'square';
+  click.frequency.value = hz * 6;
+  const clickG = ctx.createGain();
+  clickG.gain.setValueAtTime(0.06 * level, t);
+  clickG.gain.exponentialRampToValueAtTime(0.0001, t + 0.012);
+  click.connect(clickG);
+  clickG.connect(out);
+
+  for (const o of [car, mod, over]) { o.start(t); o.stop(end + 0.01); }
+  click.start(t);
+  click.stop(t + 0.02);
 }
-

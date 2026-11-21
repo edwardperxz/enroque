@@ -108,7 +108,7 @@
   },
   "deckCount": "{{count}} of {{total}} in the deck",
   "music": {
-    "mute": "Mute music",
-    "unmute": "Play music"
+    "mute": "Mute sound",
+    "unmute": "Turn sound on"
   }
 }

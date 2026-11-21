@@ -6,6 +6,7 @@
 import React, { useEffect, useState } from 'react';
 import { useLocation } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
+import { SpeakerHigh, SpeakerSlash } from '@phosphor-icons/react';
 import { soundManager } from '../../services/soundManager';
 import { music, trackForPath } from '../../services/audio/music';
 import './music-toggle.css';
@@ -30,7 +31,7 @@ export const useAudioPrefs = () => {
 export const Soundtrack: React.FC = () => {
   const { pathname } = useLocation();
   const { t } = useTranslation('common');
-  const { musicMuted } = useAudioPrefs();
+  const { musicMuted, sfxMuted } = useAudioPrefs();
   const inGame = pathname.startsWith('/game/');
 
   useEffect(() => {
@@ -39,20 +40,24 @@ export const Soundtrack: React.FC = () => {
 
   if (inGame) return null;
 
-  const label = musicMuted ? t('music.unmute') : t('music.mute');
+  // Un toque silencia todo (música y efectos); otro lo vuelve a activar.
+  const allMuted = musicMuted && sfxMuted;
+  const label = allMuted ? t('music.unmute') : t('music.mute');
   return (
     <button
       type="button"
-      className={`music-toggle${musicMuted ? ' is-off' : ''}`}
+      className={`music-toggle${allMuted ? ' is-off' : ''}`}
       onClick={() => {
-        soundManager.toggleMusic();
-        soundManager.play('button-click');
+        soundManager.setMuted(!allMuted);
+        if (allMuted) soundManager.play('button-click');
       }}
-      aria-pressed={!musicMuted}
+      aria-pressed={allMuted}
       aria-label={label}
       title={label}
     >
-      <MusicIcon off={musicMuted} />
+      {allMuted
+        ? <SpeakerSlash size={24} weight="bold" aria-hidden="true" />
+        : <SpeakerHigh size={24} weight="bold" aria-hidden="true" />}
       {!musicMuted && (
         <span className="music-toggle-eq" aria-hidden="true">
           <i /><i /><i />

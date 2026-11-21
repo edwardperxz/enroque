@@ -243,3 +243,10 @@ pre.json { margin: 0; padding: 10px; max-height: 260px; overflow: auto; border-r
 .list-btn { width: 100%; padding-left: 6px; padding-right: 6px; border: 0; border-top: 1px solid var(--border-soft); border-radius: 0; background: none; color: inherit; text-align: left; cursor: pointer; }
 .list-btn:first-child { border-top: 0; }
 .list-btn:hover { background: rgba(255, 255, 255, 0.03); }
+
+/* Marca de cuentas automáticas (bots del emparejamiento) */
+.bot-badge {
+  display: inline-block; margin-left: 6px; padding: 1px 6px;
+  font-size: 10px; font-weight: 800; letter-spacing: 1px;
+  color: #1e1b33; background: #fed906; border-radius: 4px; vertical-align: middle;
+}

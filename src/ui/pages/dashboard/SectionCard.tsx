@@ -57,6 +57,7 @@ export const SectionCard: React.FC<{ section: DashboardSection; size?: 'lg' | 's
   };
   const k = `dashboard:sections.${section.id}`;
   const style = { '--i': index } as React.CSSProperties;
+  const hint = section.hasHint && !(section.id === 'ranked' && !locked);
 
   if (size === 'sm') {
     return (
@@ -76,21 +77,26 @@ export const SectionCard: React.FC<{ section: DashboardSection; size?: 'lg' | 's
     <div className={`dsh-scard dsh-scard--lg dsh-c-${section.color}${locked ? ' is-locked' : ''}`} data-section={section.id} style={style} {...tilt}>
       <div className="dsh-scard-inner">
         <span className="dsh-scard-shine" aria-hidden="true" />
-        <MiniCard section={section} size="md" />
-        <h3 className="dsh-scard-title"><Icon size={20} weight="fill" /> {t(`${k}.title`)}</h3>
+        <div className="dsh-scard-head">
+          <MiniCard section={section} size="md" />
+          <h3 className="dsh-scard-title"><Icon size={20} weight="fill" /> <span>{t(`${k}.title`)}</span></h3>
+        </div>
         <p className="dsh-scard-desc">{t(`${k}.desc`)}</p>
-        {section.id === 'join' ? (
-          <JoinRoomForm />
-        ) : locked ? (
-          <button type="button" className="dsh-btn dsh-btn--ghost dsh-btn--locked" disabled>
-            <Lock size={18} weight="fill" /> {t('dashboard:rankedLock.progress', { played: rankedLock.played, required: rankedLock.required })}
-          </button>
-        ) : (
-          <button type="button" className={`dsh-btn dsh-btn--${section.color}`} onClick={go}>
-            {t(`${k}.cta`)} <ArrowRight size={18} weight="bold" />
-          </button>
-        )}
-        {section.hasHint && !(section.id === 'ranked' && !locked) && <small className="dsh-scard-hint">{t(`${k}.hint`)}</small>}
+        <div className="dsh-scard-foot">
+          {section.id === 'join' ? (
+            <JoinRoomForm />
+          ) : locked ? (
+            <button type="button" className="dsh-btn dsh-btn--ghost dsh-btn--locked" disabled>
+              <Lock size={18} weight="fill" /> {t('dashboard:rankedLock.progress', { played: rankedLock.played, required: rankedLock.required })}
+            </button>
+          ) : (
+            <button type="button" className={`dsh-btn dsh-btn--${section.color}`} onClick={go}>
+              <span className="dsh-btn-label">{t(`${k}.cta`)}</span> <ArrowRight size={18} weight="bold" />
+            </button>
+          )}
+          {/* La pista siempre ocupa su hueco: todas las cartas miden igual */}
+          <small className="dsh-scard-hint" aria-hidden={!hint || undefined}>{hint ? t(`${k}.hint`) : ' '}</small>
+        </div>
       </div>
     </div>
   );
