@@ -161,6 +161,10 @@ export const RankingsPage: React.FC = () => {
                       <span className="rk-podium-name">{e.name}</span>
                       <span className="rk-podium-rating">
                         {e.rating} <small>{t('rating')}</small>
+                      </span>
+                      <span className="rk-podium-meta">
+                        {t('winsOf', { wins: e.wins, games: e.games })}
+                      </span>
                       <span className="rk-podium-streaks">
                         {e.streak > 0 && (
                           <span className="rk-pill rk-pill--fire" title={t('winStreakTitle')}>
