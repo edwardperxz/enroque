@@ -1775,9 +1775,7 @@ html.gp-locked #root {
 
 .game-page .gp-turn-title {
   font-size: clamp(0.95rem, 2.2cqh, 1.35rem);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  overflow-wrap: anywhere;
 }
 
 button.gp-turn.is-draw {
@@ -1814,15 +1812,10 @@ button.gp-turn.is-draw:active:not(:disabled) {
   border-radius: 10px;
   font-size: 0.8rem;
   line-height: 1.25;
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
+  overflow-wrap: anywhere;
 }
 
 .game-page .gp-chips {
-  flex-wrap: nowrap;
-  overflow: hidden;
   gap: 6px;
 }
 
@@ -2006,7 +1999,6 @@ button.gp-turn.is-draw:active:not(:disabled) {
   }
 
   .game-page .gp-chips { display: none; }
-  .game-page .gp-message { -webkit-line-clamp: 1; }
 }
 
 /* Tablet vertical: más aire. */
@@ -2071,7 +2063,7 @@ button.gp-turn.is-draw:active:not(:disabled) {
   .game-page .gp-turn { padding: 10px 14px; border-radius: var(--radius-md); box-shadow: 0 4px 0 var(--color-outline); }
   .game-page .gp-turn-kicker { font-size: 0.7rem; }
   .game-page .gp-turn-title { font-size: 1.25rem; }
-  .game-page .gp-message { font-size: 0.86rem; -webkit-line-clamp: 3; }
+  .game-page .gp-message { font-size: 0.86rem; }
 
   .game-page .gp-history {
     flex: 1 1 0;
@@ -2154,7 +2146,6 @@ button.gp-turn.is-draw:active:not(:disabled) {
   .game-page .gp-cards { --gp-card-h: clamp(56px, calc(var(--gp-side-h) * 0.3), 120px); }
   .game-page .gp-turn { padding: 7px 12px; }
   .game-page .gp-turn-title { font-size: 1.05rem; }
-  .game-page .gp-message { -webkit-line-clamp: 2; }
 }
 
 /* Muy bajo (móvil apaisado): todo al mínimo y el historial como hoja. */
@@ -2176,7 +2167,7 @@ button.gp-turn.is-draw:active:not(:disabled) {
   .game-page .gp-card-slot { padding: 3px 5px 6px; }
   .game-page .gp-slot-label { display: none; }
   .game-page .gp-chips { display: none; }
-  .game-page .gp-message { -webkit-line-clamp: 1; font-size: 0.74rem; padding: 4px 8px; }
+  .game-page .gp-message { font-size: 0.74rem; padding: 4px 8px; }
   .game-page .gp-turn { padding: 5px 10px; }
   .game-page .gp-turn-kicker { display: none; }
   .game-page .gp-turn-title { font-size: 0.95rem; }
@@ -2233,7 +2224,7 @@ button.gp-turn.is-draw:active:not(:disabled) {
 
 /* Barra de juego en vertical: carta con tope para dejar ancho al turno. */
 .game-page .gp-side { align-content: center; }
-.game-page .gp-info { justify-content: center; }
+.game-page .gp-info { justify-content: safe center; overflow-y: auto; }
 
 @container gpmain (aspect-ratio < 23/20) {
   .game-page .gp-cards {
@@ -2241,12 +2232,7 @@ button.gp-turn.is-draw:active:not(:disabled) {
     align-self: center;
   }
 
-  /* El título del turno pasa a dos líneas en vez de cortarse con "…". */
   .game-page .gp-turn-title {
-    white-space: normal;
-    display: -webkit-box;
-    -webkit-line-clamp: 2;
-    -webkit-box-orient: vertical;
     line-height: 1.05;
   }
 
@@ -2277,7 +2263,7 @@ button.gp-turn.is-draw:active:not(:disabled) {
   }
 
   .game-page .gp-side:has(.gp-message) .gp-cards {
-    --gp-card-h: clamp(42px, calc(var(--gp-side-h) - 148px), 100px);
+    --gp-card-h: clamp(42px, calc(var(--gp-side-h) - 170px), 90px);
   }
 }
 
@@ -2382,15 +2368,6 @@ button.gp-turn.is-draw:active:not(:disabled) {
 
 @media (prefers-reduced-motion: reduce) {
   .game-page .board-wrapper .square.selected .piece-svg-img { transform: none; }
-}
-
-/* Teléfonos bajos en vertical: el mensaje en una línea (no se corta a medias). */
-@container gpmain (aspect-ratio < 23/20) and (max-height: 700px) {
-  .game-page .gp-message {
-    display: block;
-    white-space: nowrap;
-    text-overflow: ellipsis;
-  }
 }
 
 /* Modal en fila (apaisado): mismo cuerpo de letra en los tres botones. */
@@ -2770,6 +2747,21 @@ button.gp-turn.is-draw:active:not(:disabled) {
   .game-page button.gp-nav-btn { font-size: 0.56rem; letter-spacing: 0.02em; }
 }
 
+/* El aviso usa el ancho del teléfono aunque el tablero se reduzca por altura. */
+@container gpmain (aspect-ratio < 23/20) and (max-width: 619px) {
+  .game-page .gp-stage:has(.gp-message) { --gp-bar-min: 168px; }
+  .game-page .gp-stage > .gp-side { grid-column: 1 / -1; }
+  .game-page .gp-info { max-height: 100%; }
+  .game-page .gp-cards { --gp-card-h: clamp(46px, 19cqw, 96px); }
+}
+
+@container gpmain (aspect-ratio < 23/20) and (max-width: 619px) and (min-height: 621px) {
+  .game-page .gp-stage:has(.gp-message) {
+    --gp-bar-min: 216px;
+    --gp-bar-max: 240px;
+  }
+}
+
 /* Tablet en vertical: el tablero ya no llega a los bordes; recupera
    su marco y las filas se alinean con él. */
 @container gpmain (aspect-ratio < 23/20) and (min-width: 620px) {
@@ -2852,9 +2844,7 @@ button.gp-turn.is-draw:active:not(:disabled) {
 
 .gp-history-note {
   min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
   color: var(--color-text-secondary);
   font-size: 0.8rem;
   font-weight: 800;
