@@ -2747,19 +2747,17 @@ button.gp-turn.is-draw:active:not(:disabled) {
   .game-page button.gp-nav-btn { font-size: 0.56rem; letter-spacing: 0.02em; }
 }
 
-/* El aviso usa el ancho del teléfono aunque el tablero se reduzca por altura. */
+/* El panel aprovecha el ancho del teléfono y desplaza su propio contenido. */
 @container gpmain (aspect-ratio < 23/20) and (max-width: 619px) {
-  .game-page .gp-stage:has(.gp-message) { --gp-bar-min: 168px; }
   .game-page .gp-stage > .gp-side { grid-column: 1 / -1; }
-  .game-page .gp-info { max-height: 100%; }
-  .game-page .gp-cards { --gp-card-h: clamp(46px, 19cqw, 96px); }
-}
-
-@container gpmain (aspect-ratio < 23/20) and (max-width: 619px) and (min-height: 621px) {
-  .game-page .gp-stage:has(.gp-message) {
-    --gp-bar-min: 216px;
-    --gp-bar-max: 240px;
+  .game-page .gp-info {
+    align-self: stretch;
+    overscroll-behavior-y: contain;
+    scrollbar-width: thin;
+    scrollbar-color: var(--color-text-secondary) var(--color-night-panel);
   }
+  .game-page .gp-chips { display: flex; }
+  .game-page .gp-cards { --gp-card-h: clamp(46px, 19cqw, 96px); }
 }
 
 /* Tablet en vertical: el tablero ya no llega a los bordes; recupera
